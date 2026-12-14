@@ -94,7 +94,7 @@ Các mốc thời gian và điều kiện áp dụng theo [quy tắc nghiệp v�
 | 146 | Backend dùng JUnit 5, Mockito và Testcontainers. Frontend dùng Vitest và React Testing Library. Playwright kiểm thử luồng đầu cuối qua giao diện. |
 | 147 | Docker Compose chạy PostgreSQL, dịch vụ lưu trữ và các dịch vụ hỗ trợ từ đầu. Cấu hình demo chạy được cả frontend và backend trên máy cá nhân. |
 | 148 | Tách cấu hình development, test, staging và production. Chuẩn bị dữ liệu có nhãn giả lập, tài khoản theo vai trò và kịch bản trình diễn. |
-| 149 | Theo dõi đặc tả và ticket bằng GitHub Issues. Mỗi tính năng được phát triển trên nhánh riêng, áp dụng TDD và rà soát qua pull request. GitHub Actions chạy build, lint và test. |
+| 149 | Theo dõi đặc tả và ticket bằng GitHub Issues. Mỗi tính năng được phát triển từ `dev` trên nhánh riêng, áp dụng TDD và review qua pull request vào `dev`. GitHub Actions chạy build, lint và test. Chỉ cập nhật `main` qua pull request từ `dev`. Cấm push trực tiếp lên `main`. |
 | 150 | P0 ưu tiên demo cục bộ. Chuẩn bị cấu hình cho VPS Linux với Docker Compose, Nginx và HTTPS khi cần trình diễn công khai. |
 
 Playwright kiểm thử [luồng trình diễn và năm ngoại lệ](thiet-ke-va-ke-hoach-trien-khai.md#kịch-bản-trình-diễn-p0) qua giao diện. Kiểm thử tích hợp qua API với PostgreSQL trong Testcontainers bổ sung các trường hợp tranh chấp tồn kho, giao dịch lặp và mốc thời gian. Kiểm tra kết quả quan sát được như số lượng còn bán, số tiền đã hoàn và trạng thái từng đơn.

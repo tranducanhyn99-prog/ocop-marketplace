@@ -17,7 +17,13 @@ Hai thành viên cùng làm full-stack theo tính năng. Mỗi người phụ tr
 
 1. Đọc [quy tắc làm việc](SPEC.md#quy-tắc-làm-việc) và chọn ticket đã hết phụ thuộc. Kiểm tra mục **Blocked by** trên GitHub trước khi nhận.
 2. Tự nhận Issue con bằng tài khoản GitHub của mình. Ghi nhánh, mục tiêu và trạng thái vào nhật ký cá nhân.
-3. Thực hiện trọn tính năng, kiểm thử và mở pull request để người còn lại review. Cập nhật kết quả và việc tiếp theo trong nhật ký trước khi bàn giao.
+3. Thực hiện trọn tính năng, kiểm thử và gửi người còn lại review. Cập nhật kết quả và việc tiếp theo trong nhật ký trước khi bàn giao.
+
+## Quy tắc nhánh Git
+
+Đồng bộ và làm việc từ `dev`. Đẩy mã nguồn và tài liệu lên `origin/dev`. Pull request của từng ticket cũng chọn `dev` làm nhánh đích.
+
+**Không push trực tiếp lên `main`.** Chỉ cập nhật `main` bằng cách merge pull request từ `dev` sau khi cả nhóm đã kiểm tra bản tích hợp. Xem [quy trình review](SPEC.md#nhánh-kiểm-thử-và-review).
 
 **Tình trạng khởi chạy.** Kho hiện có tài liệu và kế hoạch P0. T03 sẽ bổ sung mã nguồn cùng hướng dẫn chạy trên máy mới. T06 sẽ bổ sung cách khởi động và khôi phục môi trường demo.
 
