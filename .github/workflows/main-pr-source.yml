@@ -1,0 +1,26 @@
+name: Check PR source for main
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions: {}
+
+jobs:
+  check-source:
+    name: Require dev from this repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check source branch and repository
+        shell: bash
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
+          BASE_REPO_ID: ${{ github.event.repository.id }}
+        run: |
+          if [[ "$HEAD_REF" != "dev" || -z "$BASE_REPO_ID" || "$HEAD_REPO_ID" != "$BASE_REPO_ID" ]]; then
+            echo "::error::Chỉ nhận PR vào main từ nhánh dev của chính repository này."
+            exit 1
+          fi
+          echo "Nguồn PR hợp lệ. Cần một người khác duyệt, trừ khi chính chủ repo tranducanhyn99-prog thực hiện merge."

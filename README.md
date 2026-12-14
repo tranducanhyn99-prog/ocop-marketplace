@@ -17,7 +17,22 @@ Hai thành viên cùng làm full-stack theo tính năng. Mỗi người phụ tr
 
 1. Đọc [quy tắc làm việc](SPEC.md#quy-tắc-làm-việc) và chọn ticket đã hết phụ thuộc. Kiểm tra mục **Blocked by** trên GitHub trước khi nhận.
 2. Tự nhận Issue con bằng tài khoản GitHub của mình. Ghi nhánh, mục tiêu và trạng thái vào nhật ký cá nhân.
-3. Thực hiện trọn tính năng, kiểm thử và mở pull request để người còn lại review. Cập nhật kết quả và việc tiếp theo trong nhật ký trước khi bàn giao.
+3. Thực hiện trọn tính năng, kiểm thử và gửi người còn lại review. Cập nhật kết quả và việc tiếp theo trong nhật ký trước khi bàn giao.
+
+## Quy tắc nhánh Git
+
+Đồng bộ và làm việc từ `dev`. Đẩy mã nguồn và tài liệu lên `origin/dev`. Pull request của từng ticket cũng chọn `dev` làm nhánh đích.
+
+**Không push trực tiếp lên `main`.** Chỉ merge PR từ `dev` của chính repo này sau khi [kiểm tra nguồn PR](.github/workflows/main-pr-source.yml) và CI đạt. Theo [quy trình review](SPEC.md#nhánh-kiểm-thử-và-review), người merge cần ít nhất một người khác duyệt, trừ khi người trực tiếp merge là chủ repo `tranducanhyn99-prog`.
+
+Chủ repo có thể tự merge trên GitHub hoặc dùng [lệnh PowerShell](scripts/merge-dev-to-main.ps1) với GitHub CLI đã đăng nhập. Thay `70` bằng số PR thực tế. Lệnh đầu chỉ kiểm tra, lệnh sau thực hiện merge.
+
+```powershell
+./scripts/merge-dev-to-main.ps1 -Number 70
+./scripts/merge-dev-to-main.ps1 -Number 70 -Merge
+```
+
+Khi chưa bật bảo vệ nhánh trên GitHub, nhóm tự thực hiện quy tắc review. Lệnh PowerShell chỉ kiểm soát thao tác qua lệnh đó. Hook `pre-push` cục bộ chỉ chặn push trực tiếp tại bản sao đã cài.
 
 **Tình trạng khởi chạy.** Kho hiện có tài liệu và kế hoạch P0. T03 sẽ bổ sung mã nguồn cùng hướng dẫn chạy trên máy mới. T06 sẽ bổ sung cách khởi động và khôi phục môi trường demo.
 
