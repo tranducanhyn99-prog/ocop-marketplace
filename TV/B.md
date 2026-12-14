@@ -1,0 +1,58 @@
+# Nhật ký tiến độ · Thành viên B
+
+[Quy tắc ghi tiến độ](../SPEC.md#ghi-tiến-độ) · [Phân công 10 phase](../SPEC.md#phân-công-10-phase) · [Nhật ký A](A.md) · [GitHub Issues](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/1)
+
+**Phụ trách 34 ticket** · Người review chéo **A** · Tài khoản GitHub chưa gán.
+
+## Bảng công việc
+
+Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng. Dùng liên kết tới nhánh, pull request, nguyên mẫu hoặc kết quả kiểm thử. Đối chiếu mục **Blocked by** trên GitHub khi nhận việc. Mỗi lần thay đổi, thêm một dòng vào [nhật ký theo ngày](#nhật-ký-theo-ngày).
+
+| Phase | Ticket | Công việc | Trạng thái | Bằng chứng |
+| :---: | --- | --- | --- | --- |
+| 01 | [T03 · #4](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) | Khởi tạo ứng dụng và môi trường Docker | Sẵn sàng | — |
+| 01 | [T05 · #6](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/6) | Thiết lập kiểm thử tự động và CI | Chờ phụ thuộc | — |
+| 01 | [T06 · #7](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/7) | Hoàn thiện môi trường demo ban đầu | Chờ phụ thuộc | — |
+| 02 | [T08 · #9](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/9) | Kiểm tra quyền theo vai trò và phạm vi | Chờ phụ thuộc | — |
+| 02 | [T10 · #11](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/11) | Chuyển vai trò và ghi nhật ký cấp quyền | Chờ phụ thuộc | — |
+| 02 | [T12 · #13](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/13) | Quản lý địa chỉ và xác minh số điện thoại | Chờ phụ thuộc | — |
+| 03 | [T14 · #15](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/15) | Lập hồ sơ người sản xuất | Chờ phụ thuộc | — |
+| 03 | [T16 · #17](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/17) | Xác nhận liên kết thành viên HTX hai chiều | Chờ phụ thuộc | — |
+| 03 | [T18 · #19](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/19) | Công khai gian hàng và câu chuyện HTX | Chờ phụ thuộc | — |
+| 04 | [T20 · #21](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/21) | Soạn sản phẩm, biến thể và mùa vụ | Chờ phụ thuộc | — |
+| 04 | [T21 · #22](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/22) | Liên kết từng sản phẩm bán qua HTX | Chờ phụ thuộc | — |
+| 04 | [T23 · #24](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/24) | Ngăn bán trùng giữa thành viên và HTX | Chờ phụ thuộc | — |
+| 05 | [T25 · #26](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/26) | Nhập và điều chỉnh tồn theo lô | Chờ phụ thuộc | — |
+| 05 | [T28 · #29](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/29) | Tính tồn khả dụng, cảnh báo và đề xuất lô FEFO | Chờ phụ thuộc | — |
+| 05 | [T30 · #31](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/31) | Cách ly lô và hiển thị cảnh báo thu hồi | Chờ phụ thuộc | — |
+| 06 | [T32 · #33](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/33) | Tìm kiếm tiếng Việt theo ba nhóm kết quả | Chờ phụ thuộc | — |
+| 06 | [T34 · #35](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/35) | Tuyển chọn bộ sưu tập và chia sẻ sản vật | Chờ phụ thuộc | — |
+| 06 | [T36 · #37](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/37) | Hoàn thiện trang chủ và điều hướng mua sắm | Chờ phụ thuộc | — |
+| 07 | [T38 · #39](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/39) | Giữ và phân bổ tồn an toàn khi có tranh chấp | Chờ phụ thuộc | — |
+| 07 | [T40 · #41](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/41) | Xác nhận đặt hàng và lưu từng đơn độc lập | Chờ phụ thuộc | — |
+| 07 | [T42 · #43](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/43) | Thanh toán trực tuyến và đối chiếu giao dịch mẫu | Chờ phụ thuộc | — |
+| 07 | [T44 · #45](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/45) | Xử lý hết hạn thanh toán và kết quả đến muộn | Chờ phụ thuộc | — |
+| 08 | [T46 · #47](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/47) | Đổi địa chỉ và tự hủy đến lúc bàn giao | Chờ phụ thuộc | — |
+| 08 | [T48 · #49](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/49) | Xử lý đơn khi chứng nhận OCOP hết hiệu lực | Chờ phụ thuộc | — |
+| 08 | [T50 · #51](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/51) | Truy ngược đơn và thông báo thu hồi theo lô | Chờ phụ thuộc | — |
+| 08 | [T52 · #53](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/53) | Đổi trả một phần và xử lý tranh chấp | Chờ phụ thuộc | — |
+| 08 | [T54 · #55](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/55) | Hoàn tiền mô phỏng theo đơn và dòng hàng | Chờ phụ thuộc | — |
+| 09 | [T56 · #57](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/57) | Tính tiền hàng thực bán và hoa hồng | Chờ phụ thuộc | — |
+| 09 | [T58 · #59](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/59) | Đối soát và mô phỏng chi trả hằng tuần | Chờ phụ thuộc | — |
+| 09 | [T60 · #61](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/61) | Đối chiếu đóng góp theo thành viên HTX | Chờ phụ thuộc | — |
+| 09 | [T62 · #63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63) | Xuất sáu báo cáo tài chính, HTX, kho và hậu mãi | Chờ phụ thuộc | — |
+| 10 | [T63 · #64](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/64) | Tạo và khôi phục bộ dữ liệu trình diễn đầy đủ | Chờ phụ thuộc | — |
+| 10 | [T65 · #66](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/66) | Kiểm thử tích hợp quyền, thời hạn và giao dịch lặp | Chờ phụ thuộc | — |
+| 10 | [T67 · #68](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/68) | Đóng gói và kiểm tra bản demo cục bộ | Chờ phụ thuộc | — |
+
+## Nhật ký theo ngày
+
+Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Việt Nam. Khi gặp lỗi, ghi điều kiện tái hiện và người có thể hỗ trợ. Giữ lại các dòng cũ để đối chiếu lúc bàn giao.
+
+| Ngày | Ticket và hoạt động | Kết quả hoặc bằng chứng | Vướng mắc | Việc tiếp theo |
+| --- | --- | --- | --- | --- |
+| 2026-12-14 | Khởi tạo kế hoạch | 0/34 hoàn tất. T03 sẵn sàng, 33 ticket chờ phụ thuộc. | Chưa ghi nhận | Nhận [T03 · #4](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) · Khởi tạo ứng dụng và môi trường Docker. |
+
+<!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
+| YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
+-->
