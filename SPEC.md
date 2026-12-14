@@ -30,12 +30,40 @@ Xem [quy tắc nghiệp vụ đầy đủ](docs/pham-vi-mvp.md) và [kiến trú
 
 - Đồng bộ `dev` với `origin/dev` trước khi nhận việc. Tạo nhánh cho mỗi ticket từ `dev` theo mẫu `codex/tNN-mo-ta-ngan`, ví dụ `codex/t07-dang-ky-email`. Chỉ đưa thay đổi liên quan vào commit. Loại trừ khóa bí mật, tệp cấu hình cá nhân, hồ sơ thật và tài liệu học phần ngoài dự án.
 - Với tính năng có mã nguồn, viết kiểm thử cho hành vi mong đợi trước khi triển khai, thêm tình huống lỗi hoặc vượt quyền phù hợp. Kiểm tra giao dịch với PostgreSQL khi cần. Với thiết kế, cung cấp nguyên mẫu và cách kiểm tra theo tiêu chí của Issue.
-- Mở pull request dạng nháp vào `dev`, ghi mã ticket và liên kết đúng Issue con, ví dụ T07 tương ứng `Refs #8`. Mô tả thay đổi, cách thử, kết quả, ảnh khi thay đổi giao diện và điểm còn vướng. Không dùng từ khóa đóng Issue cha #1.
+- Mở pull request dạng nháp vào `dev` và dùng [mẫu mô tả pull request](#mô-tả-pull-request).
 - Người review chạy lại luồng chính và ít nhất một ngoại lệ phù hợp, đối chiếu quyền truy cập và dữ liệu bị ảnh hưởng. Ghi nhận xét trên pull request hoặc Issue đối với nguyên mẫu. Tác giả xử lý phản hồi trước khi hợp nhất.
 - Đích push mã nguồn và tài liệu là `origin/dev`. Kiểm tra nhánh hiện tại và nhánh đích trước khi push. Nếu đồng đội vừa cập nhật `dev`, đồng bộ và kiểm thử lại trước khi đẩy tiếp.
 - **Chỉ merge từ `dev` vào `main`.** Sau khi kiểm tra bản tích hợp, mở pull request với nhánh nguồn `dev` và nhánh đích `main` trong cùng repository để review. Không push trực tiếp lên `main` hoặc merge nhánh ticket vào `main`.
 - **Ngoại lệ của chủ repo.** Khi chính tài khoản `tranducanhyn99-prog` thực hiện merge PR `dev` → `main`, có thể bỏ qua yêu cầu người thứ hai phê duyệt. Khi người khác merge, vẫn cần ít nhất một phê duyệt độc lập dù chủ repo là người mở PR. Kiểm tra nguồn và CI phải đạt. Quy trình review ticket vào `dev` giữ nguyên.
 - Khi thay đổi phạm vi, ghi quyết định trên Issue liên quan và cập nhật tài liệu nghiệp vụ tương ứng. Cuối phase, hai người đổi vai để trình diễn kết quả.
+
+### Mô tả pull request
+
+- **Tiêu đề** nêu kết quả của thay đổi. Với PR theo ticket, đặt mã ticket ở đầu, ví dụ `[T07] Đăng ký tài khoản bằng email`.
+- **Issue liên quan** ghi đúng số Issue con bằng `Refs #<số Issue>` và kèm mã ticket khi có. Ví dụ T07 dùng `Refs #8`. Khi chưa có Issue, ghi lý do mở PR trong phần tóm tắt. Không dùng từ khóa đóng Issue cha #1.
+- **Tóm tắt** nêu vì sao cần thay đổi và hành vi mới mà người dùng hoặc hệ thống có thể quan sát. Với PR `dev` → `main`, tóm tắt phạm vi phát hành và liên kết các PR hoặc Issue chính.
+- **Cách kiểm thử** ghi lệnh hoặc các bước thao tác, kết quả thực tế và bước chưa chạy kèm lý do. Có thể đính kèm liên kết CI. Với giao diện, thêm ảnh, video hoặc liên kết bản xem trước và thao tác cần xem.
+- **Lưu ý review** ghi điểm cần xem kỹ, giới hạn còn lại và bước áp dụng migration, cấu hình hoặc dữ liệu mẫu nếu có. Bỏ mục này khi không có lưu ý.
+
+Dùng mẫu Markdown sau và cập nhật mô tả khi phạm vi hoặc kết quả kiểm thử thay đổi.
+
+```markdown
+## Issue liên quan
+
+Refs #<số Issue con>
+
+## Tóm tắt
+
+- <Lý do và thay đổi chính>
+
+## Cách kiểm thử
+
+- <Lệnh hoặc bước thao tác và kết quả thực tế>
+
+## Lưu ý review
+
+- <Điểm cần xem kỹ hoặc bước áp dụng nếu có>
+```
 
 ### Ghi tiến độ
 

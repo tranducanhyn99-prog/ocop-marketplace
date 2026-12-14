@@ -26,7 +26,7 @@ Chỉ áp dụng cho dự án `tranducanhyn99-prog/ocop-marketplace` trong thư 
 
 ## Git và phát hành
 
-- Đồng bộ `dev` với `origin/dev` trước khi tạo nhánh ticket `codex/tNN-mo-ta-ngan`. Mở PR nháp vào `dev`, liên kết đúng Issue con bằng `Refs #<số Issue>`. Không dùng từ khóa đóng Issue cha #1.
+- Đồng bộ `dev` với `origin/dev` trước khi tạo nhánh ticket `codex/tNN-mo-ta-ngan`. Mở PR nháp vào `dev` và dùng [mẫu mô tả pull request](SPEC.md#mô-tả-pull-request). Ghi đúng Issue con, hành vi thay đổi, cách thử và kết quả thực tế. Không dùng từ khóa đóng Issue cha #1.
 - Trước khi commit, kiểm tra danh sách tệp và diff đã chọn. Chỉ đưa vào thay đổi thuộc nhiệm vụ. Loại trừ bí mật, cấu hình cá nhân, hồ sơ thật, bài tập, tệp chuyển đổi và tài liệu học phần ngoài dự án.
 - Đích push tích hợp cho mã nguồn và tài liệu là `origin/dev`. Kiểm tra remote, nhánh nguồn và nhánh đích trước khi push. Nếu `dev` đã thay đổi, đồng bộ và kiểm thử lại.
 - **Không push trực tiếp lên `main`.** Chỉ cập nhật `main` qua PR từ `dev` của chính repo này khi [kiểm tra nguồn](.github/workflows/main-pr-source.yml) và CI đạt. Yêu cầu push thông thường không cho phép merge vào `main`.
