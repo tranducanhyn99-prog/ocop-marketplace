@@ -23,9 +23,16 @@ Hai thành viên cùng làm full-stack theo tính năng. Mỗi người phụ tr
 
 Đồng bộ và làm việc từ `dev`. Đẩy mã nguồn và tài liệu lên `origin/dev`. Pull request của từng ticket cũng chọn `dev` làm nhánh đích.
 
-**Không push trực tiếp lên `main`.** Chỉ cập nhật `main` bằng cách merge pull request từ `dev` sau khi cả nhóm đã kiểm tra bản tích hợp. Xem [quy trình review](SPEC.md#nhánh-kiểm-thử-và-review).
+**Không push trực tiếp lên `main`.** Chỉ merge PR từ `dev` của chính repo này sau khi [kiểm tra nguồn PR](.github/workflows/main-pr-source.yml) và CI đạt. Theo [quy trình review](SPEC.md#nhánh-kiểm-thử-và-review), người merge cần ít nhất một người khác duyệt, trừ khi người trực tiếp merge là chủ repo `tranducanhyn99-prog`.
 
-Khi review PR vào `main`, kiểm tra nhánh nguồn là `dev` của chính repo này và có ít nhất một thành viên khác phê duyệt. [GitHub Actions](.github/workflows/main-pr-source.yml) báo lỗi nếu nguồn PR không hợp lệ. Nếu thiếu kết quả kiểm tra hoặc kiểm tra thất bại, hãy dừng merge. Khi chưa bật bảo vệ nhánh trên GitHub, nhóm phải tự thực hiện quy tắc này. Hook `pre-push` cài cục bộ chỉ có hiệu lực tại bản sao đã cài.
+Chủ repo có thể tự merge trên GitHub hoặc dùng [lệnh PowerShell](scripts/merge-dev-to-main.ps1) với GitHub CLI đã đăng nhập. Thay `70` bằng số PR thực tế. Lệnh đầu chỉ kiểm tra, lệnh sau thực hiện merge.
+
+```powershell
+./scripts/merge-dev-to-main.ps1 -Number 70
+./scripts/merge-dev-to-main.ps1 -Number 70 -Merge
+```
+
+Khi chưa bật bảo vệ nhánh trên GitHub, nhóm tự thực hiện quy tắc review. Lệnh PowerShell chỉ kiểm soát thao tác qua lệnh đó. Hook `pre-push` cục bộ chỉ chặn push trực tiếp tại bản sao đã cài.
 
 **Tình trạng khởi chạy.** Kho hiện có tài liệu và kế hoạch P0. T03 sẽ bổ sung mã nguồn cùng hướng dẫn chạy trên máy mới. T06 sẽ bổ sung cách khởi động và khôi phục môi trường demo.
 

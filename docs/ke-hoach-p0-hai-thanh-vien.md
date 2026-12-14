@@ -9,7 +9,7 @@
 - A và B đều làm full-stack. Chủ ticket chịu trách nhiệm từ hành vi người dùng, dữ liệu, API đến giao diện và kiểm thử trong phạm vi tính năng. Người còn lại review và thử lại tiêu chí nghiệm thu.
 - Chọn việc đã hết phụ thuộc trên GitHub, mỗi người tập trung một ticket tại một thời điểm. Khi cùng sửa một nghiệp vụ, thống nhất hợp đồng OpenAPI, dữ liệu mẫu, trạng thái và mã lỗi trước khi viết mã.
 - Mỗi ticket dùng nhánh riêng tạo từ `dev`, ví dụ `codex/t07-dang-ky-email`. Viết kiểm thử trước, mở pull request vào `dev` liên kết đúng Issue con, chạy CI và review chéo. Chỉ đóng ticket sau khi đã kiểm tra kết quả.
-- Đẩy thay đổi lên `origin/dev`. Chỉ cập nhật `main` qua pull request từ `dev` sau khi nhóm nghiệm thu bản tích hợp. Không push trực tiếp lên `main`.
+- Đẩy thay đổi lên `origin/dev`. Chỉ cập nhật `main` qua pull request từ `dev` theo [quy tắc review và ngoại lệ của chủ repo](../SPEC.md#nhánh-kiểm-thử-và-review). Không push trực tiếp lên `main`.
 - Cuối mỗi chặng, đổi người thao tác khi trình diễn. Nếu một người có quá nhiều việc khó, chuyển cả tính năng chưa bắt đầu cho người kia và cập nhật người phụ trách, người review. Số ticket chỉ là cách chia ban đầu, không quy đổi thành số ngày.
 
 ## Mười chặng nghiệm thu

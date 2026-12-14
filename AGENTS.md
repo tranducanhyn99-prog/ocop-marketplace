@@ -4,7 +4,7 @@
 
 Use `dev` as the integration branch for code and documentation. Start ticket work from an up-to-date `dev`. Push project changes to `origin/dev` and target `dev` for ticket pull requests. Verify the branch and destination before pushing.
 
-Never push directly to `main`. Only merge into `main` through a reviewed pull request from this repository's `dev` branch. A routine request to push changes does not authorize a merge to `main`.
+Never push directly to `main`. Only merge from this repository's `dev` via a pull request after the source check and CI pass. Require another member's approval unless the merge is performed by the verified owner `tranducanhyn99-prog` (GitHub ID 289133909). This exception applies only to the merger, regardless of the PR author. A routine request to push changes does not authorize a merge to `main`.
 
 ### Issue tracker
 

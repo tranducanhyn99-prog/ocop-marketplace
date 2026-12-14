@@ -23,4 +23,4 @@ jobs:
             echo "::error::Chỉ nhận PR vào main từ nhánh dev của chính repository này."
             exit 1
           fi
-          echo "Nguồn PR hợp lệ. Cần thành viên còn lại review trước khi merge."
+          echo "Nguồn PR hợp lệ. Cần một người khác duyệt, trừ khi chính chủ repo tranducanhyn99-prog thực hiện merge."

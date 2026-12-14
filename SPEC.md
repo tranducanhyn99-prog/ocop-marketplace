@@ -34,6 +34,7 @@ Xem [quy tắc nghiệp vụ đầy đủ](docs/pham-vi-mvp.md) và [kiến trú
 - Người review chạy lại luồng chính và ít nhất một ngoại lệ phù hợp, đối chiếu quyền truy cập và dữ liệu bị ảnh hưởng. Ghi nhận xét trên pull request hoặc Issue đối với nguyên mẫu. Tác giả xử lý phản hồi trước khi hợp nhất.
 - Đích push mã nguồn và tài liệu là `origin/dev`. Kiểm tra nhánh hiện tại và nhánh đích trước khi push. Nếu đồng đội vừa cập nhật `dev`, đồng bộ và kiểm thử lại trước khi đẩy tiếp.
 - **Chỉ merge từ `dev` vào `main`.** Sau khi kiểm tra bản tích hợp, mở pull request với nhánh nguồn `dev` và nhánh đích `main` trong cùng repository để review. Không push trực tiếp lên `main` hoặc merge nhánh ticket vào `main`.
+- **Ngoại lệ của chủ repo.** Khi chính tài khoản `tranducanhyn99-prog` thực hiện merge PR `dev` → `main`, có thể bỏ qua yêu cầu người thứ hai phê duyệt. Khi người khác merge, vẫn cần ít nhất một phê duyệt độc lập dù chủ repo là người mở PR. Kiểm tra nguồn và CI phải đạt. Quy trình review ticket vào `dev` giữ nguyên.
 - Khi thay đổi phạm vi, ghi quyết định trên Issue liên quan và cập nhật tài liệu nghiệp vụ tương ứng. Cuối phase, hai người đổi vai để trình diễn kết quả.
 
 ### Ghi tiến độ
