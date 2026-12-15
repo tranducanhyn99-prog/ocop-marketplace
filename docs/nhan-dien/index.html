@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bộ nhận diện Miền Việt</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <svg width="48" height="44" viewBox="0 0 56 48" aria-hidden="true">
+          <path fill="currentColor" d="M1 44 13 9Q15 4 19 9L28 23 39 9Q43 5 45 11L55 44Z"/>
+          <path fill="var(--leaf)" d="M25 17Q20 2 39 1Q38 14 25 17"/>
+          <path stroke="white" fill="none" stroke-width="2.5" d="M2 33Q14 29 25 36T54 31M0 40Q14 36 24 42T56 38M27 32Q39 29 49 22"/>
+        </svg>
+        Miền Việt
+      </a>
+      <nav><a href="#identity">Nhận diện</a><a href="#components">Thành phần</a><a href="#states">Trạng thái</a></nav>
+    </div>
+  </header>
+  <main class="wrap" id="top">
+    <section class="hero" id="identity" aria-label="Nhận diện">
+      <div>
+        <h1>Tinh hoa địa phương,<br>kết nối mọi miền</h1>
+        <p>Bộ nhận diện Miền Việt · Giao diện sáng</p>
+      </div>
+      <svg viewBox="0 0 520 220" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+        <circle cx="338" cy="76" r="46" fill="var(--rice)"/>
+        <path fill="#bbceac" d="M0 220Q92 81 166 92T300 110Q382 103 520 23V220"/>
+        <path fill="var(--leaf)" d="M22 220Q175 33 366 154L520 220"/>
+        <path fill="var(--forest)" d="M100 220Q196 164 304 140T520 61V220"/>
+        <g fill="none" stroke="#d7dfa8" stroke-width="3">
+          <path d="M145 223Q225 182 327 157T525 83M201 224Q278 190 360 174T525 109M274 224Q330 203 412 185T525 140M367 225Q460 206 525 171"/>
+          <path d="M57 220Q154 113 276 144M94 221Q156 156 223 157"/>
+        </g>
+      </svg>
+    </section>
+    <ul class="palette" aria-label="Bảng màu">
+      <li style="--color:var(--forest)">Xanh rừng<small>#14532D</small></li>
+      <li style="--color:var(--leaf)">Xanh lá<small>#4D7C0F</small></li>
+      <li style="--color:var(--clay)">Cam đất<small>#C65D21</small></li>
+      <li style="--color:var(--rice)">Vàng lúa<small>#D4A039</small></li>
+      <li style="--color:var(--cream)">Kem nhạt<small>#FAF8F3</small></li>
+      <li style="--color:var(--ink)">Than đậm<small>#20251F</small></li>
+    </ul>
+    <section id="components">
+      <h2>Thành phần giao diện</h2>
+      <p>Dữ liệu giả lập · Chứng nhận, đánh giá và tồn kho chỉ dùng để minh họa.</p>
+      <div class="grid">
+        <article class="card">
+          <img class="photo" src="assets/dau.webp" alt="Dâu tây chín đỏ">
+          <div class="details">
+            <small><img src="assets/map-pin.svg" alt=""> Đà Lạt, Lâm Đồng</small>
+            <h3>Dâu tây Đà Lạt</h3>
+            <p>HTX Đồi Nắng · Hộp 500 g</p>
+            <strong>110.000 ₫</strong>
+            <div class="badges">
+              <span><img src="assets/award.svg" alt="">OCOP 4 sao</span>
+              <small><img src="assets/star.svg" alt="">Người mua 4,8/5</small>
+            </div>
+          </div>
+        </article>
+        <div class="card inventory">
+          <h3>Kho của hợp tác xã</h3>
+          <table>
+            <thead><tr><th>Sản phẩm</th><th>Quy cách</th><th>Tồn (hộp)</th></tr></thead>
+            <tbody><tr><th>Dâu tây Đà Lạt</th><td>500 g</td><td id="stock">24</td></tr></tbody>
+          </table>
+          <form novalidate>
+            <label for="quantity">Số lượng (hộp)</label>
+            <input type="number" id="quantity" min="0" max="9999" required value="24" aria-describedby="hint error">
+            <small id="hint">Nhập số hộp còn trong kho, từ 0 đến 9.999.</small>
+            <p id="error" role="alert" hidden>Nhập số nguyên từ 0 đến 9.999.</p>
+            <div class="actions">
+              <button>Xem trước</button>
+              <button type="reset" class="outline">Đặt lại</button>
+            </div>
+          </form>
+          <p role="status" id="message"></p>
+        </div>
+      </div>
+    </section>
+    <section id="states">
+      <h2>Trạng thái dữ liệu</h2>
+      <div class="states">
+        <div class="card"><i></i>Đang tải danh sách…</div>
+        <div class="card"><img src="assets/package-open.svg" alt="">Kho chưa có sản phẩm</div>
+        <div class="card error"><img src="assets/circle-alert.svg" alt="">Không tải được dữ liệu</div>
+      </div>
+    </section>
+    <footer>Be Vietnam Pro · Lora · Lucide &nbsp; / &nbsp; <a href="https://images.unsplash.com/photo-1464965911861-746a04b4bca6">Ảnh dâu tây từ Unsplash</a></footer>
+  </main>
+  <dialog aria-labelledby="title" aria-describedby="summary">
+    <h3 id="title">Cập nhật tồn kho?</h3>
+    <p id="summary"></p>
+    <div class="actions">
+      <button class="outline" id="cancel" autofocus>Hủy</button>
+      <button id="confirm"><img src="assets/check.svg" alt="">Xác nhận</button>
+    </div>
+  </dialog>
+</body>
+</html>
