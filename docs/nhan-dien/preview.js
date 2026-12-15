@@ -4,6 +4,26 @@ const stock = document.querySelector('#stock')
 const error = document.querySelector('#error')
 const message = document.querySelector('#message')
 const dialog = document.querySelector('dialog')
+const copyStatus = document.querySelector('#copy-status')
+
+for (const button of document.querySelectorAll('.palette button')) {
+  const swatch = button.querySelector('small')
+  const code = swatch.textContent
+  button.setAttribute('aria-label', `Sao chép màu ${button.firstChild.textContent} ${code}`)
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      copyStatus.textContent = `Đã sao chép mã màu ${code}.`
+    } catch {
+      const range = document.createRange()
+      range.selectNodeContents(swatch)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      copyStatus.textContent = `Trình duyệt chặn sao chép. Hãy sao chép mã ${code} đã chọn.`
+    }
+  })
+}
 
 function clearFeedback() {
   message.textContent = ''
@@ -28,8 +48,12 @@ form.addEventListener('submit', event => {
     return
   }
 
+  const next = quantity.valueAsNumber
+  const change = next - Number(stock.textContent)
+  const direction = change > 0 ? 'tăng' : 'giảm'
+  const difference = change === 0 ? 'giữ nguyên' : `${direction} ${Math.abs(change)} hộp`
   document.querySelector('#summary').textContent =
-    `Dâu tây Đà Lạt · Từ ${stock.textContent} hộp thành ${quantity.valueAsNumber} hộp.`
+    `Dâu tây Đà Lạt · Từ ${stock.textContent} hộp thành ${next} hộp (${difference}).`
   dialog.showModal()
 })
 

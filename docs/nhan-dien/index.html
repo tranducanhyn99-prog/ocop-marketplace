@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="preview.js"></script>
 </head>
-<body>
+<body id="top">
   <header>
     <div class="wrap">
       <a class="brand" href="#top">
@@ -21,7 +21,7 @@
       <nav><a href="#identity">Nhận diện</a><a href="#components">Thành phần</a><a href="#states">Trạng thái</a></nav>
     </div>
   </header>
-  <main class="wrap" id="top">
+  <main class="wrap">
     <section class="hero" id="identity" aria-label="Nhận diện">
       <div>
         <h1>Tinh hoa địa phương,<br>kết nối mọi miền</h1>
@@ -38,20 +38,21 @@
         </g>
       </svg>
     </section>
-    <ul class="palette" aria-label="Bảng màu">
-      <li style="--color:var(--forest)">Xanh rừng<small>#14532D</small></li>
-      <li style="--color:var(--leaf)">Xanh lá<small>#4D7C0F</small></li>
-      <li style="--color:var(--clay)">Cam đất<small>#C65D21</small></li>
-      <li style="--color:var(--rice)">Vàng lúa<small>#D4A039</small></li>
-      <li style="--color:var(--cream)">Kem nhạt<small>#FAF8F3</small></li>
-      <li style="--color:var(--ink)">Than đậm<small>#20251F</small></li>
-    </ul>
+    <div class="palette" role="group" aria-label="Sao chép mã màu">
+      <button style="--color:var(--forest)">Xanh rừng<small>#14532D</small></button>
+      <button style="--color:var(--leaf)">Xanh lá<small>#4D7C0F</small></button>
+      <button style="--color:var(--clay)">Cam đất<small>#C65D21</small></button>
+      <button style="--color:var(--rice)">Vàng lúa<small>#D4A039</small></button>
+      <button style="--color:var(--cream)">Kem nhạt<small>#FAF8F3</small></button>
+      <button style="--color:var(--ink)">Than đậm<small>#20251F</small></button>
+    </div>
+    <p id="copy-status" role="status"></p>
     <section id="components">
       <h2>Thành phần giao diện</h2>
       <p>Dữ liệu giả lập · Chứng nhận, đánh giá và tồn kho chỉ dùng để minh họa.</p>
       <div class="grid">
         <article class="card">
-          <img class="photo" src="assets/dau.webp" alt="Dâu tây chín đỏ">
+          <img class="photo" width="800" height="500" src="assets/dau.webp" alt="Dâu tây chín đỏ">
           <div class="details">
             <small><img src="assets/map-pin.svg" alt=""> Đà Lạt, Lâm Đồng</small>
             <h3>Dâu tây Đà Lạt</h3>
@@ -65,13 +66,13 @@
         </article>
         <div class="card inventory">
           <h3>Kho của hợp tác xã</h3>
-          <table>
+          <table aria-label="Tồn kho mẫu">
             <thead><tr><th>Sản phẩm</th><th>Quy cách</th><th>Tồn (hộp)</th></tr></thead>
             <tbody><tr><th>Dâu tây Đà Lạt</th><td>500 g</td><td id="stock">24</td></tr></tbody>
           </table>
           <form novalidate>
             <label for="quantity">Số lượng (hộp)</label>
-            <input type="number" id="quantity" min="0" max="9999" required value="24" aria-describedby="hint error">
+            <input type="number" inputmode="numeric" id="quantity" min="0" max="9999" required value="24" aria-describedby="hint error">
             <small id="hint">Nhập số hộp còn trong kho, từ 0 đến 9.999.</small>
             <p id="error" role="alert" hidden>Nhập số nguyên từ 0 đến 9.999.</p>
             <div class="actions">

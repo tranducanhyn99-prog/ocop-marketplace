@@ -55,6 +55,7 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-14 | T01, T02 · Điều chỉnh phương thức thiết kế | Có thể review bản chạy trực tiếp hoặc nguyên mẫu từ công cụ tùy chọn. | Không thay đổi phụ thuộc | Khi nhận T01, chọn cách dựng bộ thành phần và chia sẻ cho B review. |
 | 2026-12-15 | T01 · Nhận việc | Nhận #2 trên nhánh `codex/t01-nhan-dien-mien-viet` từ dev de622ce. | T02, T04 và các ticket A ở phase 02–03 còn phụ thuộc. | Dựng bộ thành phần và kiểm tra giao diện sáng. |
 | 2026-12-15 | T01 · Chờ review | Chrome 320, 390, 768, 1280 px đạt kiểm tra bố cục, tải tài nguyên, focus, lỗi nhập liệu, hủy, xác nhận và đặt lại. [PR theo nhánh](https://github.com/tranducanhyn99-prog/ocop-marketplace/pulls?q=head%3Acodex%2Ft01-nhan-dien-mien-viet) | Chờ B kiểm tra luồng chính và ngoại lệ trên PR. | Xử lý phản hồi, nhận T02 sau khi #2 đóng. T04 còn chờ T03 của B, T13 chờ T10 của B. |
+| 2026-12-15 | T01 · Tinh chỉnh [PR #71](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/71) | Chrome DevTools MCP kiểm tra 320, 390, 768 và 1280 px. Vùng chạm cao 44 px, trang không tràn ngang, kiểm tra sao chép với clipboard giả lập và thay đổi tồn đạt. Playwright kiểm tra hover, bàn phím và hộp thoại đạt. | Chờ B review. | Đối chiếu phản hồi trên #71. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
