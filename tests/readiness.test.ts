@@ -1,8 +1,16 @@
 import { config } from 'dotenv';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GET } from '../src/app/api/health/ready/route';
 
-config({ path: '.env.local', quiet: true });
+const testEnv = config({ path: '.env.test.local', processEnv: {}, quiet: true });
+const testDatabaseUrl = process.env.TEST_DATABASE_URL || testEnv.parsed?.DATABASE_URL;
+
+beforeEach(() => {
+  if (!testDatabaseUrl) {
+    throw new Error('Cấu hình PostgreSQL kiểm thử bằng .env.test.local hoặc TEST_DATABASE_URL. Xem README.md.');
+  }
+  vi.stubEnv('DATABASE_URL', testDatabaseUrl);
+});
 
 afterEach(() => vi.unstubAllEnvs());
 

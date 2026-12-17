@@ -1,7 +1,7 @@
-import { config } from 'dotenv';
 import { defineConfig } from 'drizzle-kit';
+import { loadDatabaseEnv } from './scripts/database-env';
 
-config({ path: '.env.local', quiet: true });
+loadDatabaseEnv();
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('Thiếu DATABASE_URL.');
 

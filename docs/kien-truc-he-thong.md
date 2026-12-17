@@ -34,7 +34,7 @@ ocop-marketplace/
 ├── TV/
 │   ├── A.md
 │   └── B.md
-├── docker-compose.yml
+├── compose.yaml
 ├── GLOSSARY.md
 ├── AGENTS.md
 ├── SPEC.md
@@ -54,7 +54,7 @@ ocop-marketplace/
 
 | Câu | Thành phần | Lựa chọn |
 | --- | --- | --- |
-| 136 | Máy chủ ứng dụng | Next.js trên Node.js, TypeScript, npm và `package-lock.json`. Không tách ứng dụng backend. |
+| 136 | Máy chủ ứng dụng | Next.js trên Node.js 24, TypeScript, npm và `package-lock.json`. Route Handlers và các mô-đun nghiệp vụ chạy trong cùng ứng dụng. |
 | 137 | Frontend | Next.js App Router, React và TypeScript. Ưu tiên khả năng lập chỉ mục tìm kiếm cho trang sản phẩm, gian hàng và HTX. |
 | 138 | Giao diện | Tailwind CSS, shadcn/ui, Lucide Icons và Recharts cho biểu đồ. Dùng chung hệ thống nhận diện của sàn. |
 | 139 | Dữ liệu và biểu mẫu | TanStack Query quản lý dữ liệu API. Zustand quản lý trạng thái giao diện dùng chung. React Hook Form và Zod xử lý biểu mẫu và kiểm tra dữ liệu. |

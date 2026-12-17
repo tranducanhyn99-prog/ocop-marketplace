@@ -32,22 +32,42 @@ Chủ repo có thể tự merge trên GitHub hoặc dùng [lệnh PowerShell](sc
 ./scripts/merge-dev-to-main.ps1 -Number 70 -Merge
 ```
 
-Khi chưa bật bảo vệ nhánh trên GitHub, nhóm tự thực hiện quy tắc review. Lệnh PowerShell chỉ kiểm soát thao tác qua lệnh đó. Hook `pre-push` cục bộ chỉ chặn push trực tiếp tại bản sao đã cài.
+Bảo vệ nhánh `main` trên GitHub yêu cầu PR, kiểm tra nguồn `dev` cùng repo và review. Ngoại lệ của chủ repo chỉ áp dụng cho review.
 
 ## Chạy nền ứng dụng Phase 1
 
-Cần Node.js 24, npm và Docker Compose. Không cần tài khoản Cloudinary. Dùng file `.env.local` riêng, không commit cấu hình chứa bí mật.
+Cần Node.js 24, npm và Docker Compose. T03 chạy bằng Next.js App Router, TypeScript, PostgreSQL 17 và Drizzle với dữ liệu mẫu cục bộ. Giữ cấu hình thực và bí mật bên ngoài Git. Lần đầu, sao chép `.env.example` thành `.env.local`.
 
-```bash
+```text
 npm ci
-test -f .env.local || cp .env.example .env.local
-docker compose -p mienviet-dev --env-file .env.example up -d --wait
+docker compose -p mienviet-dev --env-file .env.local up -d --wait
 npm run db:migrate
 npm run db:seed
 npm run dev
 ```
 
-Mở <http://localhost:3000/technical> hoặc gọi `curl -i http://localhost:3000/api/health/ready`. API trả `200` khi đọc được bản ghi giả lập và `503` nếu PostgreSQL hoặc bản ghi chưa sẵn sàng. Xem [OpenAPI](docs/openapi.yaml). Có thể dừng DB với `docker compose -p mienviet-dev --env-file .env.example stop db` để kiểm tra ca lỗi, rồi khởi động lại bằng lệnh `up` ở trên.
+Mở <http://localhost:3000/technical> hoặc <http://localhost:3000/api/health/ready>. API trả `200` khi đọc được bản ghi giả lập và `503` nếu PostgreSQL hoặc bản ghi chưa sẵn sàng. Có thể dừng DB với `docker compose -p mienviet-dev --env-file .env.local stop db` để kiểm tra ca lỗi, rồi khởi động lại bằng lệnh `up` ở trên. [Hợp đồng OpenAPI](docs/openapi.yaml)
+
+### Kiểm thử tích hợp với PostgreSQL
+
+Sao chép `.env.test.example` thành `.env.test.local`. Compose dùng dự án `mienviet-test` với cơ sở dữ liệu `mienviet_test` ở cổng `55433`. Trong một terminal riêng, chọn tệp cấu hình cho migration và seed.
+
+- PowerShell dùng `$env:MIENVIET_ENV_FILE = '.env.test.local'`.
+- Bash dùng `export MIENVIET_ENV_FILE=.env.test.local`.
+
+Chạy từ thư mục gốc.
+
+```text
+docker compose -p mienviet-test --env-file .env.test.local up -d --wait
+npm run db:migrate
+npm run db:seed
+npm test
+npm run lint
+npm run build
+docker compose -p mienviet-test --env-file .env.test.local stop db
+```
+
+Vitest đọc URL từ `.env.test.local` hoặc biến `TEST_DATABASE_URL` do CI cung cấp. Khi dùng service container, truyền URL của PostgreSQL test qua `DATABASE_URL` cho migration và seed, rồi qua `TEST_DATABASE_URL` cho Vitest. T05 phụ trách cấu hình CI và lệnh Playwright.
 
 ## Bản demo P0
 

@@ -1,11 +1,10 @@
-import { config } from 'dotenv';
 import { connectDb } from '../src/server/db';
 import { readinessChecks } from '../src/server/schema';
+import { loadDatabaseEnv } from './database-env';
 import { readinessFixture } from './readiness-fixture';
 
-config({ path: '.env.local', quiet: true });
-
 async function main() {
+  loadDatabaseEnv();
   const { db, close } = connectDb();
   try {
     await db.insert(readinessChecks).values(readinessFixture).onConflictDoNothing();
