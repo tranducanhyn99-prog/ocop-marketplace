@@ -13,14 +13,14 @@ Chỉ áp dụng cho dự án `tranducanhyn99-prog/ocop-marketplace` trong thư 
 
 1. Đọc Issue con, nhận xét, tiêu chí nghiệm thu và mục **Blocked by**. Bắt đầu triển khai khi các Issue chặn đã đóng. Xác nhận đúng người phụ trách trước khi gán tài khoản. A và B là ký hiệu thành viên, không phải tên tài khoản GitHub.
 2. Mỗi người phụ trách một ticket triển khai tại một thời điểm, từ giao diện đến API, dữ liệu và kiểm thử. A review cho B và ngược lại. Tra [kế hoạch phối hợp](docs/ke-hoach-p0-hai-thanh-vien.md) khi hai người làm song song.
-3. Theo [kiến trúc hệ thống](docs/kien-truc-he-thong.md). Khi hai phần việc giao nhau, thống nhất hợp đồng OpenAPI, dữ liệu mẫu, trạng thái lỗi và thứ tự migration Flyway trước khi triển khai.
+3. Theo [kiến trúc hệ thống](docs/kien-truc-he-thong.md). Khi hai phần việc giao nhau, thống nhất hợp đồng OpenAPI, dữ liệu mẫu, trạng thái lỗi và thứ tự migration Drizzle trước khi triển khai.
 4. Với giao diện, giữ [nhận diện và bố cục Miền Việt](docs/thiet-ke-va-ke-hoach-trien-khai.md). Ưu tiên điện thoại, kiểm tra cả máy tính. Có thể dùng bản chạy bằng code để review. Stitch là tùy chọn.
 5. P0 dùng hồ sơ, giao dịch và dòng tiền giả lập có ghi nhãn. Kiểm tra quyền truy cập theo vai trò, gian hàng và HTX. Giữ giấy tờ riêng tư và thông tin đơn hàng khỏi trang QR công khai.
 
 ## Kiểm thử và review
 
 - Với mã nguồn, áp dụng TDD. Viết kiểm thử cho hành vi mong đợi, xác nhận lỗi, triển khai rồi chạy lại. Kiểm tra thêm trường hợp lỗi hoặc vượt quyền phù hợp.
-- Dùng JUnit 5, Mockito và Testcontainers cho backend, Vitest và React Testing Library cho frontend, Playwright cho luồng đầu cuối. Kiểm tra tranh chấp tồn, giao dịch lặp và thời hạn qua API với PostgreSQL khi liên quan.
+- Dùng Vitest cho logic và tích hợp, React Testing Library cho component tương tác, Playwright cho luồng đầu cuối. Kiểm tra tranh chấp tồn, giao dịch lặp và thời hạn qua API với PostgreSQL thật (service container trên CI).
 - Chạy các bước build, lint và test phù hợp đã có trong dự án. Ghi rõ kết quả, bước chưa chạy được và nguyên nhân. Với nguyên mẫu, cung cấp cách mở và các thao tác cần kiểm tra.
 - Người review chạy lại luồng chính và ít nhất một ngoại lệ phù hợp. Ghi bằng chứng trên PR hoặc Issue. Không ghi nhận thay cho thành viên khác khi họ chưa review.
 

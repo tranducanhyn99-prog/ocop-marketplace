@@ -1,0 +1,31 @@
+openapi: 3.1.0
+info:
+  title: Miền Việt — API nền tảng
+  version: 0.1.0
+paths:
+  /api/health/ready:
+    get:
+      summary: Kiểm tra đọc bản ghi giả lập đã seed trong PostgreSQL.
+      responses:
+        '200':
+          description: Đọc được bản ghi kiểm tra.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              example: { ready: true, message: 'Dữ liệu giả lập: PostgreSQL sẵn sàng.' }
+        '503':
+          description: PostgreSQL hoặc bản ghi kiểm tra chưa sẵn sàng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              example: { ready: false, message: 'Dữ liệu kiểm tra chưa sẵn sàng.' }
+components:
+  schemas:
+    Readiness:
+      type: object
+      required: [ready, message]
+      properties:
+        ready: { type: boolean }
+        message: { type: string }

@@ -23,7 +23,7 @@ Xem [quy tắc nghiệp vụ đầy đủ](docs/pham-vi-mvp.md) và [kiến trú
 
 1. **Một ticket có một người phụ trách và một người review.** A và B là ký hiệu thành viên. Mỗi người phụ trách cả giao diện, API, dữ liệu và kiểm thử liên quan đến tính năng của mình. A review việc của B và ngược lại.
 2. **Kiểm tra phụ thuộc trước khi bắt đầu.** Xem mục **Blocked by** của Issue con. Khi các việc chặn đã đóng, tự gán tài khoản GitHub và ghi nhận trong nhật ký. Mỗi người tập trung một ticket triển khai tại một thời điểm. Có thể review hoặc chuẩn bị dữ liệu cho đồng đội khi đang chờ.
-3. **Thống nhất phần giao nhau trước khi viết mã.** Chốt hợp đồng OpenAPI, mẫu dữ liệu và trạng thái lỗi nếu hai ticket dùng chung luồng. Khi cùng thay đổi cơ sở dữ liệu, thống nhất thứ tự migration Flyway. Tra [từ điển nghiệp vụ](GLOSSARY.md) và [ADR](docs/adr/) khi đặt tên hoặc thay đổi kiến trúc.
+3. **Thống nhất phần giao nhau trước khi viết mã.** Chốt hợp đồng OpenAPI, mẫu dữ liệu và trạng thái lỗi nếu hai ticket dùng chung luồng. Khi cùng thay đổi cơ sở dữ liệu, thống nhất thứ tự migration Drizzle. Tra [từ điển nghiệp vụ](GLOSSARY.md) và [ADR](docs/adr/) khi đặt tên hoặc thay đổi kiến trúc.
 4. **Bàn giao có dấu vết.** Nếu đổi người phụ trách, hai bên thống nhất trên Issue, cập nhật phân công tại đây và ghi lần bàn giao trong cả hai nhật ký. Giữ lại lịch sử công việc đã thực hiện.
 
 ### Nhánh, kiểm thử và review
@@ -117,7 +117,7 @@ Các phase là mốc nghiệm thu. Hai người có thể nhận việc thuộc 
 
 Nhóm có thể dựng trực tiếp bộ thành phần và các màn hình chính bằng mã nguồn hoặc dùng công cụ thiết kế tùy chọn như Stitch. Bản chạy được có thể dùng làm nguyên mẫu để review và tái sử dụng khi tích hợp vào Next.js. A có thể làm T01 và T02 với dữ liệu mẫu trong lúc B triển khai T03. Đến T04, hai người ghép các thành phần đã duyệt với API.
 
-Khởi động bản demo cục bộ, xem ba không gian giao diện và kiểm tra CI.
+Khởi động bản demo cục bộ, xem ba không gian giao diện và kiểm tra CI. Phase 1 chạy một ứng dụng Next.js bằng npm và PostgreSQL bằng Docker Compose, không cần tài khoản Cloudinary. T03 chứng minh trang kỹ thuật và API đọc dữ liệu kiểm tra; T05 dựng CI; T06 bổ sung seed/reset demo.
 
 | Ticket | Phụ trách | Phần việc | Phụ thuộc trực tiếp |
 | --- | :---: | --- | --- |

@@ -1,3 +1,3 @@
-# Monorepo và backend chia theo mô-đun
+# Một ứng dụng Next.js chia theo mô-đun
 
-Một lần mua có thể phát sinh nhiều đơn, đòi hỏi kho, thanh toán và đối soát phối hợp nhất quán. Nhóm chọn một ứng dụng Spring Boot chia theo mô-đun cho P0 và P1 để đơn giản hóa giao dịch và vận hành. Frontend Next.js chạy riêng, cùng repository với backend để thay đổi giao diện và hợp đồng OpenAPI có thể được rà soát trong một pull request.
+Quyết định trước Phase 1 này thay thế phương án hai ứng dụng trong cùng repository. P0 dùng một ứng dụng Next.js App Router chạy Node.js, TypeScript và npm để nhóm hai người chỉ phải khởi động và bàn giao một ứng dụng. Kho, đặt hàng, thanh toán và đối soát vẫn là các mô-đun phía server dùng PostgreSQL để giữ giao dịch nhất quán. Route Handlers dành cho API HTTP có hợp đồng OpenAPI; trang server gọi trực tiếp mô-đun thay vì tự gọi HTTP.
