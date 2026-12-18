@@ -102,6 +102,70 @@ button:disabled {
 :focus-visible {
   outline: 3px solid #c65d21;
   outline-offset: 3px;
+  scroll-margin-block: 12px 100px;
+}
+.links button:focus-visible,
+.filters button:focus-visible,
+.bottom button:focus-visible {
+  outline-offset: -3px;
+}
+.operations {
+  min-width: 0;
+}
+.operations h2,
+.operations p {
+  overflow-wrap: anywhere;
+}
+.feedback {
+  padding: 24px;
+  text-align: center;
+}
+.stock table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(12px, 1.35vw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+.stock th,
+.stock td {
+  padding: 14px 5px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.stock tr > :last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.stock thead {
+  background: var(--cream);
+  color: var(--green);
+}
+.stock tbody th {
+  font-weight: 400;
+}
+@media (max-width: 759px) {
+  .links button:nth-child(-n + 2) {
+    display: none;
+  }
+  .links {
+    justify-content: space-between;
+  }
+  .links button {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .filters {
+    width: 100%;
+  }
+
+  .workspace aside {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .workspace aside button:first-child {
+    width: 100%;
+    justify-content: start;
+  }
 }
 .toolbar,
 .links,
@@ -248,6 +312,16 @@ h2 {
 .filters button {
   border-radius: 24px;
   padding: 8px 14px;
+}
+@media (max-width: 759px) {
+  .heading .filters {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .heading .filters button {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
 }
 .filters button[aria-pressed='true'],
 .primary {

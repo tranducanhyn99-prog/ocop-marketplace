@@ -3,6 +3,27 @@ info:
   title: Miền Việt — API nền tảng
   version: 0.1.0
 paths:
+  /api/demo/products:
+    get:
+      summary: Danh sách sản phẩm giả lập dùng cho giao diện T04.
+      responses:
+        '200':
+          description: Danh sách công khai, có thể rỗng.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, unit, price, fresh, rating]
+                  properties:
+                    id: { type: string, pattern: '^[a-z0-9-]+$' }
+                    name: { type: string, minLength: 1 }
+                    unit: { type: string, minLength: 1 }
+                    price: { type: integer, minimum: 0 }
+                    fresh: { type: boolean }
+                    rating: { type: string }
+                    ocop: { type: integer, minimum: 3, maximum: 5 }
   /api/health/ready:
     get:
       summary: Kiểm tra đọc bản ghi giả lập đã seed trong PostgreSQL.

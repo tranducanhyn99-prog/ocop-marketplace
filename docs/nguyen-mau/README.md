@@ -1,5 +1,16 @@
 # Miền Việt · Kiểm tra nguyên mẫu T02
 
+## T04 · Giao diện dùng API
+
+Chạy `npm ci` và `npm run dev`. Mở [trang chủ](http://localhost:3000/). Dữ liệu mẫu từ [API sản phẩm](http://localhost:3000/api/demo/products) dùng chung cho lưới mua sắm và bảng trong Kênh HTX, Quản trị.
+
+- Điện thoại có hai cột và năm mục điều hướng dưới. Máy tính có bốn cột và thanh bên thu gọn trong khu vận hành. Nhấn Tab để kiểm tra viền focus. Thử gửi tên sản phẩm toàn khoảng trắng để kiểm tra lỗi.
+- Trong DevTools, giảm tốc độ mạng để thấy trạng thái tải. Chặn `*/api/demo/products`, tải lại, bỏ chặn và bấm **Thử lại**. Các ca trả về danh sách rỗng, lỗi và dữ liệu sai cấu trúc được mô phỏng bằng `npm test -- tests/storefront.test.tsx`.
+
+[Mua sắm trên điện thoại](t04-mobile.webp) · [Quản trị trên máy tính](t04-admin.webp)
+
+## T02 · Mua hàng và nhập hộ
+
 Chạy `npm ci`, `npm run dev` rồi mở [trang chủ](http://localhost:3000/). Dữ liệu mẫu chỉ tồn tại trong phiên trang hiện tại. Tải lại để khởi tạo lại giỏ và hồ sơ. Các vai trò phục vụ trình diễn.
 
 [Điện thoại](t02-390.webp) · [Máy tính](t02-1280.webp)

@@ -45,6 +45,7 @@ export default function Operations({
       {record.reason && <p className="warning">Lý do yêu cầu bổ sung · {record.reason}</p>}
       {role === 'HTX' && editable && (
         <form
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             if (!name.trim()) return setError('Vui lòng nhập tên sản phẩm.');
@@ -54,7 +55,16 @@ export default function Operations({
         >
           <label>
             Tên sản phẩm
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
+            <input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError('');
+              }}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'operation-error' : undefined}
+              required
+            />
           </label>
           <button className="primary">Gửi thành viên xác nhận</button>
         </form>
@@ -66,6 +76,7 @@ export default function Operations({
       )}
       {role === 'Kiểm duyệt' && queued && (
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             if (!reason.trim()) return setError('Nhập lý do để HTX biết cần bổ sung gì.');
@@ -76,7 +87,16 @@ export default function Operations({
         >
           <label>
             Lý do yêu cầu bổ sung
-            <input value={reason} onChange={(e) => setReason(e.target.value)} required />
+            <input
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+                setError('');
+              }}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'operation-error' : undefined}
+              required
+            />
           </label>
           <button className="primary">Yêu cầu bổ sung</button>
           <button
@@ -90,7 +110,11 @@ export default function Operations({
           </button>
         </form>
       )}
-      {error && role === next && <p role="alert">{error}</p>}
+      {error && role === next && (
+        <p role="alert" id="operation-error">
+          {error}
+        </p>
+      )}
       {role !== next && record.status !== 'approved' && (
         <button className="primary" onClick={() => switchRole(next)}>
           Chuyển sang {next}

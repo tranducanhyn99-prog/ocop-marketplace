@@ -1,12 +1,17 @@
-export type Product = {
-  id: string;
-  name: string;
-  unit: string;
-  price: number;
-  fresh: boolean;
-  ocop?: number;
-  rating: string;
-};
+import { z } from 'zod';
+
+export const productList = z.array(
+  z.object({
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    name: z.string().min(1),
+    unit: z.string().min(1),
+    price: z.number().int().nonnegative(),
+    fresh: z.boolean(),
+    ocop: z.number().int().min(3).max(5).optional(),
+    rating: z.string(),
+  }),
+);
+export type Product = z.infer<typeof productList>[number];
 
 export const sampleProducts: Product[] = [
   { id: 'dau', name: 'Dâu tây Đà Lạt', unit: 'Hộp 500 g', price: 110000, fresh: true, rating: '4,8' },

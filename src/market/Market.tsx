@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { QueryClient, useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,7 +19,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import Operations, { roles, type Role } from './Operations';
-import { type Cart, type Product, deliveries, money } from './catalog';
+import { type Cart, type Product, deliveries, money, productList } from './catalog';
 import './market.css';
 
 type View =
@@ -52,7 +53,23 @@ function Photo({ item }: { item: Product }) {
   );
 }
 
-export default function Market({ products }: { products: Product[] }) {
+export default function Market() {
+  const [client] = useState(() => new QueryClient());
+  const catalog = useQuery(
+    {
+      queryKey: ['demo-products'],
+      queryFn: async ({ signal }) => {
+        const response = await fetch('/api/demo/products', { signal });
+        if (!response.ok) throw new Error('Không tải được sản phẩm');
+        return productList.parse(await response.json());
+      },
+      staleTime: Infinity,
+      networkMode: 'always',
+      retry: false,
+    },
+    client,
+  );
+  const products = catalog.data ?? [];
   const [view, setView] = useState<View>('Trang chủ');
   const [role, setRole] = useState<Role>('HTX');
   const [collapsed, setCollapsed] = useState(false);
@@ -62,6 +79,11 @@ export default function Market({ products }: { products: Product[] }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('Tất cả');
   const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 2400);
+    return () => window.clearTimeout(timer);
+  }, [notice, cart]);
   const count = Object.values(cart).reduce((n, qty) => n + qty, 0);
   const orders = deliveries(products, cart, local);
   const operating = roles.some((r) => r === view);
@@ -91,6 +113,19 @@ export default function Market({ products }: { products: Product[] }) {
     setCart((previous) => ({ ...previous, [item.id]: Math.max(0, (previous[item.id] || 0) + delta) }));
     setNotice(delta > 0 ? 'Đã thêm ' + item.name + ' vào giỏ' : 'Đã cập nhật giỏ hàng');
   }
+  const feedback = catalog.isFetching ? (
+    <p className="feedback" role="status">
+      Đang tải sản phẩm…
+    </p>
+  ) : catalog.isError ? (
+    <div className="feedback" role="alert">
+      Không tải được sản phẩm. <button onClick={() => catalog.refetch()}>Thử lại</button>
+    </div>
+  ) : !products.length ? (
+    <p className="feedback" role="status">
+      Chưa có sản phẩm.
+    </p>
+  ) : null;
   const address = (
     <label className="destination">
       <MapPin size={18} />
@@ -152,7 +187,7 @@ export default function Market({ products }: { products: Product[] }) {
           ))}
           <button
             onClick={() => {
-              go('Trang chủ');
+              setSearch('');
               setFilter('OCOP');
               go('Khám phá');
             }}
@@ -192,6 +227,7 @@ export default function Market({ products }: { products: Product[] }) {
                 ))}
               </div>
             </div>
+            {feedback}
             <div className="products">
               {visible.map((item) => (
                 <article key={item.id}>
@@ -230,7 +266,7 @@ export default function Market({ products }: { products: Product[] }) {
                 </article>
               ))}
             </div>
-            {!visible.length && (
+            {!feedback && !visible.length && (
               <p role="status">
                 Chưa tìm thấy sản phẩm. <button onClick={() => go('Trang chủ')}>Xóa bộ lọc</button>
               </p>
@@ -334,7 +370,34 @@ export default function Market({ products }: { products: Product[] }) {
                   </button>
                 ))}
             </aside>
-            <Operations role={role} switchRole={changeRole} />
+            <div className="operations">
+              <Operations role={role} switchRole={changeRole} />
+              {operating && role !== 'Thành viên' && (
+                <section className="panel stock">
+                  <h2>{role === 'HTX' ? 'Sản phẩm của HTX' : 'Sản phẩm đang hiển thị'}</h2>
+                  {feedback ?? (
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Sản phẩm</th>
+                          <th>Quy cách</th>
+                          <th>Giá bán</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {products.map((item) => (
+                          <tr key={item.id}>
+                            <th scope="row">{item.name}</th>
+                            <td>{item.unit}</td>
+                            <td>{money(item.price)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </section>
+              )}
+            </div>
           </div>
         </div>
         {view === 'Tài khoản' && (
