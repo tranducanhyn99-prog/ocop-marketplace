@@ -11,7 +11,7 @@ it('separates appeal from moderation and preserves approved version', async () =
     a = await apply(db, u.id, p, true, files());
   expect(overdue(a.created, a.created.getTime() + 48 * 3600000)).toBe(true);
   await expect(decide(db, u.id, a.id, 'approved', 'ok')).rejects.toThrow();
-  await decide(db, m.id, a.id, 'rejected', 'thiếu');
+  await decide(db, m.id, a.id, 'rejected', 'Quản trị viên · thiếu');
   await decide(db, u.id, a.id, 'appeal', 'đã đủ');
   await expect(decide(db, m.id, a.id, 'approved', 'ok')).rejects.toThrow();
   await decide(db, admin.id, a.id, 'approved', 'ok');

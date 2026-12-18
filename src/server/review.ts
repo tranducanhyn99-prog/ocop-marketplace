@@ -8,6 +8,7 @@ export const labels: Record<string, string> = {
   approved: 'Đã duyệt',
   returned: 'Cần bổ sung',
   rejected: 'Từ chối',
+  finalRejected: 'Quản trị viên đã từ chối',
   appeal: 'Chờ quản trị viên xem xét',
 };
 export const overdue = (created: Date, now = Date.now()) => now - created.getTime() >= 48 * 3600000;
@@ -25,18 +26,14 @@ export async function decide(db: DB, actor: string, id: number, after: string, n
       const before = a.state,
         role = after === 'appeal' ? 'Customer' : user.platform;
       if (after === 'appeal') {
-        requireThat(
-          a.owner === actor &&
-            before === 'rejected' &&
-            !a.reason?.startsWith('Quản trị viên · ') &&
-            (await latest(tx, actor)).id === id,
-        );
+        requireThat(a.owner === actor && before === 'rejected' && (await latest(tx, actor)).id === id);
       } else {
         requireThat(a.owner !== actor && ['approved', 'returned', 'rejected'].includes(after));
         requireThat(
           (role === 'Moderator' && before === 'pending') || (role === 'Admin' && before === 'appeal'),
         );
       }
+      const state = role === 'Admin' && after === 'rejected' ? 'finalRejected' : after;
       if (after === 'approved') {
         requireThat(a.profile.direct === 'yes' && kinds.some((k) => k === a.profile.kind));
         const registration = a.profile.registration.toUpperCase().replace(/\s/g, '');
@@ -45,13 +42,10 @@ export async function decide(db: DB, actor: string, id: number, after: string, n
           .values({ owner: a.owner, application: id, registration })
           .onConflictDoUpdate({ target: shops.owner, set: { application: id, registration } });
       }
-      await tx
-        .update(applications)
-        .set({ state: after, reason: role === 'Admin' ? 'Quản trị viên · ' + reason : reason })
-        .where(eq(applications.id, id));
+      await tx.update(applications).set({ state, reason }).where(eq(applications.id, id));
       await tx
         .insert(events)
-        .values({ actor, role: role!, target: 'application/' + id, before, after, reason });
+        .values({ actor, role: role!, target: 'application/' + id, before, after: state, reason });
     });
   } catch (e) {
     if (e instanceof Error && (e.cause as { code?: string })?.code === '23505')
