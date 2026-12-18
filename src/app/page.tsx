@@ -1,5 +1,6 @@
-import Link from 'next/link';
+import Market from '../market/Market';
+import { sampleProducts } from '../market/catalog';
 
 export default function Home() {
-  return <main><h1>Miền Việt</h1><Link href="/technical">Kiểm tra kỹ thuật</Link></main>;
+  return <Market products={sampleProducts} />;
 }
