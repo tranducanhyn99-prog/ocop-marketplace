@@ -16,6 +16,18 @@ export default async function Account({
       <Link href="/">← Miền Việt</Link>
       <h1>{u ? 'Tài khoản' : 'Chào bạn'}</h1>
       {q.msg && <p role="status">{q.msg}</p>}
+      {q.reset && (
+        <form action={submit}>
+          <input type="hidden" name="code" value={q.reset} />
+          <label>
+            Mật khẩu mới
+            <input type="password" name="password" required />
+          </label>
+          <button name="action" value="reset">
+            Đặt lại mật khẩu
+          </button>
+        </form>
+      )}
       {q.verify && (
         <form action={submit}>
           <input type="hidden" name="next" value={next} />
@@ -28,6 +40,27 @@ export default async function Account({
       {u ? (
         <>
           <p>{u.email}</p>
+          <details>
+            <summary>Đổi mật khẩu</summary>
+            <form action={submit}>
+              <label>
+                Mật khẩu cũ
+                <input type="password" name="old" required />
+              </label>
+              <label>
+                Mật khẩu mới
+                <input type="password" name="password" required />
+              </label>
+              <button name="action" value="change">
+                Lưu và đăng xuất
+              </button>
+            </form>
+          </details>
+          <form action={submit}>
+            <button name="action" value="all">
+              Đăng xuất mọi thiết bị
+            </button>
+          </form>
           <form action={submit}>
             <button name="action" value="logout">
               Đăng xuất
@@ -53,6 +86,18 @@ export default async function Account({
               Tạo tài khoản
             </button>
           </form>
+          <details>
+            <summary>Quên mật khẩu?</summary>
+            <form action={submit}>
+              <label>
+                Email
+                <input name="email" type="email" required />
+              </label>
+              <button name="action" value="forgot">
+                Gửi liên kết
+              </button>
+            </form>
+          </details>
           <small>Demo dùng thư mô phỏng. Chỉ nhập dữ liệu giả lập.</small>
         </>
       )}
