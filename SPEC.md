@@ -28,7 +28,7 @@ Xem [quy tắc nghiệp vụ đầy đủ](docs/pham-vi-mvp.md) và [kiến trú
 
 ### Nhánh, kiểm thử và review
 
-- Đồng bộ `dev` với `origin/dev` trước khi nhận việc. Tạo nhánh cho mỗi ticket từ `dev` theo mẫu `codex/tNN-mo-ta-ngan`, ví dụ `codex/t07-dang-ky-email`. Chỉ đưa thay đổi liên quan vào commit. Loại trừ khóa bí mật, tệp cấu hình cá nhân, hồ sơ thật và tài liệu học phần ngoài dự án.
+- Đồng bộ `dev` với `origin/dev` trước khi nhận việc. Tạo nhánh cho mỗi ticket từ `dev` theo mẫu `feature/tNN-mo-ta-ngan`, ví dụ `feature/t07-dang-ky-email`. Chỉ đưa thay đổi liên quan vào commit. Loại trừ khóa bí mật, tệp cấu hình cá nhân, hồ sơ thật và tài liệu học phần ngoài dự án.
 - Với tính năng có mã nguồn, viết kiểm thử cho hành vi mong đợi trước khi triển khai, thêm tình huống lỗi hoặc vượt quyền phù hợp. Kiểm tra giao dịch với PostgreSQL khi cần. Với thiết kế, cung cấp nguyên mẫu và cách kiểm tra theo tiêu chí của Issue.
 - Mở pull request dạng nháp vào `dev` và dùng [mẫu mô tả pull request](#mô-tả-pull-request).
 - Người review chạy lại luồng chính và ít nhất một ngoại lệ phù hợp, đối chiếu quyền truy cập và dữ liệu bị ảnh hưởng. Ghi nhận xét trên pull request hoặc Issue đối với nguyên mẫu. Tác giả xử lý phản hồi trước khi hợp nhất.
