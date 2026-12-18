@@ -3,6 +3,12 @@ info:
   title: Miền Việt — API nền tảng
   version: 0.1.0
 paths:
+  /api/google:
+    get:
+      summary: Bắt đầu OAuth với start=1 hoặc nhận callback của Google
+      responses:
+        '307':
+          description: Chuyển đến Google hoặc trang tài khoản.
   /api/demo/products:
     get:
       summary: Danh sách sản phẩm giả lập dùng cho giao diện T04.

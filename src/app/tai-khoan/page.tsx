@@ -98,6 +98,7 @@ export default async function Account({
               </button>
             </form>
           </details>
+          <a href="/api/google?start=1">Đăng nhập bằng Google</a>
           <small>Demo dùng thư mô phỏng. Chỉ nhập dữ liệu giả lập.</small>
         </>
       )}
