@@ -1,4 +1,15 @@
-import { integer, jsonb, serial, pgTable, text, timestamp, uuid, boolean } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  uniqueIndex,
+  integer,
+  jsonb,
+  serial,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  boolean,
+} from 'drizzle-orm/pg-core';
 
 export const readinessChecks = pgTable('readiness_check', {
   id: text().primaryKey(),
@@ -56,3 +67,22 @@ export const events = pgTable('mv_event', {
   result: text().default('success').notNull(),
   at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+export const invitations = pgTable(
+  'shop_invitation',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    shop: uuid()
+      .notNull()
+      .references(() => shops.id),
+    member: uuid()
+      .notNull()
+      .references(() => users.id),
+    role: text().notNull(),
+    status: text().notNull(),
+  },
+  (t) => [
+    uniqueIndex('one_active_shop')
+      .on(t.member)
+      .where(sql`${t.status} = 'active'`),
+  ],
+);

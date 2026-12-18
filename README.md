@@ -93,3 +93,7 @@ Mở [/tai-khoan](http://localhost:3000/tai-khoan) sau khi chạy migration. Đ�
 T11 dùng GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET và GOOGLE_REDIRECT_URI (ví dụ http://localhost:3000/api/google) cấu hình riêng phía máy chủ. Đăng ký đúng URL callback ở Google. CI thay thế bước đổi mã bằng danh tính giả. Không tự nối danh tính với tài khoản mật khẩu trùng email.
 
 T13–T15 dùng /ban-hang và /kiem-duyet. Dùng ảnh PNG/JPEG và tài liệu TXT/PDF giả lập dưới 400 KB mỗi tệp. Để thử duyệt trên PostgreSQL demo, tạo hai tài khoản đã xác minh khác chủ hồ sơ. Trong bảng mv_user, người quản lý DB đặt platform cho từng tài khoản bằng Moderator hoặc Admin. Đây là cấu hình test tạm thời chờ tích hợp T08/T10. Chỉ Moderator xử lý hồ sơ mới, chỉ Admin giải quyết yêu cầu xem xét lại. Quyết định lưu trong mv_event. Bản đã duyệt được tham chiếu bởi mv_shop.
+
+### Kiểm tra tích hợp T07–T17
+
+Dùng Chrome và PostgreSQL test cục bộ trong `.env.test.local`. Sau migration và seed, chạy `npm run build`. Mở máy chủ với `node --env-file=.env.test.local node_modules/next/dist/bin/next start -H 127.0.0.1 -p 35818`, không đặt biến Google ở lần thử này. Chạy `node scripts/check-account-seller.mjs` ở cửa sổ thứ hai. Kịch bản tạo người dùng và hồ sơ giả trong DB test, cấp phiên kiểm thử cho kiểm duyệt viên và người nhận lời mời, lưu ảnh vào test-results/phase-2-3. [Ảnh lần kiểm tra](docs/kiem-thu-tai-khoan/).
