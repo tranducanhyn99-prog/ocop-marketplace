@@ -3,7 +3,8 @@ import { redirect } from 'next/navigation';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { database, Invalid, login, logout, register, safeNext, verify } from '../../server/account';
-import { session, token } from '../../server/session';
+import { requestReset, reset, change, revoke } from '../../server/password';
+import { session, token, viewer } from '../../server/session';
 async function mail(email: string, key: string, t: string) {
   await mkdir('.mv-private/mail', { recursive: true, mode: 0o700 });
   await writeFile('.mv-private/mail/' + randomUUID() + '.txt', email + '\n/tai-khoan?' + key + '=' + t, {
@@ -31,6 +32,27 @@ export async function submit(f: FormData) {
       case 'login':
         await session(await login(db, e, p));
         redirect(next);
+      case 'forgot': {
+        const t = await requestReset(db, e);
+        if (t) await mail(e, 'reset', t);
+        msg = 'Nếu email hợp lệ, thư mô phỏng có liên kết dùng trong 15 phút.';
+        break;
+      }
+      case 'reset':
+        await reset(db, v('code'), p);
+        await session('');
+        msg = 'Đã đặt lại mật khẩu.';
+        break;
+      case 'all':
+      case 'change': {
+        const u = await viewer();
+        if (!u) throw new Invalid('Cần đăng nhập.');
+        if (action === 'all') await revoke(db, u.id);
+        else await change(db, u.id, v('old'), p);
+        await session('');
+        msg = 'Đã cập nhật và đăng xuất mọi thiết bị.';
+        break;
+      }
       case 'logout':
         await logout(db, await token());
         await session('');
