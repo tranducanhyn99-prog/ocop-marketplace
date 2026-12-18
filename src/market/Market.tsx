@@ -402,6 +402,7 @@ export default function Market() {
         </div>
         {view === 'Tài khoản' && (
           <section className="panel">
+            <a href="/tai-khoan">Đăng nhập hoặc tạo tài khoản</a>
             <h1>Chọn vai trò mẫu</h1>
             {roles.map((r) => (
               <button key={r} onClick={() => changeRole(r)}>
