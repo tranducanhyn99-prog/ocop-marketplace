@@ -72,5 +72,6 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-18 | T13 · Nhận #14 và gửi review | Nộp hồ sơ bán hàng riêng tư. Kiểm thử tests/seller.test.ts trên PostgreSQL. | Theo yêu cầu triển khai nối tiếp, chờ B và phụ thuộc. | Lưu nháp HTX, thử gửi thiếu thành viên rồi bổ sung. Mở giấy tờ từ phiên khách. |
 | 2026-12-18 | T15 · Nhận #16 và gửi review | Duyệt hồ sơ và kích hoạt gian hàng. Kiểm thử tests/review.test.ts trên PostgreSQL. | Theo yêu cầu triển khai nối tiếp, chờ B và phụ thuộc. | Trả bổ sung, từ chối, chuyển Admin và duyệt. Kiểm tra bản đang hoạt động khi gửi thay đổi. |
 | 2026-12-18 | T17 · Nhận #18 và gửi review | Quản lý lời mời và quyền nhân viên. Kiểm thử tests/staff.test.ts trên PostgreSQL. | Theo yêu cầu triển khai nối tiếp, chờ B và phụ thuộc. | Mời cùng người từ hai gian hàng. Xác nhận, thử quyền xem tiền rồi thu hồi và tải lại. |
+| 2026-12-18 | T07, T09, T11, T13, T15, T17 · Chờ review | Lint, build, 14/14 Vitest và [Chrome](../docs/kiem-thu-tai-khoan/) đạt. Khách nhận 404, chủ tải được tệp, hai phiên mất hiệu lực sau đăng xuất toàn bộ. | Google chưa chạy khóa thật. Cần ghép T08/T10 với B. | Review theo thứ tự sau T02 và T04, chưa merge dev. |
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->
