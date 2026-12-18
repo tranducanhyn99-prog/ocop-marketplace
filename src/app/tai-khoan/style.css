@@ -1,0 +1,76 @@
+@import '../../market/market.css';
+body:has(.account) {
+  background: #faf6eb;
+  color: #183e2c;
+  font:
+    16px/1.6 'Be Vietnam Pro',
+    system-ui;
+  margin: 0;
+}
+.account {
+  margin: 5vh auto;
+  padding: clamp(18px, 5vw, 48px);
+  width: min(94%, 620px);
+  box-sizing: border-box;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 12px 50px #224e3210;
+  overflow-wrap: anywhere;
+}
+.account h1,
+.account h2 {
+  font-family: Lora, Georgia, serif;
+  line-height: 1.2;
+}
+.account a {
+  color: #14532d;
+  font-weight: 600;
+  display: block;
+  padding: 10px 0;
+}
+.account form,
+.account article {
+  display: grid;
+  gap: 14px;
+  padding: 20px 0;
+  border-top: 1px solid #deded3;
+  margin: 12px 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.account input,
+.account select,
+.account button,
+.account textarea {
+  font: inherit;
+  border: 1px solid #9dab9f;
+  padding: 10px;
+  border-radius: 9px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+}
+.account button {
+  background: #14532d;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+.account button + button {
+  background: #f5f5eb;
+  color: #14532d;
+}
+.account button:hover {
+  background: #85471f;
+  color: white;
+}
+.account [role='status'] {
+  padding: 14px;
+  background: #fff3d6;
+  color: #6a370c;
+  border-radius: 12px;
+}
+.account summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+}

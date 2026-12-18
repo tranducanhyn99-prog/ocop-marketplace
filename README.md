@@ -85,3 +85,7 @@ Ví dụ, khách mua dâu tây, cà phê và mật ong của cùng một HTX. D�
 | Thiết kế màn hình hoặc chuẩn bị trình diễn | [Nhận diện, giao diện và kịch bản demo](docs/thiet-ke-va-ke-hoach-trien-khai.md) |
 | Làm việc với Next.js full-stack, Drizzle, PostgreSQL và Docker | [Kiến trúc hệ thống](docs/kien-truc-he-thong.md) và [các quyết định kiến trúc](docs/adr/) |
 | Tìm căn cứ cho yêu cầu nghiệp vụ | [Tài liệu khảo sát](docs/khao-sat-ocop/00-doc-truoc.md) |
+
+### Tài khoản demo
+
+Mở [/tai-khoan](http://localhost:3000/tai-khoan) sau khi chạy migration. Đăng ký bằng email giả và mật khẩu từ 8 ký tự. Mở đường dẫn tương đối trong thư mới tại `.mv-private/mail` trên cùng máy chủ, xác nhận rồi đăng nhập. Dùng `?next=/` để trở về sàn. Không chia sẻ thư hoặc phục vụ thư mục riêng qua HTTP. Chỉ dùng dữ liệu giả. Đặt MV_HTTPS=1 trên máy chủ HTTPS. bcryptjs xử lý mật khẩu, google-auth-library dành cho OAuth, PostgreSQL giữ mã băm của phiên có thể thu hồi.
