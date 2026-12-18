@@ -13,7 +13,7 @@ Hai thành viên cùng làm full-stack theo tính năng. Mỗi người phụ tr
 | Thành viên | Việc có thể bắt đầu ngay | Kết quả đầu tiên | Nhật ký |
 | --- | --- | --- | --- |
 | A | [T01 · Thiết kế nhận diện Miền Việt](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/2) | Bộ thành phần để hai người dùng chung khi thiết kế | [TV/A.md](TV/A.md) |
-| B | [T03 · Khởi tạo ứng dụng và Docker](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) | Trang kiểm tra kết nối Next.js → Spring Boot → PostgreSQL | [TV/B.md](TV/B.md) |
+| B | [T03 · Khởi tạo ứng dụng và Docker](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) | Trang kiểm tra kết nối Next.js → PostgreSQL | [TV/B.md](TV/B.md) |
 
 1. Đọc [quy tắc làm việc](SPEC.md#quy-tắc-làm-việc) và chọn ticket đã hết phụ thuộc. Kiểm tra mục **Blocked by** trên GitHub trước khi nhận.
 2. Tự nhận Issue con bằng tài khoản GitHub của mình. Ghi nhánh, mục tiêu và trạng thái vào nhật ký cá nhân.
@@ -32,9 +32,42 @@ Chủ repo có thể tự merge trên GitHub hoặc dùng [lệnh PowerShell](sc
 ./scripts/merge-dev-to-main.ps1 -Number 70 -Merge
 ```
 
-Khi chưa bật bảo vệ nhánh trên GitHub, nhóm tự thực hiện quy tắc review. Lệnh PowerShell chỉ kiểm soát thao tác qua lệnh đó. Hook `pre-push` cục bộ chỉ chặn push trực tiếp tại bản sao đã cài.
+Bảo vệ nhánh `main` trên GitHub yêu cầu PR, kiểm tra nguồn `dev` cùng repo và review. Ngoại lệ của chủ repo chỉ áp dụng cho review.
 
-**Tình trạng khởi chạy.** Kho hiện có tài liệu và kế hoạch P0. T03 sẽ bổ sung mã nguồn cùng hướng dẫn chạy trên máy mới. T06 sẽ bổ sung cách khởi động và khôi phục môi trường demo.
+## Chạy nền ứng dụng Phase 1
+
+Cần Node.js 24, npm và Docker Compose. T03 chạy bằng Next.js App Router, TypeScript, PostgreSQL 17 và Drizzle với dữ liệu mẫu cục bộ. Giữ cấu hình thực và bí mật bên ngoài Git. Lần đầu, sao chép `.env.example` thành `.env.local`.
+
+```text
+npm ci
+docker compose -p mienviet-dev --env-file .env.local up -d --wait
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Mở <http://localhost:3000/technical> hoặc <http://localhost:3000/api/health/ready>. API trả `200` khi đọc được bản ghi giả lập và `503` nếu PostgreSQL hoặc bản ghi chưa sẵn sàng. Có thể dừng DB với `docker compose -p mienviet-dev --env-file .env.local stop db` để kiểm tra ca lỗi, rồi khởi động lại bằng lệnh `up` ở trên. [Hợp đồng OpenAPI](docs/openapi.yaml)
+
+### Kiểm thử tích hợp với PostgreSQL
+
+Sao chép `.env.test.example` thành `.env.test.local`. Compose dùng dự án `mienviet-test` với cơ sở dữ liệu `mienviet_test` ở cổng `55433`. Trong một terminal riêng, chọn tệp cấu hình cho migration và seed.
+
+- PowerShell dùng `$env:MIENVIET_ENV_FILE = '.env.test.local'`.
+- Bash dùng `export MIENVIET_ENV_FILE=.env.test.local`.
+
+Chạy từ thư mục gốc.
+
+```text
+docker compose -p mienviet-test --env-file .env.test.local up -d --wait
+npm run db:migrate
+npm run db:seed
+npm test
+npm run lint
+npm run build
+docker compose -p mienviet-test --env-file .env.test.local stop db
+```
+
+Vitest đọc URL từ `.env.test.local` hoặc biến `TEST_DATABASE_URL` do CI cung cấp. Khi dùng service container, truyền URL của PostgreSQL test qua `DATABASE_URL` cho migration và seed, rồi qua `TEST_DATABASE_URL` cho Vitest. T05 phụ trách cấu hình CI và lệnh Playwright.
 
 ## Bản demo P0
 
@@ -50,5 +83,5 @@ Ví dụ, khách mua dâu tây, cà phê và mật ong của cùng một HTX. D�
 | Xem 36 lượt phối hợp giữa hai thành viên | [Kế hoạch song song](docs/ke-hoach-p0-hai-thanh-vien.md) |
 | Tra quy tắc kinh doanh và giới hạn P0/P1 | [Phạm vi MVP](docs/pham-vi-mvp.md) và [thuật ngữ](GLOSSARY.md) |
 | Thiết kế màn hình hoặc chuẩn bị trình diễn | [Nhận diện, giao diện và kịch bản demo](docs/thiet-ke-va-ke-hoach-trien-khai.md) |
-| Làm việc với Next.js, Spring Boot, PostgreSQL và Docker | [Kiến trúc hệ thống](docs/kien-truc-he-thong.md) và [các quyết định kiến trúc](docs/adr/) |
+| Làm việc với Next.js full-stack, Drizzle, PostgreSQL và Docker | [Kiến trúc hệ thống](docs/kien-truc-he-thong.md) và [các quyết định kiến trúc](docs/adr/) |
 | Tìm căn cứ cho yêu cầu nghiệp vụ | [Tài liệu khảo sát](docs/khao-sat-ocop/00-doc-truoc.md) |

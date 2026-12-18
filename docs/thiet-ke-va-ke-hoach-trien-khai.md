@@ -100,7 +100,7 @@ Dùng cùng một lô hàng từ lúc nhập kho đến lúc đối chiếu doan
 
 | Chặng | Kết quả có thể kiểm tra |
 | --- | --- |
-| 1. Nền tảng | Chạy ứng dụng cục bộ với Docker Compose, cơ sở dữ liệu, lưu trữ và giao diện mẫu theo hệ thống thiết kế. Quy trình CI kiểm tra build, lint và test. |
+| 1. Nền tảng | Chạy ứng dụng Next.js bằng npm và PostgreSQL bằng Docker Compose; dùng giao diện và ảnh mẫu cục bộ, không cần tài khoản Cloudinary. CI kiểm tra build, lint và test. |
 | 2. Tài khoản | Đăng nhập, chuyển vai trò đã cấp, kiểm tra phạm vi truy cập và quản lý địa chỉ. |
 | 3. Gian hàng và HTX | Nộp, duyệt hồ sơ, kích hoạt gian hàng, mời nhân viên và xác nhận liên kết thành viên. |
 | 4. Danh mục và OCOP | Tạo biến thể, liên kết sản phẩm, kiểm tra trùng, duyệt nguồn gốc và xử lý vòng đời chứng nhận. |

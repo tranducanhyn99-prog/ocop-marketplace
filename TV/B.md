@@ -10,9 +10,9 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 
 | Phase | Ticket | Công việc | Trạng thái | Bằng chứng |
 | :---: | --- | --- | --- | --- |
-| 01 | [T03 · #4](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) | Khởi tạo ứng dụng và môi trường Docker | Sẵn sàng | — |
-| 01 | [T05 · #6](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/6) | Thiết lập kiểm thử tự động và CI | Chờ phụ thuộc | — |
-| 01 | [T06 · #7](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/7) | Hoàn thiện môi trường demo ban đầu | Chờ phụ thuộc | — |
+| 01 | [T03 · #4](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) | Khởi tạo ứng dụng và môi trường Docker | Đang làm | Nhánh cục bộ `codex/t03-khoi-tao-ung-dung-docker`: migrate, seed, lint, test và build đạt |
+| 01 | [T05 · #6](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/6) | Thiết lập kiểm thử tự động và CI | Chờ phụ thuộc | Workflow và kiểm thử đã chạy local; chưa có lượt GitHub Actions trên PR |
+| 01 | [T06 · #7](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/7) | Hoàn thiện môi trường demo ban đầu | Chờ phụ thuộc | Demo kỹ thuật đã reset hai lần và mở được UI; còn chờ T04 và T05 |
 | 02 | [T08 · #9](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/9) | Kiểm tra quyền theo vai trò và phạm vi | Chờ phụ thuộc | — |
 | 02 | [T10 · #11](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/11) | Chuyển vai trò và ghi nhật ký cấp quyền | Chờ phụ thuộc | — |
 | 02 | [T12 · #13](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/13) | Quản lý địa chỉ và xác minh số điện thoại | Chờ phụ thuộc | — |
@@ -52,6 +52,8 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | Ngày | Ticket và hoạt động | Kết quả hoặc bằng chứng | Vướng mắc | Việc tiếp theo |
 | --- | --- | --- | --- | --- |
 | 2026-12-14 | Khởi tạo kế hoạch | 0/34 hoàn tất. T03 sẵn sàng, 33 ticket chờ phụ thuộc. | Chưa ghi nhận | Nhận [T03 · #4](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) · Khởi tạo ứng dụng và môi trường Docker. |
+
+| 2026-12-17 | T03 · Triển khai cục bộ; chuẩn bị T05/T06 | PostgreSQL thật đọc được dữ liệu qua trang kỹ thuật; API kiểm tra `200`/`503`; 3 test Vitest và 1 Playwright đạt. Demo reset hai lần cho cùng bản ghi, từ chối cấu hình ngoài demo. | Chưa có PR/CI trên GitHub; T04 vẫn mở. | Review T03 với A trước; tách phần CI và demo khi các phụ thuộc sẵn sàng. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
