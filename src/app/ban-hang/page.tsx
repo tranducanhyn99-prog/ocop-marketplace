@@ -1,3 +1,5 @@
+import { labels, shop } from '../../server/review';
+import { decision } from './decision';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { viewer } from '../../server/session';
@@ -33,8 +35,23 @@ export default async function Seller({ searchParams }: { searchParams: Promise<{
       {q.msg && <p role="status">{q.msg}</p>}
       {a && (
         <p role="status">
-          {a.state === 'draft' ? 'Bản nháp' : 'Chờ duyệt'} {a.reason}
+          {labels[a.state]} {a.reason}
         </p>
+      )}
+      {(await shop(database(), u.id)) && (
+        <p>Gian hàng đang hoạt động. Thay đổi chỉ áp dụng sau khi duyệt.</p>
+      )}
+      {a?.state === 'rejected' && (
+        <form action={decision}>
+          <input type="hidden" name="id" value={a.id} />
+          <label>
+            Lý do đề nghị xem xét
+            <input name="reason" required maxLength={500} />
+          </label>
+          <button name="action" value="appeal">
+            Gửi quản trị viên
+          </button>
+        </form>
       )}
       <form action={save}>
         <label>

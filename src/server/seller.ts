@@ -76,5 +76,12 @@ export async function apply(
 export async function documentFor(db: DB, user: string, id: number, kind: string) {
   if (!Object.hasOwn(attachments, kind)) return;
   const [a] = await db.select().from(applications).where(eq(applications.id, id));
-  if (a?.owner === user) return a.files[kind];
+  if (!a) return;
+  if (a.owner === user) return a.files[kind];
+  const [u] = await db.select().from(users).where(eq(users.id, user));
+  if (
+    (a.state === 'pending' && u?.platform === 'Moderator') ||
+    (a.state === 'appeal' && u?.platform === 'Admin')
+  )
+    return a.files[kind];
 }

@@ -1,0 +1,60 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { eq } from 'drizzle-orm';
+import { applications } from '../../server/schema';
+import { database } from '../../server/account';
+import { viewer } from '../../server/session';
+import { overdue, labels } from '../../server/review';
+import { attachments, fields } from '../../server/seller';
+import { decision } from '../ban-hang/decision';
+import '../tai-khoan/style.css';
+export default async function Queue({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
+  const u = await viewer(),
+    q = await searchParams;
+  if (!u || (u.platform !== 'Moderator' && u.platform !== 'Admin')) redirect('/tai-khoan');
+  const state = u.platform === 'Admin' ? 'appeal' : 'pending';
+  const list = await database()
+    .select()
+    .from(applications)
+    .where(eq(applications.state, state))
+    .orderBy(applications.created);
+  return (
+    <main className="account">
+      <Link href="/tai-khoan">← Tài khoản</Link>
+      <h1>{labels[state]}</h1>
+      {q.msg && <p role="status">{q.msg}</p>}
+      {!list.length && <p>Chưa có hồ sơ.</p>}
+      {list.map((a) => (
+        <article key={a.id}>
+          <h2>
+            {a.profile.kind} · {a.profile.name}
+          </h2>
+          {overdue(a.created) && <strong>Quá hạn 48 giờ</strong>}
+          {a.reason && <p>{a.reason}</p>}
+          {Object.entries(fields).map(([k, label]) => (
+            <div key={k}>
+              {label} · {a.profile[k]}
+            </div>
+          ))}
+          {Object.entries(attachments).map(([k, v]) => (
+            <a key={k} href={'/api/documents?id=' + a.id + '&kind=' + k}>
+              {v}
+            </a>
+          ))}
+          <form action={decision}>
+            <input type="hidden" name="id" value={a.id} />
+            <label>
+              Lý do
+              <input name="reason" maxLength={500} required />
+            </label>
+            {['approved', 'returned', 'rejected'].map((k) => (
+              <button name="action" key={k} value={k}>
+                {labels[k]}
+              </button>
+            ))}
+          </form>
+        </article>
+      ))}
+    </main>
+  );
+}
