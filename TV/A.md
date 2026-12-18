@@ -12,7 +12,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | :---: | --- | --- | --- | --- |
 | 01 | [T01 · #2](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/2) | Thiết kế hệ thống nhận diện Miền Việt | Hoàn tất | [Nguyên mẫu](../docs/nhan-dien/index.html) · [Ảnh điện thoại](../docs/nhan-dien/390.webp) · [Ảnh máy tính](../docs/nhan-dien/1280.webp) |
 | 01 | [T02 · #3](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/3) | Thiết kế nguyên mẫu các màn hình chính | Chờ review | [Mẫu](../docs/nguyen-mau/README.md) |
-| 01 | [T04 · #5](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/5) | Xây dựng giao diện nền tảng Miền Việt | Chờ phụ thuộc | — |
+| 01 | [T04 · #5](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/5) | Xây dựng giao diện nền tảng Miền Việt | Chờ review | [Kịch bản và ảnh](../docs/nguyen-mau/README.md) |
 | 02 | [T07 · #8](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/8) | Đăng ký và đăng nhập bằng email | Chờ phụ thuộc | — |
 | 02 | [T09 · #10](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/10) | Khôi phục mật khẩu và thu hồi phiên | Chờ phụ thuộc | — |
 | 02 | [T11 · #12](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/12) | Đăng nhập bằng Google | Chờ phụ thuộc | — |
@@ -62,6 +62,8 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-18 | T01, T03 | #2 đóng sau ngoại lệ review được chủ repo duyệt cho #71. A kiểm tra lại #72 với PostgreSQL 17, hai test, lint, build đạt. Đã merge 7b25a32 và đóng #4. | — | Nhận T02. |
 | 2026-12-18 | T02 · Nhận #3 | Nhánh feature/t02-nguyen-mau-mien-viet từ dev 7b25a32 | — | Dựng giao diện và kiểm thử. |
 | 2026-12-18 | T02 · Chờ review | 5 bài Vitest, lint và build đạt. Chrome 320, 390, 768, 1280 px qua cả hai luồng và lỗi vùng giao. [Hướng dẫn](../docs/nguyen-mau/README.md) | Chờ B đối chiếu #3. | Nhận phản hồi, kiểm tra điều kiện T04. |
+| 2026-12-18 | T04 · Nhận #5 | Chủ repo cho phép triển khai trên T02 tại 44c4c8f. | #3 đang chờ review chéo. | Gửi B kiểm tra cả hai PR trước khi merge. |
+| 2026-12-18 | T02 và T04 · Chờ review | [T02 #73](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/73) và [T04](https://github.com/tranducanhyn99-prog/ocop-marketplace/pulls?q=head%3Afeature%2Ft04-giao-dien-nen-tang). 8/8 bài đạt, lint và build đạt. Đã chạy lại luồng T02, kiểm tra API, lỗi, thử lại và danh sách rỗng trên Chrome 320–1280 px. | Chờ B review cả hai PR. | Xử lý phản hồi trước khi tích hợp T02 rồi T04. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
