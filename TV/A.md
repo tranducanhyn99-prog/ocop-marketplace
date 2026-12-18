@@ -16,7 +16,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 02 | [T07 · #8](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/8) | Đăng ký và đăng nhập bằng email | Chờ review | [PR](https://github.com/tranducanhyn99-prog/ocop-marketplace/pulls?q=head%3Afeature%2Ft07-dang-nhap-email) |
 | 02 | [T09 · #10](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/10) | Khôi phục mật khẩu và thu hồi phiên | Chờ review | [PR](https://github.com/tranducanhyn99-prog/ocop-marketplace/pulls?q=head%3Afeature%2Ft09-khoi-phuc-mat-khau) |
 | 02 | [T11 · #12](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/12) | Đăng nhập bằng Google | Chờ review | [PR](https://github.com/tranducanhyn99-prog/ocop-marketplace/pulls?q=head%3Afeature%2Ft11-dang-nhap-google) |
-| 03 | [T13 · #14](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/14) | Nộp hồ sơ đăng ký bán hàng | Chờ phụ thuộc | — |
+| 03 | [T13 · #14](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/14) | Nộp hồ sơ đăng ký bán hàng | Chờ review | [PR](https://github.com/tranducanhyn99-prog/ocop-marketplace/pulls?q=head%3Afeature%2Ft13-ho-so-ban-hang) |
 | 03 | [T15 · #16](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/16) | Duyệt hồ sơ và kích hoạt gian hàng | Chờ phụ thuộc | — |
 | 03 | [T17 · #18](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/18) | Mời và phân quyền nhân viên gian hàng | Chờ phụ thuộc | — |
 | 04 | [T19 · #20](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/20) | Quản lý danh mục và đề xuất ngành hàng | Chờ phụ thuộc | — |
@@ -69,5 +69,6 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-18 | T07 · Nhận #8 và gửi review | Đăng ký, xác minh email và đăng nhập. Kiểm thử tests/email.test.ts trên PostgreSQL. | Theo yêu cầu triển khai nối tiếp, chờ B và phụ thuộc. | Thử đăng nhập trước và sau khi xác minh, dùng lại liên kết rồi đăng xuất. |
 | 2026-12-18 | T09 · Nhận #10 và gửi review | Đổi mật khẩu và thu hồi phiên. Kiểm thử tests/password.test.ts trên PostgreSQL. | Theo yêu cầu triển khai nối tiếp, chờ B và phụ thuộc. | Đăng nhập hai trình duyệt, thử sai mật khẩu cũ, đăng xuất toàn bộ và thử lại liên kết đặt lại. |
 | 2026-12-18 | T11 · Nhận #12 và gửi review | Đăng nhập bằng Google. Kiểm thử tests/google.test.ts trên PostgreSQL. | Theo yêu cầu triển khai nối tiếp, chờ B và phụ thuộc. | Thử từ chối, lỗi và đăng nhập lặp. CI dùng nhà cung cấp giả, chưa chạy với khóa OAuth thật. |
+| 2026-12-18 | T13 · Nhận #14 và gửi review | Nộp hồ sơ bán hàng riêng tư. Kiểm thử tests/seller.test.ts trên PostgreSQL. | Theo yêu cầu triển khai nối tiếp, chờ B và phụ thuộc. | Lưu nháp HTX, thử gửi thiếu thành viên rồi bổ sung. Mở giấy tờ từ phiên khách. |
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->

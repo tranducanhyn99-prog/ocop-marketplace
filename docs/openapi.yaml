@@ -3,6 +3,17 @@ info:
   title: Miền Việt — API nền tảng
   version: 0.1.0
 paths:
+  /api/documents:
+    get:
+      summary: Tải tệp riêng theo quyền của phiên hiện tại
+      parameters:
+        - { in: query, name: id, required: true, schema: { type: integer } }
+        - { in: query, name: kind, required: true, schema: { type: string, enum: [photo, origin] } }
+      responses:
+        '200':
+          description: Tệp đính kèm riêng tư
+        '404':
+          description: Không có tệp hoặc thiếu quyền
   /api/google:
     get:
       summary: Bắt đầu OAuth với start=1 hoặc nhận callback của Google

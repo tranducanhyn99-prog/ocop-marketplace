@@ -40,6 +40,7 @@ export default async function Account({
       {u ? (
         <>
           <p>{u.email}</p>
+          <Link href="/ban-hang">Đăng ký bán hàng</Link>
           <details>
             <summary>Đổi mật khẩu</summary>
             <form action={submit}>
