@@ -1,4 +1,4 @@
-import { jsonb, serial, pgTable, text, timestamp, uuid, boolean } from 'drizzle-orm/pg-core';
+import { integer, jsonb, serial, pgTable, text, timestamp, uuid, boolean } from 'drizzle-orm/pg-core';
 
 export const readinessChecks = pgTable('readiness_check', {
   id: text().primaryKey(),
@@ -31,4 +31,28 @@ export const applications = pgTable('seller_application', {
   files: jsonb().$type<Record<string, { key: string; size: number; type: string }>>().notNull(),
   created: timestamp({ withTimezone: true }).defaultNow().notNull(),
   reason: text(),
+});
+export const shops = pgTable('mv_shop', {
+  id: uuid().defaultRandom().primaryKey(),
+  owner: uuid()
+    .notNull()
+    .unique()
+    .references(() => users.id),
+  registration: text().notNull().unique(),
+  application: integer()
+    .notNull()
+    .references(() => applications.id),
+});
+export const events = pgTable('mv_event', {
+  id: serial().primaryKey(),
+  actor: uuid()
+    .notNull()
+    .references(() => users.id),
+  role: text().notNull(),
+  target: text().notNull(),
+  before: text().notNull(),
+  after: text().notNull(),
+  reason: text().notNull(),
+  result: text().default('success').notNull(),
+  at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

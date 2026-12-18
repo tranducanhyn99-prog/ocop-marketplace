@@ -40,6 +40,9 @@ export default async function Account({
       {u ? (
         <>
           <p>{u.email}</p>
+          {(u.platform === 'Moderator' || u.platform === 'Admin') && (
+            <Link href="/kiem-duyet">Xét hồ sơ</Link>
+          )}
           <Link href="/ban-hang">Đăng ký bán hàng</Link>
           <details>
             <summary>Đổi mật khẩu</summary>
