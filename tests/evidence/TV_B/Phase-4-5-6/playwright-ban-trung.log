@@ -1,0 +1,25 @@
+
+> mien-viet@0.1.0 test:e2e
+> playwright test --workers=2
+
+
+Running 16 tests using 2 workers
+
+  ✓   1 [desktop] › tests/e2e/phase-1.spec.ts:3:5 › the storefront reads its catalog and adds a product to the cart (831ms)
+  ✓   2 [desktop] › tests/e2e/phase-2.spec.ts:16:5 › active role scopes shop access and loses access after revocation (1.2s)
+  ✓   3 [desktop] › tests/e2e/phase-1.spec.ts:12:5 › catalog outage is visible and retry restores the storefront (482ms)
+  ✓   5 [desktop] › tests/e2e/phase-1.spec.ts:21:5 › the technical page and HTTP API read the PostgreSQL fixture (318ms)
+  ✓   4 [desktop] › tests/e2e/phase-2.spec.ts:53:5 › customer manages default addresses, rejects foreign writes and verifies OTP once (2.7s)
+  ✓   6 [desktop] › tests/e2e/phase-3.spec.ts:19:5 › Producer, HTX drafts, simultaneous approvals and public approved snapshot (4.0s)
+  ✓   7 [desktop] › tests/e2e/phase-4.spec.ts:8:5 › seller previews a private product draft and duplicate SKU rolls back (2.7s)
+  ✓   9 [mobile] › tests/e2e/phase-1.spec.ts:3:5 › the storefront reads its catalog and adds a product to the cart (770ms)
+  ✓  10 [mobile] › tests/e2e/phase-1.spec.ts:12:5 › catalog outage is visible and retry restores the storefront (486ms)
+  ✓  11 [mobile] › tests/e2e/phase-1.spec.ts:21:5 › the technical page and HTTP API read the PostgreSQL fixture (321ms)
+  ✓  12 [mobile] › tests/e2e/phase-2.spec.ts:16:5 › active role scopes shop access and loses access after revocation (783ms)
+  ✓   8 [desktop] › tests/e2e/product-cooperation.spec.ts:8:5 › HTX and Producer approve each product and agree before withdrawal (4.2s)
+  ✓  13 [mobile] › tests/e2e/phase-2.spec.ts:53:5 › customer manages default addresses, rejects foreign writes and verifies OTP once (2.6s)
+  ✓  14 [mobile] › tests/e2e/phase-3.spec.ts:19:5 › Producer, HTX drafts, simultaneous approvals and public approved snapshot (3.9s)
+  ✓  15 [mobile] › tests/e2e/phase-4.spec.ts:8:5 › seller previews a private product draft and duplicate SKU rolls back (2.9s)
+  ✓  16 [mobile] › tests/e2e/product-cooperation.spec.ts:8:5 › HTX and Producer approve each product and agree before withdrawal (4.0s)
+
+  16 passed (19.8s)
