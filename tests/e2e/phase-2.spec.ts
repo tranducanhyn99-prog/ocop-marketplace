@@ -13,7 +13,7 @@ function connection() {
   return connectDb(url);
 }
 
-test('active role scopes shop access and loses access after revocation', async ({ page, context, baseURL }) => {
+test('active role scopes shop access and loses access after revocation', async ({ page, context, baseURL }, info) => {
   const { db, close } = connection();
   try {
     const member = await actor(context, baseURL!, db);
@@ -38,6 +38,7 @@ test('active role scopes shop access and loses access after revocation', async (
     const scoped = await context.request.get(endpoint(foreign.id));
     expect(scoped.status()).toBe(200);
     expect((await scoped.json()).actions).toEqual(['inventory:manage']);
+    await page.screenshot({ path: info.outputPath('phase-2-scoped-role.png'), fullPage: true });
     expect((await context.request.get(endpoint(own.id))).status()).toBe(404);
     await db.update(invitations).set({ status: 'revoked' }).where(eq(invitations.id, employee.id));
     expect((await context.request.get(endpoint(foreign.id))).status()).toBe(404);
@@ -49,7 +50,7 @@ test('active role scopes shop access and loses access after revocation', async (
   } finally { await close(); }
 });
 
-test('customer manages default addresses, rejects foreign writes and verifies OTP once', async ({ page, context, baseURL }) => {
+test('customer manages default addresses, rejects foreign writes and verifies OTP once', async ({ page, context, baseURL }, info) => {
   const { db, close } = connection();
   try {
     const owner = await actor(context, baseURL!, db);
@@ -92,6 +93,7 @@ test('customer manages default addresses, rejects foreign writes and verifies OT
     const code = await requestCode('0912345678');
     await verify(code);
     await expect(page.getByText('0912345678 · Đã xác minh')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('phase-2-verified-contact.png'), fullPage: true });
     await verify(code);
     await expect(page.getByText('Mã sai, hết hạn hoặc đã dùng.')).toBeVisible();
     const expired = await requestCode('0912345679');

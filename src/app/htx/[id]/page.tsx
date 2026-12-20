@@ -9,7 +9,7 @@ export default async function Page({ params }: { params: Promise<{ id:string }> 
   const shop = await publicShop(database(), (await params).id);
   if (shop?.kind !== 'HTX') notFound();
   return <main className="account"><Link href={`/gian-hang/${shop.id}`}>Gian hàng</Link><h1>{shop.name}</h1>
-    {shop.photo && <Image src={shop.photo} alt="Ảnh HTX đã duyệt" width={480} height={270} />}
+    {shop.photo && <Image className="public-cover" sizes="(max-width: 580px) 85vw, 480px" src={shop.photo} alt="Ảnh HTX đã duyệt" width={480} height={270} />}
     <h2>Câu chuyện HTX</h2><p>{shop.story || 'Chưa công bố câu chuyện.'}</p>
     <p>Địa phương: {shop.province ?? 'Chưa công bố'}</p><p>Vùng nguyên liệu: {shop.region || 'Chưa công bố'}</p>
     {shop.contact && <p>Liên hệ công khai: {shop.contact}</p>}

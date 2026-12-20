@@ -5,6 +5,17 @@ import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
 import { applications, cooperativeRecords, shops, users } from '../../src/server/schema';
 
+async function expectImageWithinCard(page: Page, name: string) {
+  const image = page.getByRole('img', { name });
+  await expect(image).toBeVisible();
+  const { right, cardRight, viewport } = await image.evaluate((el) => ({
+    right: el.getBoundingClientRect().right,
+    cardRight: el.closest('main')!.getBoundingClientRect().right,
+    viewport: document.documentElement.clientWidth,
+  }));
+  expect(right).toBeLessThanOrEqual(Math.min(cardRight, viewport));
+}
+
 test('Producer, HTX drafts, simultaneous approvals and public approved snapshot', async ({ page, browser, context, baseURL }, info) => {
   const url = process.env.TEST_DATABASE_URL;
   if (!url || url !== process.env.DATABASE_URL || !['/mienviet_test','/mienviet_ci'].includes(new URL(url).pathname)) throw new Error('Dedicated test database required.');
@@ -15,10 +26,10 @@ test('Producer, HTX drafts, simultaneous approvals and public approved snapshot'
     await ctx.addCookies([{ name:'mv-session', value:await issue(db,user.id,'session'), url:baseURL!, httpOnly:true }]);
     return user.id;
   }
-  async function cooperative(name: string) {
+  async function cooperative(name: string, province = '46') {
     const ctx = await browser.newContext({ baseURL }); contexts.push(ctx);
     const owner = await actor(ctx);
-    const [application] = await db.insert(applications).values({ owner, state:'approved', files:{}, profile:{ kind:'HTX', name, province:'46', publicStory:'Câu chuyện đã duyệt', publicRegion:'Huế', publicPhoto:'hills', bank:'BANK-PRIVATE' } }).returning();
+    const [application] = await db.insert(applications).values({ owner, state:'approved', files:{}, profile:{ kind:'HTX', name, province, publicStory:'Câu chuyện đã duyệt', publicRegion:'Huế', publicPhoto:'hills', bank:'BANK-PRIVATE' } }).returning();
     const [shop] = await db.insert(shops).values({ owner, registration:randomUUID(), application:application.id, activatedAt:new Date() }).returning();
     const view = await ctx.newPage();
     await view.goto('/khong-gian');
@@ -36,6 +47,7 @@ test('Producer, HTX drafts, simultaneous approvals and public approved snapshot'
     const producer = await actor(context);
     const a = await cooperative('HTX Sông Hương');
     const b = await cooperative('HTX Phú Xuân');
+    const outside = await cooperative('HTX Ngoài Tỉnh', '01');
     await page.goto('/ho-so-san-xuat');
     await submit(page,'Bật vai trò Producer');
     await expect(page.getByText('Chưa có nơi sản xuất đã xác nhận.')).toBeVisible();
@@ -64,6 +76,13 @@ test('Producer, HTX drafts, simultaneous approvals and public approved snapshot'
       await htx.view.reload();
       await expect(htx.view.getByRole('button', { name: 'Chấp nhận liên kết' })).toBeVisible();
     }
+    await page.getByRole('combobox',{name:'HTX',exact:true}).selectOption(outside.shop.id);
+    await submit(page, 'Gửi yêu cầu liên kết');
+    await expect.poll(async () => (await db.select().from(cooperativeRecords).where(eq(cooperativeRecords.producer, producer)))
+      .some((row) => row.cooperative === outside.shop.id && row.kind === 'membership' && row.status === 'pending')).toBe(true);
+    await outside.view.reload();
+    await submit(outside.view, 'Chấp nhận liên kết');
+    await expect(outside.view.getByRole('status')).toContainText('phải cùng tỉnh/thành');
     await Promise.all([submit(a.view,'Chấp nhận liên kết'),submit(b.view,'Chấp nhận liên kết')]);
     const rows = await db.select().from(cooperativeRecords).where(eq(cooperativeRecords.producer,producer));
     expect(rows.filter((r) => r.kind === 'membership' && r.status === 'active')).toHaveLength(1);
@@ -73,9 +92,12 @@ test('Producer, HTX drafts, simultaneous approvals and public approved snapshot'
     await submit(page, 'Kết thúc liên kết');
     await expect(page.getByText(/Liên kết · Đã rời HTX/)).toBeVisible();
     await db.insert(applications).values({ owner:a.owner, state:'pending', files:{}, profile:{ name:'Bản sửa CHỜ DUYỆT', bank:'BANK-PENDING' } });
+    await context.clearCookies();
     await page.goto(`/gian-hang/${a.shop.id}`);
     await expect(page.getByText('Gian hàng mới')).toBeVisible();
+    await expectImageWithinCard(page, 'Ảnh gian hàng đã duyệt');
     await page.getByRole('link',{name:'Câu chuyện HTX'}).click();
+    await expectImageWithinCard(page, 'Ảnh HTX đã duyệt');
     await expect(page.getByRole('heading',{name:'HTX Sông Hương'})).toBeVisible();
     await expect(page.getByText('Câu chuyện đã duyệt')).toBeVisible();
     expect(await page.content()).not.toMatch(/BANK-PRIVATE|BANK-PENDING|Bản sửa CHỜ DUYỆT/);
