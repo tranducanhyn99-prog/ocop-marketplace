@@ -36,4 +36,3 @@ export async function shopResource(db: DB, id: string) {
     .innerJoin(applications, eq(applications.id, shops.application)).where(eq(shops.id, id));
   return row && { id: row.id, name: row.profile.name, cooperative: row.profile.kind === 'HTX' };
 }
-EOF

@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { desc } from 'drizzle-orm';
+import { events } from '../../server/schema';
 import { redirect } from 'next/navigation';
 import { database } from '../../server/account';
 import { grantKey, shopResource } from '../../server/access';
@@ -18,6 +20,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
   const { active, grants } = context;
   const query = await searchParams;
   const shop = active.scope.kind === 'shop' ? await shopResource(database(), active.scope.id) : undefined;
+  const audit = canAccess(active, { action: 'admin:grants:manage', target: { kind: 'platform' } })
+    ? await database().select().from(events).orderBy(desc(events.at)).limit(50) : [];
   return <main className="account">
     <Link href="/tai-khoan">Tài khoản</Link>
     <h1>Không gian làm việc</h1>
@@ -32,6 +36,13 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
       <button>Chuyển vai trò</button>
     </form>
     {active.role === 'Customer' && <Link href="/dia-chi">Địa chỉ và điện thoại</Link>}
+    {active.role === 'SuperAdmin' && <section>
+      <h2>Nhật ký quyền và vận hành</h2>
+      {!audit.length && <p>Chưa có sự kiện.</p>}
+      <ul>{audit.map((event) => <li key={event.id}>
+        {event.at.toISOString()} · {event.actor} · {event.role} · {event.target} · {event.before} → {event.after} · {event.reason} · {event.result}
+      </li>)}</ul>
+    </section>}
     {shop && <nav aria-label="Quyền gian hàng">
       {(['shop:manage', 'inventory:manage', 'orders:fulfill', 'revenue:read'] as const).map((action) =>
         canAccess(active, { action, target: { kind: 'shop', id: shop.id } }) &&
@@ -40,4 +51,3 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     </nav>}
   </main>;
 }
-EOF
