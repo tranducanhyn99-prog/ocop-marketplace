@@ -45,6 +45,8 @@ export default async function Account({
           )}
           <Link href="/ban-hang">Đăng ký bán hàng</Link>
           <Link href="/nhan-vien">Nhân viên và lời mời</Link>
+          <Link href="/khong-gian">Không gian làm việc</Link>
+          <Link href="/dia-chi">Địa chỉ và điện thoại</Link>
           <details>
             <summary>Đổi mật khẩu</summary>
             <form action={submit}>

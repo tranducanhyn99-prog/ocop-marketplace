@@ -24,6 +24,22 @@ export const users = pgTable('mv_user', {
   google: text().unique(),
   platform: text(),
 });
+export const customerAddresses = pgTable('customer_address', {
+  id: uuid().defaultRandom().primaryKey(),
+  owner: uuid().notNull().references(() => users.id),
+  category: text().notNull(),
+  address: text().notNull(),
+  isDefault: boolean().notNull().default(false),
+}, (t) => [uniqueIndex('one_default_customer_address').on(t.owner).where(sql`${t.isDefault}`)]);
+
+export const phoneChecks = pgTable('customer_phone', {
+  owner: uuid().primaryKey().references(() => users.id),
+  phone: text().notNull(),
+  codeHash: text(),
+  expires: timestamp({ withTimezone: true }),
+  verifiedAt: timestamp({ withTimezone: true }),
+});
+
 export const keys = pgTable('mv_key', {
   digest: text().primaryKey(),
   userId: uuid()

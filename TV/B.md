@@ -13,9 +13,9 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 01 | [T03 · #4](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) | Khởi tạo ứng dụng và môi trường Docker | Hoàn tất | [PR #72](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/72) đã merge, Issue #4 đã đóng |
 | 01 | [T05 · #6](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/6) | Thiết lập kiểm thử tự động và CI | Chờ review | Commit `3aabd3b`: lint/build, 38 Vitest và 6 Playwright đạt local; chưa chạy GitHub Actions |
 | 01 | [T06 · #7](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/7) | Hoàn thiện môi trường demo ban đầu | Chờ phụ thuộc | DB demo riêng; reset lặp, ba ca từ chối và 6 Playwright đạt local; còn chờ T04/T05 |
-| 02 | [T08 · #9](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/9) | Kiểm tra quyền theo vai trò và phạm vi | Chờ phụ thuộc | — |
-| 02 | [T10 · #11](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/11) | Chuyển vai trò và ghi nhật ký cấp quyền | Chờ phụ thuộc | — |
-| 02 | [T12 · #13](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/13) | Quản lý địa chỉ và xác minh số điện thoại | Chờ phụ thuộc | — |
+| 02 | [T08 · #9](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/9) | Kiểm tra quyền theo vai trò và phạm vi | Chờ review | `467c0a2`: API và điều hướng không gian; E2E hai gian hàng |
+| 02 | [T10 · #11](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/11) | Chuyển vai trò và ghi nhật ký cấp quyền | Chờ review | `84e2761`, `c50cd0f`: vai trò được cấp, mất quyền sau thu hồi và nhật ký |
+| 02 | [T12 · #13](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/13) | Quản lý địa chỉ và xác minh số điện thoại | Chờ review | E2E CRUD, mặc định, truy cập chéo, OTP sai/hết hạn/đã dùng |
 | 03 | [T14 · #15](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/15) | Lập hồ sơ người sản xuất | Chờ phụ thuộc | — |
 | 03 | [T16 · #17](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/17) | Xác nhận liên kết thành viên HTX hai chiều | Chờ phụ thuộc | — |
 | 03 | [T18 · #19](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/19) | Công khai gian hàng và câu chuyện HTX | Chờ phụ thuộc | — |
@@ -56,6 +56,8 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-17 | T03 · Triển khai cục bộ; chuẩn bị T05/T06 | PostgreSQL thật đọc được dữ liệu qua trang kỹ thuật; API kiểm tra `200`/`503`; 3 test Vitest và 1 Playwright đạt. Demo reset hai lần cho cùng bản ghi, từ chối cấu hình ngoài demo. | Chưa có PR/CI trên GitHub; T04 vẫn mở. | Review T03 với A trước; tách phần CI và demo khi các phụ thuộc sẵn sàng. |
 
 | 2026-12-20 | T05/T06 · Hoàn thiện và kiểm tra cục bộ | 38 Vitest; 6 Playwright trên desktop/mobile trên cả DB test và DB demo; reset lặp và ba ca từ chối đạt. Kiểm tra nền Phase 2: xác minh email, phiên HttpOnly, hồ sơ riêng, lời mời/thu hồi và đăng xuất mọi phiên đạt. | Chưa có CI GitHub; T04/T05 chưa đóng. Kết quả tự động là bằng chứng kỹ thuật, không phải phê duyệt PR hoặc xác nhận thay cho A. | Mở PR T05 trước; nghiệm thu T06 khi hết phụ thuộc. Phase 2 tiếp tục thêm E2E cho các chức năng chưa triển khai. |
+
+| 2026-12-20 | T08/T10/T12 · Triển khai Phase 2 theo xác nhận của B | PostgreSQL thật: 10 Playwright desktop/mobile, 8 lượt lặp riêng Phase 2, 38 Vitest, lint và build đạt; kiểm tra hồi quy tài khoản và gian hàng qua trình duyệt đạt. | Chưa push/PR/CI; Google OAuth thật chưa thử, không ghi nhận thay A. | Đưa lên PR theo thứ tự phụ thuộc; kiểm tra lại mã kết hợp khi tích hợp. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
