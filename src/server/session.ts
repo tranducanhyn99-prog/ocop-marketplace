@@ -1,6 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import { current, database } from './account';
 import { grantKey, grantsFor } from './access';
+import { events } from './schema';
 export async function token() {
   return (await cookies()).get('mv-session')?.value || '';
 }
@@ -18,8 +19,15 @@ export async function workspace() {
 
 export async function selectWorkspace(key: string) {
   const context = await workspace();
-  if (!context?.grants.some((grant) => grantKey(grant) === key)) return false;
-  (await cookies()).set('mv-active-role', key, {
+  if (!context) return false;
+  const next = context.grants.find((grant) => grantKey(grant) === key);
+  await database().insert(events).values({
+    actor: context.user.id, role: context.active.role, target: 'workspace/' + context.user.id,
+    before: grantKey(context.active), after: next ? grantKey(next) : grantKey(context.active),
+    reason: 'Chuyển vai trò', result: next ? 'success' : 'denied',
+  });
+  if (!next) return false;
+  (await cookies()).set('mv-active-role', grantKey(next), {
     httpOnly: true, sameSite: 'lax', path: '/', secure: process.env.MV_HTTPS === '1' || (await headers()).get('x-forwarded-proto') === 'https',
   });
   return true;
