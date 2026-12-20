@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { eq, desc } from 'drizzle-orm';
 import { z } from 'zod';
+import { validProvince } from './provinces';
 import { users, applications } from './schema';
 import { requireThat, type DB } from './account';
 export const kinds = ['HTX', 'Hộ kinh doanh', 'Cơ sở sản xuất', 'Doanh nghiệp'] as const;
@@ -33,6 +34,7 @@ export async function apply(
   const parsed = z.record(z.string(), z.string().trim().max(1000)).safeParse(input);
   requireThat(parsed.success, 'Mỗi mục tối đa 1000 ký tự.');
   const profile = parsed.data;
+  if (profile.province) requireThat(validProvince(profile.province), 'Mã tỉnh/thành không hợp lệ.');
   if (send) {
     requireThat(
       z.enum(kinds).safeParse(profile.kind).success && profile.direct === 'yes',

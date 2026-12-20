@@ -1,0 +1,17 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { database } from '../../../server/account';
+import { publicShop } from '../../../server/cooperative';
+import '../../tai-khoan/style.css';
+
+export default async function Page({ params }: { params: Promise<{ id:string }> }) {
+  const shop = await publicShop(database(), (await params).id);
+  if (shop?.kind !== 'HTX') notFound();
+  return <main className="account"><Link href={`/gian-hang/${shop.id}`}>Gian hàng</Link><h1>{shop.name}</h1>
+    {shop.photo && <Image src={shop.photo} alt="Ảnh HTX đã duyệt" width={480} height={270} />}
+    <h2>Câu chuyện HTX</h2><p>{shop.story || 'Chưa công bố câu chuyện.'}</p>
+    <p>Địa phương: {shop.province ?? 'Chưa công bố'}</p><p>Vùng nguyên liệu: {shop.region || 'Chưa công bố'}</p>
+    {shop.contact && <p>Liên hệ công khai: {shop.contact}</p>}
+  </main>;
+}

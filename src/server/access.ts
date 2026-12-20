@@ -7,8 +7,9 @@ export function grantKey(grant: Grant) {
   return `${grant.role}:${grant.scope.kind}:${'id' in grant.scope ? grant.scope.id : ''}`;
 }
 
-export async function grantsFor(db: DB, user: { id: string; platform: string | null }): Promise<Grant[]> {
+export async function grantsFor(db: DB, user: { id: string; platform: string | null; producer?: boolean }): Promise<Grant[]> {
   const grants: Grant[] = [{ role: 'Customer', scope: { kind: 'self', id: user.id } }];
+  if (user.producer) grants.push({ role: 'Producer', scope: { kind: 'self', id: user.id } });
   if (user.platform && Object.hasOwn(permissionsByRole, user.platform)) {
     const role = user.platform as Role;
     if (permissionsByRole[role].scope === 'platform') grants.push({ role, scope: { kind: 'platform' } });

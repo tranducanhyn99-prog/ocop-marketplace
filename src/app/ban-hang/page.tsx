@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { viewer } from '../../server/session';
 import { database, Invalid } from '../../server/account';
+import { provinces } from '../../server/provinces';
 import { latest, apply, kinds, fields, attachments } from '../../server/seller';
 import '../tai-khoan/style.css';
 async function save(f: FormData) {
@@ -11,7 +12,7 @@ async function save(f: FormData) {
   const u = await viewer();
   if (!u) redirect('/tai-khoan?next=/ban-hang');
   const data = Object.fromEntries(
-    [...Object.keys(fields), 'kind', 'direct'].map((k) => [k, String(f.get(k) || '')]),
+    [...Object.keys(fields), 'kind', 'direct', 'province', 'publicStory', 'publicRegion', 'publicContact', 'publicPhoto'].map((k) => [k, String(f.get(k) || '')]),
   );
   try {
     await apply(database(), u.id, data, f.get('mode') === 'send', f);
@@ -62,6 +63,11 @@ export default async function Seller({ searchParams }: { searchParams: Promise<{
             ))}
           </select>
         </label>
+        <label>Tỉnh/thành sản xuất<select name="province" defaultValue={p.province ?? ''}><option value="">Chọn tỉnh/thành</option>{Object.entries(provinces).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
+        <label>Ảnh công khai mẫu<select name="publicPhoto" defaultValue={p.publicPhoto ?? ''}><option value="">Không ảnh</option><option value="hills">Đồi và vùng nguyên liệu</option></select></label>
+        <label>Câu chuyện công khai<input name="publicStory" defaultValue={p.publicStory}/></label>
+        <label>Vùng nguyên liệu công khai<input name="publicRegion" defaultValue={p.publicRegion}/></label>
+        <label>Liên hệ công khai<input name="publicContact" defaultValue={p.publicContact}/></label>
         {Object.entries(fields).map(([k, v]) => (
           <label key={k}>
             {v}

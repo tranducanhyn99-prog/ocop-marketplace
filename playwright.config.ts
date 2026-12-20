@@ -12,6 +12,7 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
+    video: process.env.MV_CAPTURE_VIDEO === '1' ? 'on' : 'off',
     launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE },
   },
   projects: [

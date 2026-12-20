@@ -75,7 +75,7 @@ export async function login(db: DB, e: string, p: string) {
 export async function current(db: DB, t: string) {
   if (!t) return undefined;
   const [u] = await db
-    .select({ id: users.id, email: users.email, platform: users.platform })
+    .select({ id: users.id, email: users.email, platform: users.platform, producer: users.producer })
     .from(keys)
     .innerJoin(users, eq(users.id, keys.userId))
     .where(valid(t, 'session'));

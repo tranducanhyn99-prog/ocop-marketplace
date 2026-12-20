@@ -35,6 +35,9 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
       </select></label>
       <button>Chuyển vai trò</button>
     </form>
+    <Link href="/ho-so-san-xuat">Hồ sơ sản xuất và liên kết HTX</Link>
+    {active.scope.kind === 'cooperative' && <Link href={`/htx/${active.scope.id}`}>Trang HTX công khai</Link>}
+    {shop && <Link href={`/gian-hang/${shop.id}`}>Trang gian hàng công khai</Link>}
     {active.role === 'Customer' && <Link href="/dia-chi">Địa chỉ và điện thoại</Link>}
     {active.role === 'SuperAdmin' && <section>
       <h2>Nhật ký quyền và vận hành</h2>
