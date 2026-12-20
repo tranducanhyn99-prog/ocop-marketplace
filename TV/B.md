@@ -19,15 +19,15 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 03 | [T14 · #15](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/15) | Lập hồ sơ người sản xuất | Chờ review | E2E: tự bật Producer, nhập hộ có đồng ý, xác nhận bản nháp |
 | 03 | [T16 · #17](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/17) | Xác nhận liên kết thành viên HTX hai chiều | Chờ review | E2E: hai lần duyệt đồng thời chỉ một liên kết; kết thúc giữ lịch sử |
 | 03 | [T18 · #19](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/19) | Công khai gian hàng và câu chuyện HTX | Chờ review | E2E: chỉ bản đã duyệt; nhãn 30 ngày; Chrome MCP có ảnh/video cục bộ |
-| 04 | [T20 · #21](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/21) | Soạn sản phẩm, biến thể và mùa vụ | Chờ phụ thuộc | — |
-| 04 | [T21 · #22](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/22) | Liên kết từng sản phẩm bán qua HTX | Chờ phụ thuộc | — |
-| 04 | [T23 · #24](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/24) | Ngăn bán trùng giữa thành viên và HTX | Chờ phụ thuộc | — |
-| 05 | [T25 · #26](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/26) | Nhập và điều chỉnh tồn theo lô | Chờ phụ thuộc | — |
-| 05 | [T28 · #29](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/29) | Tính tồn khả dụng, cảnh báo và đề xuất lô FEFO | Chờ phụ thuộc | — |
-| 05 | [T30 · #31](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/31) | Cách ly lô và hiển thị cảnh báo thu hồi | Chờ phụ thuộc | — |
-| 06 | [T32 · #33](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/33) | Tìm kiếm tiếng Việt theo ba nhóm kết quả | Chờ phụ thuộc | — |
-| 06 | [T34 · #35](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/35) | Tuyển chọn bộ sưu tập và chia sẻ sản vật | Chờ phụ thuộc | — |
-| 06 | [T36 · #37](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/37) | Hoàn thiện trang chủ và điều hướng mua sắm | Chờ phụ thuộc | — |
+| 04 | [T20 · #21](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/21) | Soạn sản phẩm, biến thể và mùa vụ | Chờ review | E2E nháp, nhiều SKU và chặn SKU trùng; ảnh mẫu |
+| 04 | [T21 · #22](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/22) | Liên kết từng sản phẩm bán qua HTX | Chờ review | E2E xác nhận hai phía và thỏa thuận rút |
+| 04 | [T23 · #24](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/24) | Ngăn bán trùng giữa thành viên và HTX | Chờ review | E2E phân xử và hiển thị một niêm yết; checkout kiểm lại ở T40 |
+| 05 | [T25 · #26](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/26) | Nhập và điều chỉnh tồn theo lô | Chờ review | E2E nhập 8, điều chỉnh 6 và cách ly |
+| 05 | [T28 · #29](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/29) | Tính tồn khả dụng, cảnh báo và đề xuất lô FEFO | Chờ review | E2E theo ETA; mẫu giữ/phân bổ không trừ hai lần, giao dịch thật ở T38 |
+| 05 | [T30 · #31](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/31) | Cách ly lô và hiển thị cảnh báo thu hồi | Chờ review | E2E QR công khai sau cách ly; đối chiếu đơn thực xuất ở T50 |
+| 06 | [T32 · #33](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/33) | Tìm kiếm tiếng Việt theo ba nhóm kết quả | Đang làm | Tìm không dấu, phân trang, gần đúng khi rỗng; còn gợi ý khi nhập |
+| 06 | [T34 · #35](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/35) | Tuyển chọn bộ sưu tập và chia sẻ sản vật | Đang làm | Bộ sưu tập và chia sẻ P0; còn quản trị nội dung, kiểm tra Zalo |
+| 06 | [T36 · #37](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/37) | Hoàn thiện trang chủ và điều hướng mua sắm | Đang làm | Khối dữ liệu đã duyệt; còn bỏ danh mục mẫu và khối bán chạy |
 | 07 | [T38 · #39](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/39) | Giữ và phân bổ tồn an toàn khi có tranh chấp | Chờ phụ thuộc | — |
 | 07 | [T40 · #41](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/41) | Xác nhận đặt hàng và lưu từng đơn độc lập | Chờ phụ thuộc | — |
 | 07 | [T42 · #43](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/43) | Thanh toán trực tuyến và đối chiếu giao dịch mẫu | Chờ phụ thuộc | — |
@@ -60,6 +60,10 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-20 | T08/T10/T12 · Triển khai Phase 2 theo xác nhận của B | PostgreSQL thật: 10 Playwright desktop/mobile, 8 lượt lặp riêng Phase 2, 38 Vitest, lint và build đạt; kiểm tra hồi quy tài khoản và gian hàng qua trình duyệt đạt. | Chưa push/PR/CI; Google OAuth thật chưa thử, không ghi nhận thay A. | Đưa lên PR theo thứ tự phụ thuộc; kiểm tra lại mã kết hợp khi tích hợp. |
 
 | 2026-12-20 | T14/T16/T18 · Tích hợp Phase 3 cục bộ | PostgreSQL: 12 Playwright desktop/mobile, 38 Vitest, lint và build đạt. Có ảnh luồng Producer và video Chrome MCP cho trang công khai. | Chưa push, chưa CI và chưa review; ảnh công khai dùng ảnh mẫu, không upload Cloudinary. | Review migration và luồng Phase 3 sau khi tích hợp Phase 1–2. |
+
+| 2026-12-20 | Phase 4–6 · Triển khai tích hợp cục bộ | 16 Playwright desktop/mobile, 39 Vitest, lint, migration và build đạt. Có minh chứng ở `tests/evidence/TV_B/Phase-4-5-6`: sản phẩm/SKU, HTX, phân xử bán trùng, lô/QR, báo giá/FEFO, OCOP giả lập và tìm kiếm. | Chưa review, chưa dùng Cloudinary; chưa đủ mọi tiêu chí của T28/T34/T36, không đánh dấu Hoàn tất. | Hoàn thiện theo checklist nghiệm thu trước khi tách PR. |
+
+| 2026-12-20 | Phase 4–6 · Rà nghiệm thu và bàn giao | 16 Playwright, 40 Vitest, migrate, lint và build đạt local. Bàn giao theo từng Issue ở `tests/evidence/TV_B/Phase-4-5-6/ban-giao.md`. | Không đánh dấu Hoàn tất khi Phase 1–3 chưa merge và các Issue chưa review/đóng. | Review mã và minh chứng; giữ checklist cho ticket liên quan. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

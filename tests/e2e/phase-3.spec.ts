@@ -40,7 +40,10 @@ test('Producer, HTX drafts, simultaneous approvals and public approved snapshot'
     return { view, shop, owner };
   }
   async function submit(view: Page, button: string) {
-    await view.getByRole('button', { name:button, exact:true }).click();
+    await Promise.all([
+      view.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('/ho-so-san-xuat'), { timeout: 8000 }),
+      view.getByRole('button', { name:button, exact:true }).click({ timeout: 5000 }),
+    ]);
     await expect(view.getByRole('status')).toBeVisible();
   }
   try {
