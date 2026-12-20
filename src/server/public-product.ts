@@ -11,7 +11,7 @@ export async function publicProduct(db: DB, id: string) {
     .innerJoin(shops, eq(products.shop, shops.id)).innerJoin(applications, eq(shops.application, applications.id))
     .where(and(eq(products.id, id), publicProductPredicate()));
   if (!row?.content) return;
-  const skus = await db.select({ code: productSkus.code, price: productSkus.price, package: productSkus.package, grams: productSkus.grams })
+  const skus = await db.select({ id: productSkus.id, code: productSkus.code, price: productSkus.price, package: productSkus.package, grams: productSkus.grams })
     .from(productSkus).where(eq(productSkus.product, id));
   const [ocop] = await db.select({ stars: productCertificates.stars, expiresAt: productCertificates.expiresAt }).from(productCertificates)
     .where(and(eq(productCertificates.product, id), validOcop())).orderBy(desc(productCertificates.startsAt), desc(productCertificates.id)).limit(1);

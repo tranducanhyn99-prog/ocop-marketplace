@@ -14,6 +14,7 @@ const content = z.object({ name: line, category: z.enum(sampleCategories), tags:
   storage: line, ingredients: line, process: line, season: z.enum(seasons), photo,
   brand: z.string().trim().max(100).optional(),
   transport: z.enum(['ambient', 'cold']).optional(),
+  shippingClass: z.enum(['fresh','regular','fragile']).optional(), packingGroup: z.string().trim().max(60).optional(),
   maxDeliveryHours: z.coerce.number().int().min(1).max(720).optional(),
   remainingHours: z.coerce.number().int().min(0).max(8760).optional() });
 export type ProductContent = z.infer<typeof content>;

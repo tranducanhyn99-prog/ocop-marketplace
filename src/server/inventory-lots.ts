@@ -1,8 +1,9 @@
-import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { Invalid, requireThat, type DB } from './account';
 import { canAccess, type Grant } from './authorization';
-import { applications, events, inventoryLots, products, productSkus, shops } from './schema';
+import { reservedStatuses } from './lot-planning';
+import { applications, checkoutHolds, checkoutOrders, cooperativeRecords, events, inventoryLots, products, productSkus, shops } from './schema';
 
 export function stockSkus(db: DB, shop: string) {
   return db.select({ id: productSkus.id, code: productSkus.code, price: productSkus.price, category: sql<string>`${products.published}->>'category'` }).from(productSkus)
@@ -28,6 +29,9 @@ export async function publicLot(db: DB, id: string) {
   return { code: row.code, isolated: row.isolated, expiresAt: row.expiresAt, name: row.name.name, origin: row.name.origin, sku: row.sku, shopId: row.shopId };
 }
 
+export const activeLotProducers = (db:DB,shop:string) => db.select({id:cooperativeRecords.producer}).from(cooperativeRecords)
+  .where(and(eq(cooperativeRecords.cooperative,shop),eq(cooperativeRecords.kind,'membership'),eq(cooperativeRecords.status,'active')));
+
 export async function updateStock(db: DB, grant: Grant, actor: string, input: Record<string, string>) {
   requireThat(grant.scope.kind === 'shop' && canAccess(grant, { action: 'inventory:manage', target: grant.scope }));
   const shop = grant.scope.id;
@@ -40,7 +44,7 @@ export async function updateStock(db: DB, grant: Grant, actor: string, input: Re
   requireThat(!expiry || (/^\d{4}-\d{2}-\d{2}$/.test(input.expiry) && Number.isFinite(expiry.getTime()) && new Date(expiry.getTime() + 7 * 3600000).toISOString().slice(0,10) === input.expiry), 'Ngày hết hạn không hợp lệ.');
   try {
     await db.transaction(async (tx) => {
-      const [sku] = await tx.select({ id: productSkus.id }).from(productSkus).innerJoin(products, eq(products.id, productSkus.product))
+      const [sku] = await tx.select({ id: productSkus.id, producer:products.producer }).from(productSkus).innerJoin(products, eq(products.id, productSkus.product))
         .where(and(eq(productSkus.id, input.sku), eq(productSkus.shop, shop), isNotNull(products.published)));
       requireThat(sku, 'Không có SKU đã công bố trong phạm vi.');
       let before = 'none';
@@ -49,13 +53,21 @@ export async function updateStock(db: DB, grant: Grant, actor: string, input: Re
       if (input.action === 'receive') {
         const code = input.code.trim().toUpperCase();
         requireThat(/^[A-Z0-9_-]{1,40}$/.test(code), 'Mã lô không hợp lệ.');
-        const [row] = await tx.insert(inventoryLots).values({ sku: sku.id, code, quantity, expiresAt: expiry }).returning();
+        const producer = input.producer || sku.producer;
+        requireThat(producer === sku.producer || (await activeLotProducers(tx,shop)).some(p => p.id === producer),'Chỉ chọn thành viên HTX còn liên kết khi nhập lô.');
+        const [row] = await tx.insert(inventoryLots).values({ sku:sku.id, code, producer, quantity, receivedQuantity:quantity, expiresAt:expiry }).returning();
         id = row.id;
       } else {
         requireThat(z.uuid().safeParse(input.id).success);
         const scope = and(eq(inventoryLots.sku, sku.id), eq(inventoryLots.id, input.id));
         const [row] = await tx.select().from(inventoryLots).where(scope).for('update');
         requireThat(row, 'Không tìm thấy lô trong phạm vi.');
+        if (input.action === 'adjust') {
+          const [reserved] = await tx.select({quantity:sql<number>`coalesce(sum(${checkoutHolds.quantity}), 0)`.mapWith(Number)})
+            .from(checkoutHolds).innerJoin(checkoutOrders,eq(checkoutOrders.id,checkoutHolds.order))
+            .where(and(eq(checkoutHolds.lot,row.id),inArray(checkoutOrders.status,reservedStatuses)));
+          requireThat(quantity >= reserved.quantity,'Không thể giảm tồn vật lý dưới lượng đang giữ hoặc đã phân bổ.');
+        }
         id = row.id;
         before = input.action === 'adjust' ? String(row.quantity) : JSON.stringify({ isolated: row.isolated, quantity: row.quantity });
         if (input.action === 'isolate') after = JSON.stringify({ isolated: true, quantity: row.quantity });

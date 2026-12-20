@@ -1,10 +1,11 @@
-import { and, asc, eq, isNotNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { DB } from './account';
-import { applications, cooperativeRecords, inventoryLots, productCertificates, productCooperations, productSkus, products, shops } from './schema';
+import { applications, checkoutHolds, checkoutOrders, cooperativeRecords, inventoryLots, productCertificates, productCooperations, productSkus, products, shops } from './schema';
 
 export const searchGroups = ['product', 'shop', 'cooperative'] as const;
 export type SearchGroup = (typeof searchGroups)[number];
 
+import { reservedStatuses } from './lot-planning';
 import { validOcop } from './ocop';
 
 export type SearchFilters = { stars?: number; category?: string; season?: string; province?: string; maxPrice?: number; inStock?: boolean };
@@ -26,7 +27,10 @@ export async function searchCatalog(db: DB, group: SearchGroup, query: string, p
     filters.maxPrice !== undefined || filters.inStock ? sql`exists (select 1 from ${productSkus} where ${productSkus.product} = ${products.id}
       and (${filters.maxPrice ?? 2_000_000_000} >= ${productSkus.price})
       and (${!filters.inStock} or exists (select 1 from ${inventoryLots} where ${inventoryLots.sku} = ${productSkus.id}
-        and not ${inventoryLots.isolated} and ${inventoryLots.quantity} > 0 and (${inventoryLots.expiresAt} is null or ${inventoryLots.expiresAt} > now()))))` : undefined);
+        and not ${inventoryLots.isolated} and ${inventoryLots.quantity} > (select coalesce(sum(${checkoutHolds.quantity}), 0)
+          from ${checkoutHolds} join ${checkoutOrders} on ${checkoutOrders.id} = ${checkoutHolds.order}
+          where ${checkoutHolds.lot} = ${inventoryLots.id} and ${inArray(checkoutOrders.status, reservedStatuses)})
+        and (${inventoryLots.expiresAt} is null or ${inventoryLots.expiresAt} > now()))))` : undefined);
   const size = 12, offset = (page - 1) * size;
   const name = sql<string>`${products.published}->>'name'`;
   const matchingText = sql`concat_ws(' ', ${name}, ${products.published}->>'brand', ${products.published}->>'origin', ${products.published}->>'tags', ${applications.profile}->>'name', ${applications.profile}->>'publicRegion')`;

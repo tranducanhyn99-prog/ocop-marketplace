@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   uniqueIndex,
+  bigint,
   integer,
   jsonb,
   serial,
@@ -30,6 +31,7 @@ export const customerAddresses = pgTable('customer_address', {
   owner: uuid().notNull().references(() => users.id),
   category: text().notNull(),
   address: text().notNull(),
+  province: text(),
   isDefault: boolean().notNull().default(false),
 }, (t) => [uniqueIndex('one_default_customer_address').on(t.owner).where(sql`${t.isDefault}`)]);
 
@@ -147,11 +149,78 @@ export const inventoryLots = pgTable('inventory_lot', {
   id: uuid().defaultRandom().primaryKey(),
   sku: uuid().notNull().references(() => productSkus.id),
   code: text().notNull(),
+  producer: uuid().references(() => users.id),
+  receivedQuantity: integer(),
   quantity: integer().notNull(),
   receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp({ withTimezone: true }),
   isolated: boolean().notNull().default(false),
 }, (t) => [uniqueIndex('inventory_lot_sku_code').on(t.sku, t.code)]);
+
+export const checkoutBatches = pgTable('checkout_batch', {
+  id: uuid().defaultRandom().primaryKey(), owner: uuid().notNull().references(() => users.id),
+  key: uuid().notNull(), request: text().notNull(), createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('checkout_owner_key').on(t.owner, t.key)]);
+
+export const checkoutPayments = pgTable('checkout_payment', {
+  id: uuid().defaultRandom().primaryKey(), batch: uuid().notNull().references(() => checkoutBatches.id),
+  method: text().notNull(), amount: integer().notNull(), expiresAt: timestamp({ withTimezone: true }).notNull(),
+  receivedAt: timestamp({ withTimezone: true }),
+});
+
+export const checkoutOrders = pgTable('checkout_order', {
+  id: uuid().defaultRandom().primaryKey(), batch: uuid().notNull().references(() => checkoutBatches.id),
+  shop: uuid().notNull().references(() => shops.id), payment: uuid().references(() => checkoutPayments.id),
+  snapshot: jsonb().$type<import('./checkout').OrderSnapshot>().notNull(), total: integer().notNull(),
+  status: text().notNull(), captured: integer().notNull().default(0), reviewAmount: integer().notNull().default(0),
+  expiresAt: timestamp({ withTimezone: true }),
+  sellerConfirmedAt: timestamp({ withTimezone: true }), shippedAt: timestamp({ withTimezone: true }),
+  deliveredAt: timestamp({ withTimezone: true }), completedAt: timestamp({ withTimezone: true }), tracking: text(),
+  ocopSince: timestamp({ withTimezone: true }), ocopStage: text(),
+});
+
+export const checkoutHolds = pgTable('checkout_hold', {
+  order: uuid().notNull().references(() => checkoutOrders.id), lot: uuid().notNull().references(() => inventoryLots.id),
+  quantity: integer().notNull(),
+}, (t) => [uniqueIndex('checkout_hold_lot_order').on(t.lot, t.order)]);
+
+export const shippedLots = pgTable('checkout_shipped_lot', {
+  order: uuid().notNull().references(() => checkoutOrders.id), lot: uuid().notNull().references(() => inventoryLots.id),
+  sku: uuid().notNull().references(() => productSkus.id), quantity: integer().notNull(),
+  producer: uuid().references(() => users.id),
+}, (t) => [uniqueIndex('checkout_shipped_order_lot').on(t.order,t.lot)]);
+
+export const orderCases = pgTable('checkout_case', {
+  id: uuid().defaultRandom().primaryKey(), order: uuid().notNull().references(() => checkoutOrders.id),
+  sku: uuid().notNull().references(() => productSkus.id), lot: uuid().references(() => inventoryLots.id),
+  quantity: integer().notNull(), kind: text().notNull(), status: text().notNull(), reason: text().notNull(),
+  evidence: jsonb().$type<{key:string;type:string}>(), response: text(), resolution: text(),
+  createdAt: timestamp({withTimezone:true}).notNull().defaultNow(), resolvedAt: timestamp({withTimezone:true}),
+}, (t) => [uniqueIndex('checkout_case_recalled_lot').on(t.order,t.lot)]);
+
+export const refunds = pgTable('checkout_refund', {
+  id: uuid().defaultRandom().primaryKey(), order: uuid().notNull().references(() => checkoutOrders.id),
+  key: text().notNull(), method: text().notNull(), goods: integer().notNull(), shipping: integer().notNull(),
+  status: text().notNull().default('pending'), reason: text().notNull(),
+  case: uuid().references(() => orderCases.id), settlementRef: text(),
+  createdAt: timestamp({withTimezone:true}).notNull().defaultNow(), completedAt: timestamp({withTimezone:true}),
+  completedBy: uuid().references(() => users.id),
+}, (t) => [uniqueIndex('checkout_refund_key').on(t.order,t.key)]);
+
+export const settlementPeriods = pgTable('settlement_period', {
+  cutoff: text().primaryKey(), createdAt: timestamp({withTimezone:true}).notNull().defaultNow(),
+});
+export const settlementPayouts = pgTable('settlement_payout', {
+  id: uuid().defaultRandom().primaryKey(), cutoff:text().notNull().references(() => settlementPeriods.cutoff),
+  shop: uuid().notNull().references(() => shops.id), opening:bigint({mode:'number'}).notNull(), net:bigint({mode:'number'}).notNull(),
+  paid:bigint({mode:'number'}).notNull(), carry:bigint({mode:'number'}).notNull(), paidAt:timestamp({withTimezone:true}),
+}, (t) => [uniqueIndex('settlement_payout_period_shop').on(t.cutoff,t.shop)]);
+export const settlementItems = pgTable('settlement_item', {
+  id: uuid().defaultRandom().primaryKey(), cutoff:text().notNull().references(() => settlementPeriods.cutoff),
+  shop:uuid().notNull().references(() => shops.id), order:uuid().notNull().references(() => checkoutOrders.id),
+  key:text().notNull().unique(), refund:uuid().references(() => refunds.id), original:uuid(),
+  goods:integer().notNull(), commission:integer().notNull(), net:integer().notNull(),
+});
 
 export const events = pgTable('mv_event', {
   id: serial().primaryKey(),

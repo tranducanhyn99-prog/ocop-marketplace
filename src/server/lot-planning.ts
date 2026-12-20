@@ -1,3 +1,5 @@
+export const reservedStatuses = ['held_cod','held_online','allocated'];
+
 export type Lot = { id: string; quantity: number; receivedAt: Date; expiresAt: Date | null; isolated: boolean };
 
 export type AllocationSnapshot = { reservationId: string; lotId: string; quantity: number; state: 'held' | 'allocated' | 'released'; revision: number };

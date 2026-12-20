@@ -24,7 +24,7 @@ export async function grantsFor(db: DB, user: { id: string; platform: string | n
     if (shop.profile.kind === 'HTX') grants.push({ role: 'CooperativeManager', scope: { kind: 'cooperative', id: shop.id } });
   }
   for (const row of employed) {
-    if (row.role === 'WarehouseStaff' || row.role === 'OrderStaff') {
+    if (row.role === 'WarehouseStaff' || row.role === 'OrderStaff' || row.role === 'FinanceStaff') {
       grants.push({ role: row.role, scope: { kind: 'shop', id: row.shop } });
     }
   }

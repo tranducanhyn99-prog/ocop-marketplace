@@ -57,6 +57,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
       <label>Mùa vụ<select name="season">{seasons.map((item) => <option key={item}>{item}</option>)}</select></label>
       {photoField('photo', 'Ảnh sản phẩm mẫu')}
       <label>Bảo quản khi giao<select name="transport"><option value="ambient">Thường</option><option value="cold">Chuỗi lạnh</option></select></label>
+      <label>Nhóm giao hàng<select name="shippingClass"><option value="regular">Hàng thường</option><option value="fresh">Hàng tươi</option><option value="fragile">Hàng dễ vỡ</option></select></label>
+      <label>Nhóm đóng gói tương thích<input name="packingGroup" maxLength={60} placeholder="Ví dụ: thùng khô"/></label>
       <label>Thời gian giao tối đa (giờ)<input name="maxDeliveryHours" type="number" min="1" max="720" defaultValue="48" required/></label>
       <label>Hạn dùng tối thiểu lúc nhận (giờ)<input name="remainingHours" type="number" min="0" max="8760" defaultValue="0" required/></label>
       <h2>2. Biến thể đầu tiên</h2>
