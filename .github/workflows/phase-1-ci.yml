@@ -1,0 +1,50 @@
+name: Next.js CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://mienviet:mienviet_ci@127.0.0.1:5432/mienviet_ci
+      TEST_DATABASE_URL: postgresql://mienviet:mienviet_ci@127.0.0.1:5432/mienviet_ci
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mienviet_ci
+          POSTGRES_USER: mienviet
+          POSTGRES_PASSWORD: mienviet_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mienviet -d mienviet_ci"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate && npm run db:seed
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore

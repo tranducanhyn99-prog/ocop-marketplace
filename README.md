@@ -67,7 +67,7 @@ npm run build
 docker compose -p mienviet-test --env-file .env.test.local stop db
 ```
 
-Vitest đọc URL từ `.env.test.local` hoặc biến `TEST_DATABASE_URL` do CI cung cấp. Khi dùng service container, truyền URL của PostgreSQL test qua `DATABASE_URL` cho migration và seed, rồi qua `TEST_DATABASE_URL` cho Vitest. T05 phụ trách cấu hình CI và lệnh Playwright.
+Vitest đọc URL từ `.env.test.local` hoặc biến `TEST_DATABASE_URL` do CI cung cấp. Khi dùng service container, truyền URL của PostgreSQL test qua `DATABASE_URL` cho migration và seed, rồi qua `TEST_DATABASE_URL` cho Vitest. GitHub Actions chạy lint, Vitest, build và Playwright. Sau migration, seed và build, chạy `npx playwright install chromium` rồi `npm run test:e2e`. Playwright đọc `.env.test.local` nếu chưa có `DATABASE_URL`, tự mở bản build ở cổng 3100 và kiểm tra trên desktop lẫn mobile. Có thể đặt `PLAYWRIGHT_CHROMIUM_EXECUTABLE` để dùng Chrome cục bộ.
 
 ## Bản demo P0
 
