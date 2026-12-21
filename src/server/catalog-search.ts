@@ -1,10 +1,11 @@
 import { and, asc, eq, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { DB } from './account';
-import { applications, cooperativeRecords, inventoryLots, productCertificates, productCooperations, productSkus, products, shops } from './schema';
+import { applications, cooperativeRecords, inventoryLots, productCertificates, productCooperations, productSkus, products, productionSites, shops } from './schema';
 
 export const searchGroups = ['product', 'shop', 'cooperative'] as const;
 export type SearchGroup = (typeof searchGroups)[number];
 
+import { provinces } from './provinces';
 import { validOcop } from './ocop';
 
 export type SearchFilters = { stars?: number; category?: string; season?: string; province?: string; maxPrice?: number; inStock?: boolean };
@@ -54,7 +55,11 @@ export function publicProductPredicate() {
     select 1 from ${productCooperations} inner join ${cooperativeRecords}
       on ${cooperativeRecords.producer} = ${products.producer} and ${cooperativeRecords.cooperative} = ${shops.id}
       and ${cooperativeRecords.kind} = 'membership' and ${cooperativeRecords.status} = 'active'
-    where ${productCooperations.product} = ${products.id} and ${productCooperations.cooperative} = ${shops.id}
+    inner join ${productionSites} on ${productionSites.producer} = ${cooperativeRecords.producer}
+    where ${applications.profile}->>'kind' = 'HTX'
+      and ${productionSites.province} = ${applications.profile}->>'province'
+      and ${productionSites.province} in (${sql.join(Object.keys(provinces).map(code => sql`${code}`), sql`, `)})
+      and ${productCooperations.product} = ${products.id} and ${productCooperations.cooperative} = ${shops.id}
       and ${productCooperations.status} = 'active'
   ))`;
   const noExpiredOnly = sql`(not exists (select 1 from ${productCertificates} where ${productCertificates.product} = ${products.id}
