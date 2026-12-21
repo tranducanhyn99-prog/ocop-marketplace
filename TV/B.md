@@ -17,7 +17,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 02 | [T10 · #11](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/11) | Chuyển vai trò và ghi nhật ký cấp quyền | Chờ review | `84e2761`, `c50cd0f`: vai trò được cấp, mất quyền sau thu hồi và nhật ký |
 | 02 | [T12 · #13](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/13) | Quản lý địa chỉ và xác minh số điện thoại | Chờ review | E2E CRUD, mặc định, truy cập chéo, OTP sai/hết hạn/đã dùng |
 | 03 | [T14 · #15](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/15) | Lập hồ sơ người sản xuất | Chờ review | E2E: tự bật Producer, nhập hộ có đồng ý, xác nhận bản nháp |
-| 03 | [T16 · #17](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/17) | Xác nhận liên kết thành viên HTX hai chiều | Chờ review | E2E: hai lần duyệt đồng thời chỉ một liên kết; kết thúc giữ lịch sử |
+| 03 | [T16 · #17](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/17) | Xác nhận liên kết thành viên HTX hai chiều | Chờ review | PR #89: duyệt lại hồ sơ HTX không làm sai tỉnh/thành hoặc loại chủ thể của liên kết đang hiệu lực |
 | 03 | [T18 · #19](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/19) | Công khai gian hàng và câu chuyện HTX | Chờ review | E2E: chỉ bản đã duyệt; nhãn 30 ngày; Chrome MCP có ảnh/video cục bộ |
 | 04 | [T20 · #21](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/21) | Soạn sản phẩm, biến thể và mùa vụ | Chờ phụ thuộc | — |
 | 04 | [T21 · #22](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/22) | Liên kết từng sản phẩm bán qua HTX | Chờ phụ thuộc | — |
@@ -60,6 +60,8 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-20 | T08/T10/T12 · Triển khai Phase 2 theo xác nhận của B | PostgreSQL thật: 10 Playwright desktop/mobile, 8 lượt lặp riêng Phase 2, 38 Vitest, lint và build đạt; kiểm tra hồi quy tài khoản và gian hàng qua trình duyệt đạt. | Chưa push/PR/CI; Google OAuth thật chưa thử, không ghi nhận thay A. | Đưa lên PR theo thứ tự phụ thuộc; kiểm tra lại mã kết hợp khi tích hợp. |
 
 | 2026-12-20 | T14/T16/T18 · Tích hợp Phase 3 cục bộ | PostgreSQL: 12 Playwright desktop/mobile, 38 Vitest, lint và build đạt. Có ảnh luồng Producer và video Chrome MCP cho trang công khai. | Chưa push, chưa CI và chưa review; ảnh công khai dùng ảnh mẫu, không upload Cloudinary. | Review migration và luồng Phase 3 sau khi tích hợp Phase 1–2. |
+
+| 2026-12-21 | T16 · Xử lý nhận xét lần hai trên [PR #89](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/89) | Giữ bản duyệt cũ nếu HTX đổi tỉnh hoặc loại chủ thể khi còn thành viên; thử cả hai thứ tự duyệt lại và nhận thành viên. PostgreSQL 17: 46 Vitest, 12 Playwright desktop/mobile, lint và build đạt. | Chờ A review lại. | Kiểm tra CI của bản sửa trước khi ghép. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

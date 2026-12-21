@@ -9,12 +9,28 @@ const uuid = (id: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.te
 const forProducer = (id: string) => eq(records.producer, id);
 const activeMembership = and(eq(records.kind, 'membership'), eq(records.status, 'active'));
 
+export async function requireCooperativeMembersMatchApproval(tx: DB, owner: string, profile: Record<string, string>) {
+  // Membership activation and active members' site edits take a shared lock on this shop.
+  const [shop] = await tx.select({ id: shops.id }).from(shops).where(eq(shops.owner, owner)).for('update');
+  if (!shop) return;
+  const members = await tx.select({ province: productionSites.province }).from(records)
+    .leftJoin(productionSites, eq(productionSites.producer, records.producer))
+    .where(and(eq(records.cooperative, shop.id), activeMembership));
+  requireThat(
+    members.every(({ province }) => profile.kind === 'HTX' && validProvince(profile.province) && province === profile.province),
+    'Kết thúc liên kết HTX đang hiệu lực trước khi duyệt hồ sơ khác tỉnh/thành hoặc loại chủ thể.',
+  );
+}
+
 async function approvedShop(db: DB, id: string, lock = false) {
   if (!uuid(id)) return;
-  const query = db.select({ activatedAt: shops.activatedAt, profile: applications.profile }).from(shops)
+  if (lock) {
+    // Read the approved profile in a fresh statement after any concurrent approval commits.
+    const [shop] = await db.select({ id: shops.id }).from(shops).where(eq(shops.id, id)).for('share');
+    if (!shop) return;
+  }
+  const [row] = await db.select({ activatedAt: shops.activatedAt, profile: applications.profile }).from(shops)
     .innerJoin(applications, eq(shops.application, applications.id)).where(and(eq(shops.id, id), eq(applications.state, 'approved')));
-  // A shop's approved snapshot may be replaced by seller review.
-  const [row] = await (lock ? query.for('share', { of: shops }) : query);
   return row;
 }
 
