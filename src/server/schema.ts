@@ -271,3 +271,9 @@ export const certificateRequests=pgTable('certificate_request',{
  submitted:timestamp({withTimezone:true}).defaultNow().notNull(),
  state:text().default('pending').notNull(),reason:text()
 });
+export const productionSteps=pgTable('production_step',{
+ id:uuid().primaryKey().defaultRandom(),lot:uuid().notNull().references(()=>inventoryLots.id),
+ producer:uuid().notNull().references(()=>users.id),actor:uuid().notNull().references(()=>users.id),
+ day:text().notNull(),made:text().notNull(),description:text().notNull(),region:text().notNull(),alias:text().notNull(),
+ fileKey:text().notNull(),assisted:boolean().notNull(),visible:boolean().notNull(),state:text().notNull()
+});

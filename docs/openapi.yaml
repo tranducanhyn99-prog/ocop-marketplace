@@ -5,8 +5,9 @@ info:
 paths:
   /api/minh-chung:
     get:
-      summary: Tải ảnh hồ sơ giả lập theo phiên Moderator
+      summary: Tải hồ sơ OCOP cho Moderator hoặc ảnh công đoạn đúng phạm vi Producer và HTX
       parameters:
+        - { in: query, name: kind, schema: { type: string, enum: [step, ocop] } }
         - { in: query, name: id, required: true, schema: { type: string, format: uuid } }
       responses:
         '200': { description: Tệp đính kèm riêng tư không lưu cache }
