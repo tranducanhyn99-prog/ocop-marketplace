@@ -1,12 +1,14 @@
+import {categories} from '../../server/categories';
 import Link from 'next/link';
 import { database } from '../../server/account';
 import { parseSearchFilters, searchCatalog, searchGroups, type SearchGroup } from '../../server/catalog-search';
 import { provinces } from '../../server/provinces';
-import { sampleCategories, seasons } from '../../server/catalog-draft';
+import { seasons } from '../../server/catalog-draft';
 import '../tai-khoan/style.css';
 
 const labels = { product: 'Sản phẩm', shop: 'Gian hàng', cooperative: 'Hợp tác xã' };
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sampleCategories=(await categories(database())).map(x=>x.name);
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q.slice(0, 120) : '';
   const group = searchGroups.includes(params.group as SearchGroup) ? params.group as SearchGroup : 'product';

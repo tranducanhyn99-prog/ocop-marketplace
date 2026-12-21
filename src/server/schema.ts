@@ -254,3 +254,7 @@ export const invitations = pgTable(
       .where(sql`${t.status} = 'active'`),
   ],
 );
+export const taxonomy=pgTable('catalog_category',{
+ id:uuid().primaryKey().defaultRandom(),name:text().notNull().unique(),parent:uuid(),rank:integer().notNull().default(0),
+ state:text().notNull().default('active'),author:uuid().references(()=>users.id)
+});

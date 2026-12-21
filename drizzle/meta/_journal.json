@@ -134,6 +134,13 @@
       "when": 1797794106875,
       "tag": "0018_order_address_province",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797817310537,
+      "tag": "0019_t19",
+      "breakpoints": true
     }
   ]
 }

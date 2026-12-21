@@ -41,6 +41,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     {shop && canAccess(active, { action: 'inventory:manage', target: { kind: 'shop', id: shop.id } }) && <Link href="/kho-hang">Kho theo lô</Link>}
     {active.role === 'Moderator' && <><Link href="/duyet-san-pham">Duyệt sản phẩm</Link> · <Link href="/xac-minh-ocop">Xác minh OCOP</Link></>}
     {['Producer', 'CooperativeManager'].includes(active.role) && <Link href="/lien-ket-san-pham">Liên kết từng sản phẩm với HTX</Link>}
+    {['Admin','Seller','CooperativeManager'].includes(active.role)&&<Link href="/danh-muc">Danh mục ngành hàng</Link>}
     <Link href="/ho-so-san-xuat">Hồ sơ sản xuất và liên kết HTX</Link>
     {active.scope.kind === 'cooperative' && <Link href={`/htx/${active.scope.id}`}>Trang HTX công khai</Link>}
     {shop && <Link href={`/gian-hang/${shop.id}`}>Trang gian hàng công khai</Link>}

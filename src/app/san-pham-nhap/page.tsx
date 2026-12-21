@@ -1,8 +1,9 @@
+import {categories} from '../../server/categories';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { eq } from 'drizzle-orm';
 import { database, Invalid } from '../../server/account';
-import { addDraftSku, confirmDraft, sampleCategories, saveDraft, seasons } from '../../server/catalog-draft';
+import { addDraftSku, confirmDraft, saveDraft, seasons } from '../../server/catalog-draft';
 import { pauseOwnSales } from '../../server/product-duplicates';
 import { products, productSkus } from '../../server/schema';
 import { workspace } from '../../server/session';
@@ -38,6 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   if ((!own && !seller) || !('id' in active.scope)) redirect('/khong-gian');
   const rows = await database().select({ product: products, sku: productSkus }).from(products)
     .innerJoin(productSkus, eq(productSkus.product, products.id)).where(eq(own ? products.producer : products.shop, active.scope.id));
+  const sampleCategories=(await categories(database())).map(x=>x.name);
   const distinctProducts = [...new Map(rows.map(({ product }) => [product.id, product])).values()];
   const { error } = await searchParams;
   const errorField = error?.split(':')[0];

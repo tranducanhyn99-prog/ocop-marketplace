@@ -1,3 +1,4 @@
+import {requireCategory} from './categories';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { Invalid, requireThat, type DB } from './account';
@@ -7,10 +8,9 @@ import { enforceDuplicateGate, lockProducer } from './product-duplicates';
 import { cooperativeRecords, events, productSkus, products, shops, users } from './schema';
 
 export const seasons = ['Đang vào mùa', 'Trái mùa', 'Sắp thu hoạch'] as const;
-export const sampleCategories = ['Nông sản', 'Thực phẩm chế biến', 'Đồ uống'] as const;
 const line = z.string().trim().min(1).max(500);
 const photo = z.enum(['', 'hills', 'dau', 'coffee']);
-const content = z.object({ name: line, category: z.enum(sampleCategories), tags: z.string().max(250), origin: line,
+const content = z.object({ name: line, category: line, tags: z.string().max(250), origin: line,
   storage: line, ingredients: line, process: line, season: z.enum(seasons), photo,
   brand: z.string().trim().max(100).optional(),
   transport: z.enum(['ambient', 'cold']).optional(),
@@ -35,6 +35,7 @@ export async function saveDraft(db: DB, active: Grant, userId: string, input: Re
   }
   try {
     return await db.transaction(async (tx) => {
+      await requireCategory(tx,draft.data.category);
       const [owner] = await tx.select({ producer: users.producer }).from(users).where(eq(users.id, producer)).for('update');
       requireThat(owner?.producer, 'Tài khoản chưa bật Producer.');
       if (isCooperative) {
