@@ -1,10 +1,11 @@
+import {feedback,ratingText} from '../../server/ratings';
 import { Typeahead } from './typeahead';
 import { categories } from '../../server/categories';
 import Link from 'next/link';
 import { database } from '../../server/account';
 import {
   sorting,
-  sampleMetrics,
+
   parseSearchFilters,
   searchCatalog,
   searchGroups,
@@ -138,7 +139,6 @@ export default async function Page({
         <button>Tìm kiếm</button>
       </form>
       <Link href="/tim-kiem">Bỏ bộ lọc</Link>
-      {group === 'product' && <small>Điểm đánh giá và số lượng đã bán là dữ liệu mô phỏng.</small>}
       <nav aria-label="Nhóm kết quả">
         {searchGroups.map((item) => (
           <p key={item}>
@@ -152,13 +152,13 @@ export default async function Page({
         <p role="status">Không tìm thấy kết quả.</p>
       ) : (
         <ul>
-          {items.map((item) => (
+          {items.map(async (item) => (
             <li key={item.id}>
               {group === 'product' ? (
                 <>
                   <Link href={`/san-pham/${item.id}${filters.destination?`?province=${encodeURIComponent(filters.destination)}`:""}`}>{item.name}</Link>
                   <small>
-                    {sampleMetrics(item.id).rating}/5 · Đã bán {sampleMetrics(item.id).sold}
+{ratingText(await feedback(database(),item.id))}
                   </small>
                 </>
               ) : (

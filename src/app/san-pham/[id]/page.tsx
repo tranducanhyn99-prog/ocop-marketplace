@@ -1,3 +1,4 @@
+import {feedback,ratingText} from '../../../server/ratings';
 import {Discussion} from '../../social';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -5,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { database } from '../../../server/account';
 import { publicProduct } from '../../../server/public-product';
 import { publicShop } from '../../../server/cooperative';
-import { sampleMetrics,searchCatalog } from '../../../server/catalog-search';
+import { searchCatalog } from '../../../server/catalog-search';
 import { offer } from '../../../server/offers';
 import { listDeliveryRoutes } from '../../../server/delivery';
 import { provinces, validProvince } from '../../../server/provinces';
@@ -29,6 +30,7 @@ export default async function Page({
     db = database();
   const product = await publicProduct(db, id);
   if (!product) notFound();
+  const reviews=await feedback(db,id);
   const { content, skus, ocop } = product;
   const sku = skus.find((x) => x.id === query.sku) ?? skus[0];
   if (!sku) notFound();
@@ -81,7 +83,10 @@ export default async function Page({
               OCOP {ocop.stars} sao · Đến {date(new Date(+ocop.expiresAt - 1))}
             </p>
           )}
-          <p>Đánh giá người mua · {sampleMetrics(id).rating}/5 (mô phỏng)</p>
+          <p>Đánh giá người mua · {ratingText(reviews)}</p>
+ {reviews.map(r=><blockquote key={r.id}>{r.stars} ★ · {r.body}
+ {Array.from({length:r.photos},(_,i)=><a key={i} href={'/danh-gia/anh?id='+r.id+'&i='+i}> Ảnh {i+1}</a>)}
+ {r.reply&&<p>Gian hàng trả lời · {r.reply}</p>}</blockquote>)}
           <strong className="cost">{money(sku.price)}</strong>
           <h2>Quy cách</h2>
           <nav>

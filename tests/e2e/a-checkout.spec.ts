@@ -193,6 +193,14 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await login(buyer.id, 'Customer:self:' + buyer.id);
     await page.goto('/don-hang');
     await expect(page.getByText('Giao đủ lần 2')).toBeVisible();
+    const rating=page.locator('form').filter({hasText:'Cà phê'}).filter({hasText:'Gửi đánh giá'});
+    await rating.getByLabel('Điểm từ 1 đến 5').fill('5');
+    await rating.getByLabel('Nhận xét công khai').fill('Đúng sản phẩm mẫu');
+    await rating.getByText('Gửi đánh giá').click();
+    await expect(page.getByText('Sửa một lần trong 7 ngày')).toBeVisible();
+    await page.goto('/san-pham/'+items[1].product);
+    await expect(page.getByText(/Đúng sản phẩm mẫu/)).toBeVisible();
+    await page.goto('/don-hang');
     await page.getByText('Mua lại theo giá hiện tại').click();
     await expect(page).toHaveURL(/dat-hang/);
     await expect(page.getByText(/Cà phê/).first()).toBeVisible();

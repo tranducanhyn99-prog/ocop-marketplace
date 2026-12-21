@@ -1,3 +1,4 @@
+import {reputation} from '../../../server/ratings';
 import {ShopFeed} from '../../social';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -16,5 +17,5 @@ export default async function Page({ params }: { params: Promise<{ id:string }> 
     {shop.kind === 'HTX' && <Link href={`/htx/${shop.id}`}>Câu chuyện HTX</Link>}
     {shop.contact && <p>Liên hệ công khai: {shop.contact}</p>}
 
-  <ShopFeed id={shop.id}/></main>;
+  <h2>Uy tín gian hàng</h2><ul>{(await reputation(database(),shop.id)).map(x=><li key={x}>{x}</li>)}</ul><ShopFeed id={shop.id}/></main>;
 }

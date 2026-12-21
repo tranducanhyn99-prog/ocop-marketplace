@@ -36,7 +36,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 08 | [T47 · #48](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/48) | Soạn hàng FEFO và bàn giao từng vận đơn | Đang làm | Nhánh cục bộ `feature/a-phase-7-9-tich-hop` |
 | 08 | [T49 · #50](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/50) | Theo dõi vận chuyển, giao lại và thu hộ | Đang làm | Nhánh cục bộ `feature/a-phase-7-9-tich-hop` |
 | 08 | [T51 · #52](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/52) | Xác nhận nhận đủ, tự hoàn thành và mua lại | Đang làm | Nhánh cục bộ `feature/a-phase-7-9-tich-hop` |
-| 08 | [T53 · #54](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/54) | Đánh giá sau mua và công khai uy tín | Chờ phụ thuộc | — |
+| 08 | [T53 · #54](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/54) | Đánh giá sau mua và công khai uy tín | Đang làm | Nhánh cục bộ `feature/a-phase-7-9-tich-hop` |
 | 09 | [T55 · #56](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/56) | Xử lý vi phạm và yêu cầu xem xét lại | Chờ phụ thuộc | — |
 | 09 | [T57 · #58](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/58) | Tập trung thông báo và cấu hình vận hành | Chờ phụ thuộc | — |
 | 09 | [T59 · #60](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/60) | Dashboard theo vai trò và so sánh kỳ | Chờ phụ thuộc | — |
@@ -88,6 +88,7 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-21 | T37, T39, T41, T43 | Thử ghép trên b7179f9 gồm 3dc5aeb. PostgreSQL 17 mới, 63 Vitest và 8 lượt Playwright nền đạt. | #32, #13, #38, #41, #42, #43 mở. | Kiểm tra giỏ khách và 2 gian hàng. |
 | 2026-12-21 | T37, T39, T41, T43 | Playwright a-checkout trên Chrome desktop/mobile đạt 2/2. Hai gian hàng, Mua ngay, thay đổi tuyến và giá, hai COD và VietQR riêng. Trả chung qua phase-7.spec.ts. | Mới xác minh cục bộ, VNPAY mô phỏng. | Kiểm thử giao nhận và hậu mãi. |
 | 2026-12-21 | T45, T47, T49, T51 | Tái dùng cầu nối B và lô thực xuất. 5/5 kiểm thử dispatch, build và 2/2 Playwright a-checkout qua trên PostgreSQL riêng. Ảnh dispatch tại tests/evidence/TV_A/Phase-7-8-9. | Chưa có lịch quét ngoài web. ETA hiện bằng lúc đặt cộng thời gian tuyến, cần đối chiếu hạn bàn giao. | Chạy npm run orders:tick khi demo, xác minh lại cùng B trước review. |
+| 2026-12-21 | T53 | Đánh giá theo SKU đã giao, sửa một lần, ảnh riêng chờ duyệt, phản hồi và lọc điểm. Lint, build, ratings + t33 và 2 lượt a-checkout đạt. | Hủy do người bán mới có nguồn quá hạn xác nhận. Ảnh dùng kho cục bộ. | Rà nguồn chỉ số, quyền duyệt ảnh và hạn bàn giao. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

@@ -24,8 +24,9 @@ it('sorts matching items by price before pagination and recalculates delivery by
   expect(await search()).toEqual([b.product.id, a.product.id]);
   expect(await search('46')).toEqual([a.product.id]);
   expect(await search('48')).toEqual([]);
+  expect((await searchCatalog(db,'product',name,1,{rating:3})).items).toHaveLength(0);
   for(const sort of ['relevance','newest','sold','rating','priceDesc'] as const){
-    const result=await searchCatalog(db,'product',name,1,{sort,rating:3});
+    const result=await searchCatalog(db,'product',name,1,{sort});
     expect(result.items).toHaveLength(2);
     if(sort==='priceDesc')expect(result.items[0].id).toBe(a.product.id);
   }

@@ -190,6 +190,20 @@
       "when": 1797820116317,
       "tag": "0026_t789_dispatch",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797820415603,
+      "tag": "0027_t789_rating",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797820521766,
+      "tag": "0028_t789_photo",
+      "breakpoints": true
     }
   ]
 }

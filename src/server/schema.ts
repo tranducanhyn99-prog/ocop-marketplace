@@ -290,3 +290,11 @@ export const dispatchEvents=pgTable('dispatch_event',{
  id:serial().primaryKey(),order:uuid().notNull().references(()=>checkoutOrders.id),key:text().notNull(),
  kind:text().notNull(),at:timestamp({withTimezone:true}).notNull(),message:text().notNull()
 },t=>[uniqueIndex('dispatch_once').on(t.order,t.key)]);
+type RatingImage={key:string;type:string};
+export const ratings=pgTable('purchase_rating',{
+ id:uuid().defaultRandom().primaryKey(),order:uuid().notNull().references(()=>checkoutOrders.id),sku:uuid().notNull().references(()=>productSkus.id),
+ shop:uuid().notNull().references(()=>shops.id),product:uuid().notNull().references(()=>products.id),
+ stars:integer().notNull(),body:text().notNull(),images:jsonb().$type<RatingImage[]>().notNull(),
+ created:timestamp({withTimezone:true}).defaultNow().notNull(),edited:timestamp({withTimezone:true}),
+ original:jsonb().$type<{stars:number;body:string;images:RatingImage[]}>(),reply:text(),report:text(),hidden:text(),photosApproved:boolean().notNull().default(false)
+},t=>[uniqueIndex('rating_per_purchase').on(t.order,t.sku)]);

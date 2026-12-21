@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { DB } from './account';
 import {
-  deliveryRoutes,
+  ratings,shippedLots,deliveryRoutes,
   applications,
   checkoutHolds,
   checkoutOrders,
@@ -61,18 +61,12 @@ export function parseSearchFilters(params: URLSearchParams): SearchFilters {
     inStock: params.get('inStock') === '1',
   };
 }
-// Stable demo values until customer reviews and sales metrics are available.
-export function sampleMetrics(id: string) {
-  const seed = parseInt(id[0], 16);
-  return { rating: (35 + seed) / 10, sold: 10 + parseInt(id[1],16) * 13 };
-}
 function ranking(filters: SearchFilters, query: string) {
-  const seed = sql`strpos('0123456789abcdef',left(${products.id}::text,1))-1`;
-  const rating = sql`(35+(${seed}))/10.0`;
+  const rating = sql`(select avg(${ratings.stars}) from ${ratings} where ${ratings.product}=${products.id} and ${ratings.hidden} is null)`;
   const price = sql`(select min(${productSkus.price}) from ${productSkus} where ${productSkus.product}=${products.id})`;
   const order = {
-    sold: sql`strpos('0123456789abcdef',substr(${products.id}::text,2,1)) desc`,
-    rating: sql`${rating} desc`,
+    sold: sql`(select coalesce(sum(${shippedLots.quantity}),0) from ${shippedLots} join ${productSkus} on ${productSkus.id}=${shippedLots.sku} join ${checkoutOrders} on ${checkoutOrders.id}=${shippedLots.order} where ${productSkus.product}=${products.id} and ${checkoutOrders.status} in ('delivered','completed')) desc`,
+    rating: sql`${rating} desc nulls last`,
     newest: sql`coalesce(${products.reviewedAt},${products.submittedAt}) desc`,
     priceAsc: sql`${price} asc nulls last`,
     priceDesc: sql`${price} desc nulls last`,

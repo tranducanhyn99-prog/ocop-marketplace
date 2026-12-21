@@ -1,3 +1,21 @@
+import {rate} from '../../server/ratings';
+import {ratings,shippedLots} from '../../server/schema';
+import {eq} from 'drizzle-orm';
+async function ReviewForms({id,lines:items}:{id:string;lines:{sku:string;name:string;code:string}[]}){
+ const db=database();
+ const rows=await db.select().from(ratings).where(eq(ratings.order,id));
+ const lines=await db.selectDistinct({sku:shippedLots.sku}).from(shippedLots).where(eq(shippedLots.order,id));
+ return lines.map(({sku})=>{
+ const old=rows.find(r=>r.sku===sku);
+ if(old&&(old.hidden||old.edited||Date.now()- +old.created>604800000))return <p key={sku}>Đã đánh giá · {old.stars} sao</p>;
+ return <form key={sku} action={update}>
+ <input type="hidden" name="id" value={id}/><input type="hidden" name="sku" value={sku}/>
+ <strong>{items.find(i=>i.sku===sku)?.name} · {items.find(i=>i.sku===sku)?.code}</strong><label>Điểm từ 1 đến 5<input type="number" name="stars" min={1} max={5} defaultValue={old?.stars} required/></label>
+ <label>Nhận xét công khai<input name="body" required defaultValue={old?.body} maxLength={1000}/></label>
+ <label>Tối đa 5 ảnh chờ duyệt, 500 KB mỗi ảnh<input type="file" multiple name="photos" accept="image/jpeg,image/png"/></label>
+ <button name="action" value={old?'edit':'rate'}>{old?'Sửa một lần trong 7 ngày':'Gửi đánh giá'}</button></form>;
+ });
+}
 import {Repurchase} from '../dat-hang/cart';
 import {timeline} from '../../server/dispatch';
 import Image from 'next/image';
@@ -31,7 +49,9 @@ async function update(form:FormData) {
   let msg = 'Đã cập nhật đơn.';
   try {
     switch (form.get('action')) {
-      case 'received': await confirmReceived(db,user.id,id); break;
+      case 'rate':case 'edit':
+ await rate(db,user.id,id,String(form.get('sku')),Number(form.get('stars')),String(form.get('body')??''),form.getAll('photos').filter((f):f is File=>f instanceof File&&f.size>0),form.get('action')==='edit');break;
+ case 'received': await confirmReceived(db,user.id,id); break;
       case 'cancel': await cancelOrder(db,user.id,id); break;
       case 'address': {
         const total = form.get('total');
@@ -65,6 +85,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
         {o.snapshot.method==='cod'?<p>{o.captured?'Đã thu COD':['cancelled','returning','returned'].includes(o.status)?'Không thu COD':'COD cần thu'} · {vnd(['cancelled','returning','returned'].includes(o.status)?0:o.total)}</p>:<p>{o.snapshot.method==='vietqr'?'VietQR':'VNPAY'} mô phỏng · Tham chiếu {o.payment}</p>}
         <p>Tiền hàng {vnd(o.snapshot.goods)} · Phí giao {vnd(o.snapshot.fee)} · Đã thu {vnd(o.captured)}</p>
         <ol>{(await timeline(db,o.id)).map(e=><li key={e.id}>{e.message}</li>)}</ol>
+ {['completed','delivered'].includes(o.status)&&<ReviewForms id={o.id} lines={o.snapshot.lines}/>}
  {['completed','delivered'].includes(o.status)&&<Repurchase lines={o.snapshot.lines.map(({sku,quantity,name})=>({sku,quantity,name}))}/>}
  {o.tracking && <p>Vận đơn {o.tracking}</p>}
         {['held_online','held_cod','allocated'].includes(o.status) && <form action={update}><input type="hidden" name="id" value={o.id}/><button name="action" value="cancel">Hủy riêng đơn này</button></form>}
