@@ -5,16 +5,25 @@ import { confirmCooperativeDraft, createCooperativeDraft, declareProductionSite 
 import { applications, cooperativeRecords as records, productionSites, shops, users } from './schema';
 import { provinces, validProvince } from './provinces';
 
-export async function publicShop(db: DB, id: string) {
+const uuid = (id: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+const forProducer = (id: string) => eq(records.producer, id);
+const activeMembership = and(eq(records.kind, 'membership'), eq(records.status, 'active'));
+
+async function approvedShop(db: DB, id: string, lock = false) {
   if (!uuid(id)) return;
-  const [row] = await db.select({ id: shops.id, activatedAt: shops.activatedAt, profile: applications.profile }).from(shops)
+  const query = db.select({ activatedAt: shops.activatedAt, profile: applications.profile }).from(shops)
     .innerJoin(applications, eq(shops.application, applications.id)).where(and(eq(shops.id, id), eq(applications.state, 'approved')));
+  // A shop's approved snapshot may be replaced by seller review.
+  const [row] = await (lock ? query.for('share', { of: shops }) : query);
+  return row;
+}
+
+export async function publicShop(db: DB, id: string) {
+  const row = await approvedShop(db, id);
   if (!row) return;
   const p = row.profile;
   return { id, isNew: !!row.activatedAt && row.activatedAt.getTime() <= Date.now() && Date.now() - row.activatedAt.getTime() < 30 * 86_400_000, photo: p.publicPhoto === 'hills' ? '/market/hills.webp' : undefined, name: p.name, kind: p.kind, provinceCode: validProvince(p.province) ? p.province : undefined, province: provinces[p.province], story: p.publicStory, region: p.publicRegion, contact: p.publicContact };
 }
-const uuid = (id: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
-const forProducer = (id: string) => eq(records.producer, id);
 
 export async function phase3Data(db: DB, active: Grant) {
   if (active.role === 'Producer' && active.scope.kind === 'self') {
@@ -38,6 +47,13 @@ export async function changeCooperative(db: DB, active: Grant, input: Record<str
   const action = input.action;
   const save = async (tx: DB, p: string, province: string, address: string) => {
     requireThat(validProvince(province) && address.length <= 500, 'Nơi sản xuất không hợp lệ.');
+    // Both callers already hold the Producer row lock also used for membership changes.
+    const [membership] = await tx.select({ cooperative: records.cooperative }).from(records).where(and(forProducer(p), activeMembership));
+    if (membership) {
+      const htx = await approvedShop(tx, membership.cooperative, true);
+      requireThat(htx?.profile.kind === 'HTX' && htx.profile.province === province,
+        'Kết thúc liên kết HTX hiện tại trước khi lưu nơi sản xuất khác tỉnh/thành.');
+    }
     await tx.insert(productionSites).values({ producer: p, province, address }).onConflictDoUpdate({ target: productionSites.producer, set: { province, address } });
   };
   await db.transaction(async (tx) => {
@@ -54,7 +70,7 @@ export async function changeCooperative(db: DB, active: Grant, input: Record<str
     if (isResponse) requireThat(row, 'Không tìm thấy hồ sơ trong phạm vi.');
     const p = row?.producer ?? producer, c = row?.cooperative ?? cooperative;
     const [user] = await tx.select({ producer: users.producer }).from(users).where(eq(users.id, p)).for('update');
-    const htx = await publicShop(tx, c);
+    const htx = (await approvedShop(tx, c, action === 'accept'))?.profile;
     requireThat(user?.producer && htx?.kind === 'HTX', 'Cần Producer và HTX đã duyệt.');
     const related = and(forProducer(p), eq(records.cooperative, c));
     const [consent] = await tx.select().from(records).where(and(related, eq(records.kind, 'consent')));
@@ -82,8 +98,8 @@ export async function changeCooperative(db: DB, active: Grant, input: Record<str
         requireThat(fresh.status === 'pending' && fresh.sender !== side, 'Chỉ bên nhận được phản hồi yêu cầu đang chờ.');
         if (action === 'decline') { await update('declined'); return; }
         const [site] = await tx.select().from(productionSites).where(eq(productionSites.producer, p));
-        requireThat(site && htx.provinceCode && site.province === htx.provinceCode, 'Nơi sản xuất và HTX phải cùng tỉnh/thành đã xác nhận.');
-        const [existing] = await tx.select().from(records).where(and(forProducer(p), eq(records.kind,'membership'), eq(records.status,'active')));
+        requireThat(site && validProvince(htx.province) && site.province === htx.province, 'Nơi sản xuất và HTX phải cùng tỉnh/thành đã xác nhận.');
+        const [existing] = await tx.select().from(records).where(and(forProducer(p), activeMembership));
         requireThat(!existing, 'Producer đã có liên kết hiệu lực.');
         await update('active');
       }
