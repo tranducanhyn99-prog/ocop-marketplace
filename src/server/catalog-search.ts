@@ -1,6 +1,18 @@
 import { and, asc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { DB } from './account';
-import { applications, checkoutHolds, checkoutOrders, cooperativeRecords, inventoryLots, productCertificates, productCooperations, productSkus, products, shops } from './schema';
+import {
+  deliveryRoutes,
+  applications,
+  checkoutHolds,
+  checkoutOrders,
+  cooperativeRecords,
+  inventoryLots,
+  productCertificates,
+  productCooperations,
+  productSkus,
+  products,
+  shops,
+} from './schema';
 
 export const searchGroups = ['product', 'shop', 'cooperative'] as const;
 export type SearchGroup = (typeof searchGroups)[number];
@@ -8,48 +20,161 @@ export type SearchGroup = (typeof searchGroups)[number];
 import { reservedStatuses } from './lot-planning';
 import { validOcop } from './ocop';
 
-export type SearchFilters = { stars?: number; category?: string; season?: string; province?: string; maxPrice?: number; inStock?: boolean };
+export const sorting = {
+  relevance: 'Liên quan',
+  sold: 'Bán chạy',
+  newest: 'Mới nhất',
+  priceAsc: 'Giá thấp đến cao',
+  priceDesc: 'Giá cao đến thấp',
+  rating: 'Đánh giá cao',
+};
+export type SearchFilters = {
+  stars?: number;
+  category?: string;
+  season?: string;
+  province?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  inStock?: boolean;
+  destination?: string;
+  rating?: number;
+  sort?: keyof typeof sorting;
+};
 export function parseSearchFilters(params: URLSearchParams): SearchFilters {
-  const max = params.get('maxPrice');
-  const stars = Number(params.get('stars'));
-  return { stars: [3,4,5].includes(stars) ? stars : undefined, category: params.get('category')?.slice(0, 100), season: params.get('season')?.slice(0, 100),
-    province: params.get('province')?.slice(0, 2), maxPrice: max && /^\d{1,10}$/.test(max) ? Number(max) : undefined, inStock: params.get('inStock') === '1' };
+  const amount = (key: string) => {
+    const s = params.get(key);
+    return s && /^\d{1,10}$/.test(s) ? Number(s) : undefined;
+  };
+  const stars = Number(params.get('stars')),
+    rating = Number(params.get('rating')),
+    sort = params.get('sort') || 'relevance';
+  return {
+    stars: [3, 4, 5].includes(stars) ? stars : undefined,
+    rating: rating > 0 && rating <= 5 ? rating : undefined,
+    sort: Object.hasOwn(sorting, sort) ? (sort as keyof typeof sorting) : 'relevance',
+    category: params.get('category')?.slice(0, 100) || undefined,
+    season: params.get('season')?.slice(0, 100) || undefined,
+    province: params.get('province')?.slice(0, 2) || undefined,
+    destination: params.get('destination')?.slice(0, 2) || undefined,
+    minPrice: amount('minPrice'),
+    maxPrice: amount('maxPrice'),
+    inStock: params.get('inStock') === '1',
+  };
 }
-export async function searchCatalog(db: DB, group: SearchGroup, query: string, page: number, filters: SearchFilters = {}) {
+// Stable demo values until customer reviews and sales metrics are available.
+export function sampleMetrics(id: string) {
+  const seed = parseInt(id[0], 16);
+  return { rating: (35 + seed) / 10, sold: 10 + parseInt(id[1],16) * 13 };
+}
+function ranking(filters: SearchFilters, query: string) {
+  const seed = sql`strpos('0123456789abcdef',left(${products.id}::text,1))-1`;
+  const rating = sql`(35+(${seed}))/10.0`;
+  const price = sql`(select min(${productSkus.price}) from ${productSkus} where ${productSkus.product}=${products.id})`;
+  const order = {
+    sold: sql`strpos('0123456789abcdef',substr(${products.id}::text,2,1)) desc`,
+    rating: sql`${rating} desc`,
+    newest: sql`coalesce(${products.reviewedAt},${products.submittedAt}) desc`,
+    priceAsc: sql`${price} asc nulls last`,
+    priceDesc: sql`${price} desc nulls last`,
+    relevance: sql`word_similarity(lower(unaccent(${query}::text)),lower(unaccent(${products.published}->>'name'))) desc`,
+  };
+  return {
+    by: order[filters.sort ?? 'relevance'],
+    threshold: filters.rating ? sql`${rating}>=${filters.rating}` : undefined,
+  };
+}
+function variants(f: SearchFilters) {
+  if (f.minPrice === undefined && f.maxPrice === undefined && !f.inStock && !f.destination) return;
+  const data = products.published;
+  const stock = (
+    hours: SQL,
+  ) => sql`exists(select 1 from ${inventoryLots} where ${inventoryLots.sku}=${productSkus.id}
+ and not ${inventoryLots.isolated} and ${inventoryLots.quantity}>(select coalesce(sum(${checkoutHolds.quantity}),0)
+ from ${checkoutHolds} join ${checkoutOrders} on ${checkoutOrders.id}=${checkoutHolds.order}
+ where ${checkoutHolds.lot}=${inventoryLots.id} and ${inArray(checkoutOrders.status, reservedStatuses)})
+ and (${inventoryLots.expiresAt} is null or ${inventoryLots.expiresAt}>now()+(${hours}+coalesce((${data}->>'remainingHours')::integer,0))*interval '1 hour'))`;
+  const route = deliveryRoutes;
+  const eligible = f.destination
+    ? sql`coalesce(${data}->>'transport','ambient')<>'cold' and exists(select 1 from ${route}
+ where ${route.shop}=${products.shop} and ${route.province}=${f.destination} and ${route.hours}<=coalesce((${data}->>'maxDeliveryHours')::integer,48) and ${stock(sql`${route.hours}`)})`
+    : f.inStock
+      ? stock(sql`0`)
+      : sql`true`;
+  return sql`exists(select 1 from ${productSkus} where ${productSkus.product}=${products.id} and ${productSkus.price} between ${Math.min(f.minPrice ?? 0, 2000000001)} and ${Math.min(f.maxPrice ?? 2000000000, 2000000000)} and ${eligible})`;
+}
+export async function searchCatalog(
+  db: DB,
+  group: SearchGroup,
+  query: string,
+  page: number,
+  filters: SearchFilters = {},
+) {
   const tokens = query.slice(0, 120).trim().split(/\s+/).filter(Boolean).slice(0, 8);
-  const matches = (field: SQL) => tokens.map((token) => sql`strpos(lower(unaccent(${field})), lower(unaccent(${token}))) > 0`);
+  const matches = (field: SQL) =>
+    tokens.map((token) => sql`strpos(lower(unaccent(${field})), lower(unaccent(${token}))) > 0`);
   const approved = eq(applications.state, 'approved');
-  const publicProduct = and(publicProductPredicate(),
-    filters.stars ? sql`exists (select 1 from ${productCertificates} where ${productCertificates.product} = ${products.id} and ${validOcop()} and ${productCertificates.stars} = ${filters.stars})` : undefined,
+  const rank = ranking(filters, query.slice(0, 120));
+  const publicProduct = and(
+    publicProductPredicate(),
+    filters.stars
+      ? sql`exists (select 1 from ${productCertificates} where ${productCertificates.product} = ${products.id} and ${validOcop()} and ${productCertificates.stars} = ${filters.stars})`
+      : undefined,
     filters.category ? sql`${products.published}->>'category' = ${filters.category}` : undefined,
     filters.season ? sql`${products.published}->>'season' = ${filters.season}` : undefined,
     filters.province ? sql`${applications.profile}->>'province' = ${filters.province}` : undefined,
-    filters.maxPrice !== undefined || filters.inStock ? sql`exists (select 1 from ${productSkus} where ${productSkus.product} = ${products.id}
-      and (${filters.maxPrice ?? 2_000_000_000} >= ${productSkus.price})
-      and (${!filters.inStock} or exists (select 1 from ${inventoryLots} where ${inventoryLots.sku} = ${productSkus.id}
-        and not ${inventoryLots.isolated} and ${inventoryLots.quantity} > (select coalesce(sum(${checkoutHolds.quantity}), 0)
-          from ${checkoutHolds} join ${checkoutOrders} on ${checkoutOrders.id} = ${checkoutHolds.order}
-          where ${checkoutHolds.lot} = ${inventoryLots.id} and ${inArray(checkoutOrders.status, reservedStatuses)})
-        and (${inventoryLots.expiresAt} is null or ${inventoryLots.expiresAt} > now()))))` : undefined);
-  const size = 12, offset = (page - 1) * size;
+    rank.threshold,
+    variants(filters),
+  );
+  const size = 12,
+    offset = (page - 1) * size;
   const name = sql<string>`${products.published}->>'name'`;
   const matchingText = sql`concat_ws(' ', ${name}, ${products.published}->>'brand', ${products.published}->>'origin', ${products.published}->>'tags', ${applications.profile}->>'name', ${applications.profile}->>'publicRegion')`;
-  const visible = group === 'product'
-    ? await db.select({ id: products.id, name }).from(products)
-      .innerJoin(shops, eq(products.shop, shops.id)).innerJoin(applications, eq(shops.application, applications.id))
-      .where(and(publicProduct, ...matches(matchingText)))
-      .orderBy(asc(sql`${products.published}->>'name'`), asc(products.id)).limit(size + 1).offset(offset)
-    : await db.select({ id: shops.id, name: sql<string>`${applications.profile}->>'name'` }).from(shops)
-      .innerJoin(applications, eq(shops.application, applications.id))
-      .where(and(approved, group === 'cooperative' ? sql`${applications.profile}->>'kind' = 'HTX'` : undefined,
-        ...matches(sql`concat_ws(' ', ${applications.profile}->>'name', ${applications.profile}->>'place', ${applications.profile}->>'publicRegion')`)))
-      .orderBy(asc(sql`${applications.profile}->>'name'`), asc(shops.id)).limit(size + 1).offset(offset);
-  const suggestions = group === 'product' && !visible.length && tokens.length && page === 1
-    ? await db.select({ id: products.id, name }).from(products).innerJoin(shops, eq(products.shop, shops.id))
-      .innerJoin(applications, eq(shops.application, applications.id))
-      .where(and(publicProduct, sql`word_similarity(lower(unaccent(${tokens.join(' ')})), lower(unaccent(${matchingText}))) >= 0.3`))
-      .orderBy(sql`word_similarity(lower(unaccent(${tokens.join(' ')})), lower(unaccent(${matchingText}))) desc`, asc(products.id)).limit(4)
-    : [];
+  const visible =
+    group === 'product'
+      ? await db
+          .select({ id: products.id, name })
+          .from(products)
+          .innerJoin(shops, eq(products.shop, shops.id))
+          .innerJoin(applications, eq(shops.application, applications.id))
+          .where(and(publicProduct, ...matches(matchingText)))
+          .orderBy(rank.by, asc(sql`${products.published}->>'name'`), asc(products.id))
+          .limit(size + 1)
+          .offset(offset)
+      : await db
+          .select({ id: shops.id, name: sql<string>`${applications.profile}->>'name'` })
+          .from(shops)
+          .innerJoin(applications, eq(shops.application, applications.id))
+          .where(
+            and(
+              approved,
+              group === 'cooperative' ? sql`${applications.profile}->>'kind' = 'HTX'` : undefined,
+              ...matches(
+                sql`concat_ws(' ', ${applications.profile}->>'name', ${applications.profile}->>'place', ${applications.profile}->>'publicRegion')`,
+              ),
+            ),
+          )
+          .orderBy(asc(sql`${applications.profile}->>'name'`), asc(shops.id))
+          .limit(size + 1)
+          .offset(offset);
+  const suggestions =
+    group === 'product' && !visible.length && tokens.length && page === 1
+      ? await db
+          .select({ id: products.id, name })
+          .from(products)
+          .innerJoin(shops, eq(products.shop, shops.id))
+          .innerJoin(applications, eq(shops.application, applications.id))
+          .where(
+            and(
+              publicProduct,
+              sql`word_similarity(lower(unaccent(${tokens.join(' ')})), lower(unaccent(${matchingText}))) >= 0.3`,
+            ),
+          )
+          .orderBy(
+            sql`word_similarity(lower(unaccent(${tokens.join(' ')})), lower(unaccent(${matchingText}))) desc`,
+            asc(products.id),
+          )
+          .limit(4)
+      : [];
   return { items: visible.slice(0, size), page, hasNext: visible.length > size, suggestions };
 }
 
@@ -64,5 +189,11 @@ export function publicProductPredicate() {
   const noExpiredOnly = sql`(not exists (select 1 from ${productCertificates} where ${productCertificates.product} = ${products.id}
     and not ${productCertificates.superseded} and (${productCertificates.revoked} or (${productCertificates.expiresAt} <= now() and (${products.localApproval} is null or ${products.localApproval}<${productCertificates.expiresAt})))) or exists (select 1 from ${productCertificates}
     where ${productCertificates.product} = ${products.id} and ${validOcop()}))`;
-  return and(eq(applications.state, 'approved'), isNotNull(products.published), eq(products.salesPaused, false), sellerEligible, noExpiredOnly);
+  return and(
+    eq(applications.state, 'approved'),
+    isNotNull(products.published),
+    eq(products.salesPaused, false),
+    sellerEligible,
+    noExpiredOnly,
+  );
 }

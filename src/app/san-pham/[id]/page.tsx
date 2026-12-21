@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { database } from '../../../server/account';
 import { publicProduct } from '../../../server/public-product';
 import { publicShop } from '../../../server/cooperative';
-import { searchCatalog } from '../../../server/catalog-search';
+import { sampleMetrics,searchCatalog } from '../../../server/catalog-search';
 import { offer } from '../../../server/offers';
 import { listDeliveryRoutes } from '../../../server/delivery';
 import { provinces, validProvince } from '../../../server/provinces';
@@ -80,7 +80,7 @@ export default async function Page({
               OCOP {ocop.stars} sao · Đến {date(new Date(+ocop.expiresAt - 1))}
             </p>
           )}
-          <p>Đánh giá người mua · Chưa có đánh giá</p>
+          <p>Đánh giá người mua · {sampleMetrics(id).rating}/5 (mô phỏng)</p>
           <strong className="cost">{money(sku.price)}</strong>
           <h2>Quy cách</h2>
           <nav>
