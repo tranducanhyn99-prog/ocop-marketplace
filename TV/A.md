@@ -28,10 +28,10 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 06 | [T31 · #32](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/32) | Xem chi tiết sản phẩm và chọn quy cách | Chờ review | `feature/t31-quy-cach` |
 | 06 | [T33 · #34](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/34) | Lọc, sắp xếp và khám phá theo vùng miền | Chờ review | `feature/t33-kham-pha` |
 | 06 | [T35 · #36](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/36) | Yêu thích, theo dõi và hỏi đáp công khai | Chờ review | `feature/t35-hoi-dap` |
-| 07 | [T37 · #38](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/38) | Giỏ hàng nhiều gian hàng và Mua ngay | Chờ phụ thuộc | — |
-| 07 | [T39 · #40](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/40) | Tách đơn dự kiến và tính lại tổng trước khi đặt | Chờ phụ thuộc | — |
-| 07 | [T41 · #42](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/42) | Chọn COD và theo dõi tiền thu riêng từng đơn | Chờ phụ thuộc | — |
-| 07 | [T43 · #44](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/44) | Kết hợp nhiều phương thức trong cùng lần đặt | Chờ phụ thuộc | — |
+| 07 | [T37 · #38](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/38) | Giỏ hàng nhiều gian hàng và Mua ngay | Đang làm | Tích hợp cục bộ `feature/a-phase-7-9-tich-hop` |
+| 07 | [T39 · #40](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/40) | Tách đơn dự kiến và tính lại tổng trước khi đặt | Đang làm | Tích hợp cục bộ `feature/a-phase-7-9-tich-hop` |
+| 07 | [T41 · #42](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/42) | Chọn COD và theo dõi tiền thu riêng từng đơn | Đang làm | Tích hợp cục bộ `feature/a-phase-7-9-tich-hop` |
+| 07 | [T43 · #44](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/44) | Kết hợp nhiều phương thức trong cùng lần đặt | Đang làm | Tích hợp cục bộ `feature/a-phase-7-9-tich-hop` |
 | 08 | [T45 · #46](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/46) | Xác nhận đơn và nhắc hạn theo nhóm hàng | Chờ phụ thuộc | — |
 | 08 | [T47 · #48](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/48) | Soạn hàng FEFO và bàn giao từng vận đơn | Chờ phụ thuộc | — |
 | 08 | [T49 · #50](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/50) | Theo dõi vận chuyển, giao lại và thu hộ | Chờ phụ thuộc | — |
@@ -85,6 +85,8 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-21 | T33 · Bản nháp | Lọc theo tỉnh giao, tồn đủ hạn và sắp xếp. tests/t33.test.ts. Số bán và điểm giả lập. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
 | 2026-12-21 | T35 · Bản nháp | Danh sách cá nhân, chống lưu trùng và chặn trả lời sai gian hàng. tests/t35.test.ts. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
 | 2026-12-21 | Phase 4–6 · Chờ review | [18 ảnh và kịch bản](../tests/evidence/TV_A/Phase-4-5-6/README.md). Lint, build, 63/63 Vitest và 22/22 Playwright trên PostgreSQL 17 đạt. | Nền #92 tại 3dc5aeb còn chờ sửa. | Đồng bộ và chạy lại trước khi B review, giữ nguyên các Issue. |
+| 2026-12-21 | T37, T39, T41, T43 | Thử ghép trên b7179f9 gồm 3dc5aeb. PostgreSQL 17 mới, 63 Vitest và 8 lượt Playwright nền đạt. | #32, #13, #38, #41, #42, #43 mở. | Kiểm tra giỏ khách và 2 gian hàng. |
+| 2026-12-21 | T37, T39, T41, T43 | Playwright a-checkout trên Chrome desktop/mobile đạt 2/2. Hai gian hàng, Mua ngay, thay đổi tuyến và giá, hai COD và VietQR riêng. Trả chung qua phase-7.spec.ts. | Mới xác minh cục bộ, VNPAY mô phỏng. | Kiểm thử giao nhận và hậu mãi. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
