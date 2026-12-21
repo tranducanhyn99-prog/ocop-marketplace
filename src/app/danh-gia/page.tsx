@@ -22,6 +22,7 @@ async function act(f: FormData) {
       String(f.get('id')),
       String(f.get('action')),
       String(f.get('message') ?? ''),
+      String(f.get('version') ?? ''),
     );
   } catch (e) {
     if (!(e instanceof Invalid)) throw e;
@@ -49,6 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       <p role="status">{(await searchParams).msg}</p>
       {rows.map((r) => (
         <form key={r.id} action={act}>
+          <input type="hidden" name="version" value={(r.edited ?? r.created).toISOString()} />
           <input type="hidden" name="id" value={r.id} />
           <p>
             {r.stars} ★ · {r.body}

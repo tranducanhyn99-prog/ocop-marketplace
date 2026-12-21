@@ -77,11 +77,23 @@ export async function rate(
         .values({ order, sku, product, shop: row.order.shop, stars, body, images, created: now });
   });
 }
-export async function respond(db: DB, grant: Grant, id: string, action: string, message: string) {
+export async function respond(
+  db: DB,
+  grant: Grant,
+  id: string,
+  action: string,
+  message: string,
+  version?: string,
+) {
   requireThat(z.uuid().safeParse(id).success && message.trim() && message.length <= 1000);
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(r).where(eq(r.id, id)).for('update');
     requireThat(row && !row.hidden);
+    if (action === 'publish')
+      requireThat(
+        row.images.length && version === (row.edited ?? row.created).toISOString(),
+        'Ảnh đã thay đổi. Hãy kiểm tra lại.',
+      );
     if (action === 'hide' || action === 'publish')
       requireThat(canAccess(grant, { action: 'moderation:review', target: { kind: 'platform' } }));
     else
@@ -107,6 +119,7 @@ export function feedback(db: DB, product: string) {
   return db
     .select({
       id: r.id,
+      version: sql<Date>`coalesce(${r.edited},${r.created})`.mapWith(r.created),
       stars: r.stars,
       body: r.body,
       reply: r.reply,

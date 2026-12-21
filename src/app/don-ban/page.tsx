@@ -65,6 +65,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
             {order.status === 'cancelled' ? 'Người mua hoặc hệ thống đã hủy' : order.status} ·{' '}
             {order.total.toLocaleString('vi-VN')} đ · {order.snapshot.method}
           </p>
+          {order.snapshot.method === 'cod' && (
+            <p>
+              COD mô phỏng · Đã thu {order.captured.toLocaleString('vi-VN')} đ · Còn phải thu{' '}
+              {(['cancelled', 'returning', 'returned'].includes(order.status)
+                ? 0
+                : order.total - order.captured
+              ).toLocaleString('vi-VN')}{' '}
+              đ
+            </p>
+          )}
           {order.ocopStage && <p>OCOP: {order.ocopStage}</p>}
           {order.tracking && <p>Vận đơn {order.tracking}</p>}
           <input type="hidden" name="event" value={randomUUID()} />

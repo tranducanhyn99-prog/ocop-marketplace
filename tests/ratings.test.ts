@@ -31,3 +31,26 @@ it('only rates actual purchases once, permits one edit, scopes replies and exclu
   expect(await feedback(db, s.product.id)).toHaveLength(0);
   expect(await search()).toHaveLength(0);
 });
+it('withholds unapproved photos and rejects a sixth attachment', async () => {
+  const s = await placed();
+  for (const a of ['confirm', 'ship', 'deliver']) await dispatch(db, s.shop.id, s.id, a, a);
+  const photo = new File(
+    [
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jW9sAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    ],
+    'test.png',
+  );
+  const images = (n: number) =>
+    rate(db, s.customer.id, s.id, s.sku.id, 4, 'Hàng mẫu', Array(n).fill(photo), false);
+  await expect(images(6)).rejects.toThrow();
+  await images(5);
+  const [row] = await feedback(db, s.product.id);
+  expect(row.photos).toBe(0);
+  const grant = { role: 'Moderator', scope: { kind: 'platform' } } as const;
+  await expect(respond(db, grant, row.id, 'publish', 'Ảnh hợp lệ', 'stale')).rejects.toThrow();
+  await respond(db, grant, row.id, 'publish', 'Ảnh hợp lệ', row.version.toISOString());
+  expect((await feedback(db, s.product.id))[0].photos).toBe(5);
+});

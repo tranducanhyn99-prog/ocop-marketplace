@@ -82,9 +82,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
     {list.map(b => <section key={b.id}><h2>Lần đặt {b.id.slice(0,8)}</h2>
       {b.orders.map(async o => <article key={o.id}><h3>Đơn {o.id}</h3><p>{status[o.status]} · {vnd(o.total)} · {o.snapshot.address}</p>
         <ul>{o.snapshot.lines.map(l => <li key={l.sku}>{l.name} · {l.code} × {l.quantity} · {vnd(l.unitPrice)}{l.ocop && ` · OCOP ${l.ocop.stars} sao khi đặt`}</li>)}</ul>
-        {o.snapshot.method==='cod'?<p>{o.captured?'Đã thu COD':['cancelled','returning','returned'].includes(o.status)?'Không thu COD':'COD cần thu'} · {vnd(['cancelled','returning','returned'].includes(o.status)?0:o.total)}</p>:<p>{o.snapshot.method==='vietqr'?'VietQR':'VNPAY'} mô phỏng · Tham chiếu {o.payment}</p>}
+        {o.snapshot.method==='cod'?<p>{o.captured?'Đã thu COD':o.status==='cancelled'?'Đã hủy · Không thu COD':['returning','returned'].includes(o.status)?'Không thu COD':'COD cần thu'} · {vnd(['cancelled','returning','returned'].includes(o.status)?0:o.total)}</p>:<p>{o.snapshot.method==='vietqr'?'VietQR':'VNPAY'} mô phỏng · Tham chiếu {o.payment}</p>}
         <p>Tiền hàng {vnd(o.snapshot.goods)} · Phí giao {vnd(o.snapshot.fee)} · Đã thu {vnd(o.captured)}</p>
-        <ol>{(await timeline(db,o.id)).map(e=><li key={e.id}>{e.message}</li>)}</ol>
+        <ol>{(await timeline(db,o.id)).map(e=><li key={e.id}>{e.at.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} · {e.message}</li>)}</ol>
  {['completed','delivered'].includes(o.status)&&<ReviewForms id={o.id} lines={o.snapshot.lines}/>}
  {['completed','delivered'].includes(o.status)&&<Repurchase lines={o.snapshot.lines.map(({sku,quantity,name})=>({sku,quantity,name}))}/>}
  {o.tracking && <p>Vận đơn {o.tracking}</p>}

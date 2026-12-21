@@ -97,3 +97,16 @@ it('records 2 of 3 without COD and never restocks missing or rejected goods', as
   await dispatch(db, s.shop.id, s.id, 'discard', 'out');
   expect((await checkoutLotBalances(db, s.sku.id))[0].quantity).toBe(2);
 });
+it('serializes the buyer cancellation and warehouse handover', async () => {
+  const s = await placed();
+  await dispatch(db, s.shop.id, s.id, 'confirm', 'c');
+  const result = await Promise.allSettled([
+    cancelOrder(db, s.customer.id, s.id),
+    dispatch(db, s.shop.id, s.id, 'ship', 's'),
+  ]);
+  expect(result.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+  const state = await s.current();
+  const actual = await db.select().from(shippedLots).where(eq(shippedLots.order, s.id));
+  expect(actual).toHaveLength(state.status === 'shipped' ? 1 : 0);
+  expect(['shipped', 'cancelled']).toContain(state.status);
+});
