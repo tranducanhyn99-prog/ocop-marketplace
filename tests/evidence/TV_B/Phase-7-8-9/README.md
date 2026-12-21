@@ -17,7 +17,7 @@ Sau khi áp dụng migration `0014_phase_7_checkout`, chạy `npm test -- tests/
 - **T37/T39:** giỏ SKU công bố dùng bộ nhớ trình duyệt riêng với giỏ mẫu. Địa chỉ lưu tỉnh/thành riêng; checkout không nhận tỉnh khác. A đối chiếu quy tắc đóng gói khi tích hợp. Kiểm tra dòng không giao được vẫn ở giỏ và cả giỏ bị khóa nếu không có nhóm hợp lệ.
 - **T41/T43:** kiểm tra quyền xác nhận COD theo gian hàng, phương thức hỗn hợp, và không suy ra COD đã thu từ trạng thái đã phân bổ. Ghi nhận thực thu COD thuộc giao nhận; chưa có trong Bridge Phase 7.
 - **T38/T40:** kiểm tra tồn vật lý/tồn đang giữ/tồn đã phân bổ ở kho, việc từ chối giảm tồn vật lý dưới phần đã giữ, giá/điều kiện đổi sau preview, tài khoản khác không xem được đơn. T28 và PR nền vẫn phải được nghiệm thu theo quy trình.
-- **T42:** QR chỉ chứa tham chiếu dữ liệu mô phỏng, không chuyển tiền. VNPAY là trình mô phỏng cục bộ, chưa có adapter/kết nối sandbox của nhà cung cấp. Chỉ cấp cấu hình thử nghiệm nếu nghiệm thu VNPAY end-to-end.
+- **T42:** QR chỉ chứa tham chiếu dữ liệu mô phỏng, không chuyển tiền. VNPAY có mô phỏng mặc định và adapter Sandbox tùy chọn với kiểm thử cục bộ; chưa nghiệm thu kết nối nhà cung cấp. Chỉ cấp cấu hình thử nghiệm khi nghiệm thu VNPAY end-to-end.
 - **T44:** kiểm tra trước/đúng/sau hạn, thu trước hạn nhưng thông báo tới sau khi kho đã giải phóng, và replay. Có ghi khoản tra soát; xử lý hoàn thực hiện ở T54, không tự hoàn tại đây. Tác vụ hết hạn cần cấu hình lịch bên ngoài khi vận hành tự động.
 
 ## Phase 8 · Hậu mãi và hoàn tiền
@@ -51,5 +51,9 @@ Sau khi áp dụng migration `0014_phase_7_checkout`, chạy `npm test -- tests/
 ## Rà soát cuối trước khi gửi A
 
 [Phiếu nghiệm thu và cách tạo bộ dữ liệu riêng](../../../../docs/nghiem-thu-phase-7-9.md). Chạy lại từ **PostgreSQL mới**: áp dụng đầy đủ migration đến `0018`, seed, lint, build, **53 Vitest và 20 Playwright** đạt. [Log DB mới](ra-soat-db-moi.log) · [Log Playwright](ra-soat-playwright.log). Đã thử seed demo chạy thành công trên DB demo và bị từ chối trên DB test.
+
+### Chạy lại sau yêu cầu review A
+
+[Log trên PostgreSQL mới](ra-soat-review-a.log): migration đến `0019`, seed, lint, build, 69 Vitest và 20 Playwright desktop/mobile đều đạt. Bao gồm OCOP bị thu hồi chặn hoàn tất và đối soát, Admin ghi lý do bỏ tạm giữ sau khi đã giao, trả hàng sau khi loại một phần trước bàn giao, xác nhận thu COD bổ sung có mốc thu không đổi khi gửi lại, và checkout kiểm tra vai trò/hết hạn qua HTTP. Đơn COD cũ không có mốc thu phải xác nhận lại trước khi đối soát; không suy thời điểm thu từ mốc giao.
 
 Đây là bằng chứng kỹ thuật, không phải review A, kết quả CI từ GitHub hay xác nhận đóng Issue.

@@ -29,7 +29,7 @@ Chạy tự động: `npm run db:migrate`, `npm run db:seed`, `npm run lint`, `n
 
 ## Cổng còn mở — không tính là đã nghiệm thu
 
-- VNPAY hiện **mô phỏng** theo Q1; nếu yêu cầu Sandbox end-to-end, cần adapter/provider test và cấu hình riêng. Không cần secret cho các ca trên.
+- VNPAY mặc định **mô phỏng** theo Q1. Adapter VNPAY Sandbox đã có kiểm thử hợp đồng cục bộ (chuyển hướng, IPN xác thực, sai tiền, callback lặp, hết hạn). Để thử end-to-end với VNPAY, bật `MV_VNPAY_SANDBOX=1`, cấp `MV_VNPAY_TMN_CODE`, `MV_VNPAY_HASH_SECRET`, `MV_VNPAY_RETURN_ORIGIN` (HTTPS công khai), đăng ký IPN `/api/checkout/vnpay/ipn` bằng cấu hình nhà cung cấp. Reverse proxy phải ghi đè `X-Forwarded-For` bằng IP người mua. Không đưa secret vào Git/chat và không dùng thông tin production. Chưa có kết quả qua VNPAY bên ngoài.
 - T45/T47/T49/T51 của A: bridge chỉ đủ xác nhận, giao đủ mẫu và ghi lô thực xuất. A vẫn cần rà giao thiếu/giao lại/hoàn kiện, nhắc xác nhận đơn/nhận hàng và tự hoàn thành. Quét OCOP và kỳ đối soát dùng lệnh riêng (`npm run orders:ocop`, `npm run orders:complete`, `npm run finance:settle`), lịch chạy ngoài web cần được cấu hình khi trình diễn tự động.
 - T50/T52/T54: đối chiếu lịch sử liên hệ OCOP/thu hồi, quyền tải bằng chứng, và biện pháp cho COD chưa thu không thể thay lô. Bằng chứng lưu ngoài `public`; không tải hồ sơ thật. Phí giao/tiền hàng hoàn được tách; phần hoàn và điều chỉnh được mô phỏng.
 - T59/T61 của A: dùng chung số liệu và đủ 8 báo cáo vận hành để nghiệm thu đủ 14 báo cáo P0. Không đổi trạng thái Issue sang Hoàn tất trước review, merge và xác minh Issue đã đóng.

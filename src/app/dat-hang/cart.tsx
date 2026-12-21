@@ -29,7 +29,7 @@ export function AddToCart({sku,name}:{sku:string;name:string}) {
 }
 
 type Preview = Awaited<ReturnType<typeof checkoutPreview>>;
-export function CheckoutCart({addresses,buyNow}:{addresses:{id:string;address:string;province:string}[]; buyNow:boolean}) {
+export function CheckoutCart({addresses,buyNow,sandbox}:{addresses:{id:string;address:string;province:string}[]; buyNow:boolean; sandbox:boolean}) {
   const [items,setItems] = useState<Item[]>([]);
   const [address,setAddress] = useState(addresses[0]?.id ?? '');
   const province = addresses.find(a=>a.id===address)?.province ?? '';
@@ -77,10 +77,10 @@ export function CheckoutCart({addresses,buyNow}:{addresses:{id:string;address:st
       <label>Dịch vụ giao<select value={service} onChange={e => {setService(e.target.value); invalidate();}}><option value="standard">Tiêu chuẩn</option><option value="express">Giao nhanh</option></select></label>
       <button disabled={!items.length || !address || !province} onClick={() => submit(false)}>Xem đơn dự kiến</button>
       {preview && <><h2>Đơn dự kiến</h2>{preview.blocked.map(b => <p key={b.sku}>{items.find(x => x.sku === b.sku)?.name}: {b.reason} Tồn đủ điều kiện: {b.available}. Vẫn giữ trong giỏ.</p>)}
-        {preview.groups.length > 0 && <label>Trả chung<select value={common} onChange={e => {setCommon(e.target.value); setKey(crypto.randomUUID());}}><option value="">Chọn riêng từng đơn</option><option value="vietqr">VietQR mô phỏng</option><option value="sandbox">VNPAY mô phỏng</option></select></label>}
+        {preview.groups.length > 0 && <label>Trả chung<select value={common} onChange={e => {setCommon(e.target.value); setKey(crypto.randomUUID());}}><option value="">Chọn riêng từng đơn</option><option value="vietqr">VietQR mô phỏng</option><option value="sandbox">{sandbox ? 'VNPAY Sandbox' : 'VNPAY mô phỏng'}</option></select></label>}
         {preview.groups.map((g,i) => <article key={g.key}><h3>Đơn {i+1}</h3><ul>{g.lines.map(l => <li key={l.sku}>{l.name} · {l.code} × {l.quantity} · {vnd(l.unitPrice)}</li>)}</ul>
           <p>Giao dự kiến trong {g.hours} giờ · Phí {vnd(g.fee)} · Tổng {vnd(g.total)}</p>
-          {!common && <label>Phương thức đơn {i+1}<select value={methods[g.key] ?? 'cod'} onChange={e => {setMethods({...methods,[g.key]:e.target.value}); setKey(crypto.randomUUID());}}><option value="cod">COD</option><option value="vietqr">VietQR mô phỏng</option><option value="sandbox">VNPAY mô phỏng</option></select></label>}
+          {!common && <label>Phương thức đơn {i+1}<select value={methods[g.key] ?? 'cod'} onChange={e => {setMethods({...methods,[g.key]:e.target.value}); setKey(crypto.randomUUID());}}><option value="cod">COD</option><option value="vietqr">VietQR mô phỏng</option><option value="sandbox">{sandbox ? 'VNPAY Sandbox' : 'VNPAY mô phỏng'}</option></select></label>}
         </article>)}
         <button disabled={!preview.groups.length} onClick={() => submit(true)}>Xác nhận đặt hàng</button></>}
     </fieldset>{msg && <p role="alert">{msg}</p>}

@@ -1,10 +1,11 @@
-import { and, asc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { requireThat, type DB } from './account';
 import { publicProductPredicate } from './catalog-search';
 import { planLots, reservedStatuses } from './lot-planning';
 import { validOcop } from './ocop';
 import { validProvince } from './provinces';
+import { VNPAY_SANDBOX_METHOD, vnpaySandboxConfig, type VnpayCallback } from './vnpay-sandbox';
 import { applications, checkoutBatches as batches, checkoutHolds as holds, checkoutOrders as orders, checkoutPayments as payments, customerAddresses, deliveryRoutes, inventoryLots, phoneChecks, productCertificates, products, productSkus, refunds, shops, users } from './schema';
 
 export const checkoutInput = z.object({ address:z.uuid(), province:z.string().refine(validProvince), service:z.enum(['standard','express']),
@@ -104,17 +105,24 @@ export async function confirmCheckout(db:DB, owner:string, value:Confirm, now?:D
     requireThat(Boolean(input.common) !== Boolean(input.methods) && (input.common || p.groups.every(g => input.methods?.[g.key])), 'Chọn phương thức cho từng đơn hoặc trả chung.');
     const minutes = Number(process.env.MV_CHECKOUT_HOLD_MINUTES ?? 15);
     requireThat(Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440,'Thời hạn giữ hàng không hợp lệ.');
+    const useVnpay = process.env.MV_VNPAY_SANDBOX === '1' && p.groups.some(g => (input.common ?? input.methods?.[g.key]) === 'sandbox');
+    if (useVnpay) requireThat(vnpaySandboxConfig(),'Cấu hình VNPAY Sandbox không hợp lệ.');
     const expiresAt = new Date(+at + minutes * 60_000);
     const [batch] = await tx.insert(batches).values({owner,key:input.key,request,createdAt:at}).returning();
     async function createPayment(method:string,amount:number) {
-      return (await tx.insert(payments).values({batch:batch.id,method,amount,expiresAt}).returning({id:payments.id}))[0].id;
+      // Persist the provider separately from the simulator so changing env cannot change how a receipt is trusted.
+      const storedMethod = useVnpay && method === 'sandbox' ? VNPAY_SANDBOX_METHOD : method;
+      const deadline = storedMethod === VNPAY_SANDBOX_METHOD ? new Date(Math.floor(+expiresAt / 1000) * 1000) : expiresAt;
+      if (storedMethod === VNPAY_SANDBOX_METHOD) requireThat(amount > 0,'Số tiền VNPAY Sandbox phải lớn hơn 0.');
+      return (await tx.insert(payments).values({batch:batch.id,method:storedMethod,amount,expiresAt:deadline})
+        .returning({id:payments.id,expiresAt:payments.expiresAt}))[0];
     }
     const common = input.common ? await createPayment(input.common,p.groups.reduce((sum,g) => sum + g.total,0)) : undefined;
     for (const g of p.groups) {
       const method = input.common ?? input.methods![g.key];
       const cod = method === 'cod';
       const payment = cod ? null : common ?? await createPayment(method,g.total);
-      const [order] = await tx.insert(orders).values({batch:batch.id,shop:g.shop,total:g.total,payment,status:cod ? 'held_cod' : 'held_online',expiresAt:cod ? null : expiresAt,
+      const [order] = await tx.insert(orders).values({batch:batch.id,shop:g.shop,total:g.total,payment:payment?.id ?? null,status:cod ? 'held_cod' : 'held_online',expiresAt:payment?.expiresAt ?? null,
         snapshot:{address:p.address,province:input.province,service:input.service,eta:new Date(+at + g.hours * hour).toISOString(),goods:g.goods,fee:g.fee,deliveryHours:g.hours,deliveryClass:JSON.parse(g.key)[1],commissionBasisPoints:300,method,lines:g.lines}}).returning();
       await tx.insert(holds).values(g.proposal.map(l => ({order:order.id,lot:l.id,quantity:l.quantity})));
     }
@@ -144,29 +152,57 @@ export async function expireCheckout(db:DB, now=new Date()) {
   return (await db.update(orders).set({status:'expired'}).where(and(eq(orders.status,'held_online'),lte(orders.expiresAt,now))).returning({id:orders.id})).length;
 }
 
-// Only receives verified fixture events. External provider callbacks require a separate authenticated adapter.
+export async function getVnpaySandboxPayment(db:DB, owner:string, id:string, now=new Date()) {
+  if (!z.uuid().safeParse(id).success) return;
+  const [row] = await db.select({id:payments.id,amount:payments.amount,createdAt:batches.createdAt,expiresAt:payments.expiresAt})
+    .from(payments).innerJoin(batches,eq(batches.id,payments.batch))
+    .where(and(eq(payments.id,id),eq(batches.owner,owner),eq(payments.method,VNPAY_SANDBOX_METHOD),isNull(payments.receivedAt),gt(payments.expiresAt,now),
+      exists(db.select({id:orders.id}).from(orders).where(and(eq(orders.payment,payments.id),eq(orders.status,'held_online'))))));
+  return row;
+}
+
 export async function receiveDemoPayment(db:DB, owner:string, id:string, reference:string, amount:number, capturedAt=new Date(), observedAt=capturedAt) {
   requireThat(process.env.APP_ENV !== 'production','Không nhận giao dịch mô phỏng trong production.');
   requireThat(z.uuid().safeParse(id).success && id === reference && Number.isSafeInteger(amount) && Number.isFinite(+capturedAt) && +capturedAt <= +observedAt,'Giao dịch mẫu không khớp.');
   return db.transaction(async tx => {
     const [row] = await tx.select({payment:payments}).from(payments).innerJoin(batches,eq(batches.id,payments.batch))
-      .where(and(eq(payments.id,id),eq(batches.owner,owner))).for('update',{of:payments});
+      .where(and(eq(payments.id,id),eq(batches.owner,owner),inArray(payments.method,['vietqr','sandbox']))).for('update',{of:payments});
     requireThat(row && row.payment.amount === amount,'Mã tham chiếu hoặc số tiền không khớp.');
     if (row.payment.receivedAt) return;
-    const children = await tx.select().from(orders).where(eq(orders.payment,id)).orderBy(asc(orders.id)).for('update');
-    for (const order of children) {
-      const valid = order.status === 'held_online' && +capturedAt < +(order.expiresAt ?? 0);
-      const lotRows = valid ? await tx.select({qty:holds.quantity,lot:inventoryLots}).from(holds).innerJoin(inventoryLots,eq(inventoryLots.id,holds.lot))
-        .where(eq(holds.order,order.id)).orderBy(asc(inventoryLots.id)).for('share',{of:inventoryLots}) : [];
-      const fullHold = order.snapshot.lines.every(line => lotRows.filter(r => r.lot.sku === line.sku).reduce((sum,r) => sum + r.qty,0) === line.quantity);
-      const canContinue = valid && fullHold && lotRows.length > 0 && lotRows.every(({lot,qty}) => {
-        const line = order.snapshot.lines.find(l => l.sku === lot.sku);
-        return line && !lot.isolated && lot.quantity >= qty && (!lot.expiresAt || +lot.expiresAt > Math.max(+observedAt + (order.snapshot.deliveryHours ?? 0)*hour,+new Date(order.snapshot.eta)) + line.remainingHours * hour);
-      });
-      await tx.update(orders).set(canContinue ? {status:'allocated',captured:order.total} : {status:order.status === 'cancelled' ? 'cancelled' : 'expired',reviewAmount:order.total}).where(eq(orders.id,order.id));
-    }
-    await tx.update(payments).set({receivedAt:capturedAt}).where(eq(payments.id,id));
+    await reconcileReceipt(tx,id,capturedAt,observedAt);
   });
+}
+
+// The IPN route authenticates the callback before calling into checkout.
+export async function receiveVnpaySandboxPayment(db:DB, {id,amount,capturedAt}:VnpayCallback, observedAt:Date) {
+  return db.transaction(async tx => {
+    const [row] = await tx.select({payment:payments,createdAt:batches.createdAt}).from(payments).innerJoin(batches,eq(batches.id,payments.batch))
+      .where(and(eq(payments.id,id),eq(payments.method,VNPAY_SANDBOX_METHOD))).for('update',{of:payments});
+    if (!row) return '01';
+    if (row.payment.amount !== amount) return '04';
+    if (row.payment.receivedAt) return '02';
+    if (!capturedAt) return '00'; // Acknowledge a non-capture without changing the hold or money.
+    if (+capturedAt < Math.floor(+row.createdAt / 1000) * 1000 || +capturedAt > +observedAt) return '99';
+    await reconcileReceipt(tx,id,capturedAt,observedAt);
+    return '00';
+  });
+}
+
+// Caller holds the payment row lock and has verified its reference and amount.
+async function reconcileReceipt(tx:DB, id:string, capturedAt:Date, observedAt:Date) {
+  const children = await tx.select().from(orders).where(eq(orders.payment,id)).orderBy(asc(orders.id)).for('update');
+  for (const order of children) {
+    const valid = order.status === 'held_online' && +capturedAt < +(order.expiresAt ?? 0);
+    const lotRows = valid ? await tx.select({qty:holds.quantity,lot:inventoryLots}).from(holds).innerJoin(inventoryLots,eq(inventoryLots.id,holds.lot))
+      .where(eq(holds.order,order.id)).orderBy(asc(inventoryLots.id)).for('share',{of:inventoryLots}) : [];
+    const fullHold = order.snapshot.lines.every(line => lotRows.filter(r => r.lot.sku === line.sku).reduce((sum,r) => sum + r.qty,0) === line.quantity);
+    const canContinue = valid && fullHold && lotRows.length > 0 && lotRows.every(({lot,qty}) => {
+      const line = order.snapshot.lines.find(l => l.sku === lot.sku);
+      return line && !lot.isolated && lot.quantity >= qty && (!lot.expiresAt || +lot.expiresAt > Math.max(+observedAt + (order.snapshot.deliveryHours ?? 0)*hour,+new Date(order.snapshot.eta)) + line.remainingHours * hour);
+    });
+    await tx.update(orders).set(canContinue ? {status:'allocated',captured:order.total} : {status:order.status === 'cancelled' ? 'cancelled' : 'expired',reviewAmount:order.total}).where(eq(orders.id,order.id));
+  }
+  await tx.update(payments).set({receivedAt:capturedAt}).where(eq(payments.id,id));
 }
 
 export async function checkoutLotsForWarehouse(db:DB, sku:string) {

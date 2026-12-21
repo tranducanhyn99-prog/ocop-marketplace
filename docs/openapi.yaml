@@ -28,6 +28,31 @@ paths:
         '403': { description: Vai trò đang dùng không phải Customer }
         '409': { description: Điều kiện thay đổi; hiển thị dự kiến mới }
         '415': { description: Yêu cầu không ở dạng JSON }
+  /api/checkout/vnpay/{id}/start:
+    get:
+      summary: Chuyển người mua sở hữu giao dịch tới VNPAY Sandbox nếu đã bật
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '303': { description: URL ký cho cổng Sandbox }
+        '400': { description: Thiếu IP người mua từ reverse proxy }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không dùng vai trò Customer }
+        '404': { description: Tắt Sandbox hoặc không có giao dịch còn hiệu lực của người dùng }
+  /api/checkout/vnpay/return:
+    get:
+      summary: Chuyển trình duyệt về đơn hàng, không ghi nhận tiền
+      responses:
+        '303': { description: Kết quả giao diện; chỉ IPN cập nhật trạng thái }
+        '404': { description: Sandbox chưa bật hoặc cấu hình không hợp lệ }
+  /api/checkout/vnpay/ipn:
+    get:
+      summary: Tiếp nhận IPN có chữ ký của VNPAY Sandbox
+      description: Xác thực tham số PAY 2.1.0, mã merchant, tham chiếu, số tiền và thời điểm trước khi áp dụng; không dùng cookie phiên.
+      responses:
+        '200': { description: Trả RspCode và Message theo giao thức VNPAY }
+        '404': { description: Sandbox chưa bật hoặc cấu hình không hợp lệ }
   /api/bao-cao/{kind}:
     get:
       summary: Tải báo cáo P0 theo vai trò và phạm vi của phiên

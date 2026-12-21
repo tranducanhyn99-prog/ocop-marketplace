@@ -11,8 +11,8 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | Phase | Ticket | Công việc | Trạng thái | Bằng chứng |
 | :---: | --- | --- | --- | --- |
 | 01 | [T03 · #4](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) | Khởi tạo ứng dụng và môi trường Docker | Hoàn tất | [PR #72](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/72) đã merge, Issue #4 đã đóng |
-| 01 | [T05 · #6](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/6) | Thiết lập kiểm thử tự động và CI | Chờ review | Commit `3aabd3b`: lint/build, 38 Vitest và 6 Playwright đạt local; chưa chạy GitHub Actions |
-| 01 | [T06 · #7](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/7) | Hoàn thiện môi trường demo ban đầu | Chờ phụ thuộc | DB demo riêng; reset lặp, ba ca từ chối và 6 Playwright đạt local; còn chờ T04/T05 |
+| 01 | [T05 · #6](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/6) | Thiết lập kiểm thử tự động và CI | Chờ review | #86 đã merge; cặp CI đỏ/xanh của lỗi E2E đã ghi tại #6, Issue vẫn mở |
+| 01 | [T06 · #7](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/7) | Hoàn thiện môi trường demo ban đầu | Chờ phụ thuộc | #87 đã merge; A đã chạy lại reset demo và ba ca từ chối; Issue vẫn mở |
 | 02 | [T08 · #9](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/9) | Kiểm tra quyền theo vai trò và phạm vi | Chờ review | `467c0a2`: API và điều hướng không gian; E2E hai gian hàng |
 | 02 | [T10 · #11](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/11) | Chuyển vai trò và ghi nhật ký cấp quyền | Chờ review | `84e2761`, `c50cd0f`: vai trò được cấp, mất quyền sau thu hồi và nhật ký |
 | 02 | [T12 · #13](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/13) | Quản lý địa chỉ và xác minh số điện thoại | Chờ review | E2E CRUD, mặc định, truy cập chéo, OTP sai/hết hạn/đã dùng |
@@ -74,6 +74,8 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-21 | Phase 9 · T56/T58/T60/T62 | 52 Vitest, 20 Playwright desktop/mobile, migrate, seed, lint, build đạt; ảnh/video và tệp Excel/PDF mẫu ở `tests/evidence/TV_B/Phase-7-8-9`. | Chưa commit/push hay review A. Chi trả mô phỏng; lịch bên ngoài, dashboard A và 8 báo cáo vận hành cần đối chiếu. | A kiểm thử lại trên PR sau khi đồng bộ các nhánh nền; giữ Issues mở tới nghiệm thu. |
 
 | 2026-12-21 | Phase 7–9 · Rà soát trước nghiệm thu A | PostgreSQL mới: 53 Vitest, 20 Playwright desktop/mobile, migration `0018`, seed, lint, build đạt. Ràng tỉnh vào địa chỉ, kiểm tra giữ đủ lô khi nhận kết quả thu, thêm seed demo và phiếu nghiệm thu. | Còn review chéo, PR nền, VNPAY Sandbox nếu cần, và các phần gắn với A ghi trong `docs/nghiem-thu-phase-7-9.md`. | A chạy phiếu nghiệm thu; không đóng ticket khi chưa review. |
+
+| 2026-12-21 | Phản hồi review A · #88/#89/#90/#92 | Bổ sung OpenAPI, khóa địa phương HTX, sửa race khi chờ bản nháp, tạm giữ OCOP, trả theo thực giao, thu COD bổ sung và vai trò checkout. #88–#90 CI đạt; bản tích hợp trên PostgreSQL mới: migration `0019`, seed, lint, build, 69 Vitest và 20 Playwright đạt. | Còn nghiệm thu VNPAY Sandbox qua nhà cung cấp; nội dung T34/T36 ghi phụ thuộc và phần chưa làm, không đóng Issue. | Nhờ A review lại đúng commit và merge theo thứ tự nhánh nền. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

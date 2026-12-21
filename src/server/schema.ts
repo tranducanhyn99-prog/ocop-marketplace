@@ -172,7 +172,7 @@ export const checkoutOrders = pgTable('checkout_order', {
   id: uuid().defaultRandom().primaryKey(), batch: uuid().notNull().references(() => checkoutBatches.id),
   shop: uuid().notNull().references(() => shops.id), payment: uuid().references(() => checkoutPayments.id),
   snapshot: jsonb().$type<import('./checkout').OrderSnapshot>().notNull(), total: integer().notNull(),
-  status: text().notNull(), captured: integer().notNull().default(0), reviewAmount: integer().notNull().default(0),
+  status: text().notNull(), captured: integer().notNull().default(0), codCapturedAt: timestamp({ withTimezone: true }), reviewAmount: integer().notNull().default(0),
   expiresAt: timestamp({ withTimezone: true }),
   sellerConfirmedAt: timestamp({ withTimezone: true }), shippedAt: timestamp({ withTimezone: true }),
   deliveredAt: timestamp({ withTimezone: true }), completedAt: timestamp({ withTimezone: true }), tracking: text(),

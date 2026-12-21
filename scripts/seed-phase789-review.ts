@@ -43,7 +43,7 @@ async function main() {
       const honey = listings[2];
       const batches = await tx.insert(inventoryLots).values([{sku:honey.sku.id,producer:a.id,code:'LO-A',quantity:0,receivedQuantity:6,receivedAt:past},{sku:honey.sku.id,producer:b.id,code:'LO-B',quantity:0,receivedQuantity:4,receivedAt:past}]).returning();
       const [batch] = await tx.insert(checkoutBatches).values({owner:buyer.id,key:randomUUID(),request:`review-${run}`,createdAt:past}).returning();
-      const [order] = await tx.insert(checkoutOrders).values({batch:batch.id,shop:shop.id,total:530000,captured:530000,status:'completed',deliveredAt:past,completedAt:past,
+      const [order] = await tx.insert(checkoutOrders).values({batch:batch.id,shop:shop.id,total:530000,captured:530000,codCapturedAt:past,status:'completed',deliveredAt:past,completedAt:past,
         snapshot:{address:'Địa chỉ giả lập số 1',province:'46',service:'standard',eta:past.toISOString(),goods:500000,fee:30000,commissionBasisPoints:300,method:'cod',lines:[{sku:honey.sku.id,code:honey.sku.code,product:honey.product.id,name:honey.content.name,unitPrice:50000,quantity:10,grams:500,remainingHours:0}]}}).returning();
       await tx.insert(shippedLots).values(batches.map((lot,i)=>({order:order.id,sku:honey.sku.id,lot:lot.id,producer:lot.producer,quantity:[6,4][i]})));
       const [entry] = await tx.insert(orderCases).values({order:order.id,sku:honey.sku.id,lot:batches[1].id,quantity:2,kind:'return',status:'approved',reason:'Mô phỏng hoàn 2 hộp từ lô B',createdAt:past,resolvedAt:past}).returning();
