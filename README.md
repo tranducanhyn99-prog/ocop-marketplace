@@ -69,6 +69,20 @@ docker compose -p mienviet-test --env-file .env.test.local stop db
 
 Vitest đọc URL từ `.env.test.local` hoặc biến `TEST_DATABASE_URL` do CI cung cấp. Khi dùng service container, truyền URL của PostgreSQL test qua `DATABASE_URL` cho migration và seed, rồi qua `TEST_DATABASE_URL` cho Vitest. GitHub Actions chạy lint, Vitest, build và Playwright. Sau migration, seed và build, chạy `npx playwright install chromium` rồi `npm run test:e2e`. Playwright đọc `.env.test.local` nếu chưa có `DATABASE_URL`, tự mở bản build ở cổng 3100 và kiểm tra trên desktop lẫn mobile. Có thể đặt `PLAYWRIGHT_CHROMIUM_EXECUTABLE` để dùng Chrome cục bộ.
 
+### Demo kỹ thuật Phase 1 (T06)
+
+Demo dùng PostgreSQL riêng ở cổng `55434`, danh mục/ảnh mẫu đi kèm ứng dụng và bản ghi readiness có thể reset. Không cần Cloudinary, Google hay dữ liệu thật. Dùng tên tệp riêng để không ghi đè cấu hình dev/test.
+
+```bash
+test -f .env.phase1-demo.local || cp .env.demo.example .env.phase1-demo.local
+docker compose -p mienviet-phase1-demo --env-file .env.phase1-demo.local up -d --wait
+MIENVIET_ENV_FILE=.env.phase1-demo.local npm run db:migrate
+node --env-file=.env.phase1-demo.local --import tsx scripts/demo-reset.ts
+node --env-file=.env.phase1-demo.local node_modules/next/dist/bin/next dev --port 3001
+```
+
+Mở <http://localhost:3001> và `/technical`. Reset chỉ khôi phục bản ghi kỹ thuật của Phase 1, không xóa bảng tài khoản hay tệp riêng của các phase sau. Lệnh từ chối chạy nếu môi trường, tên DB hoặc địa chỉ DB demo không khớp. Để kiểm tra reset lặp và các ca từ chối, chạy `node --env-file=.env.phase1-demo.local --import tsx scripts/check-demo-reset.ts`. Dừng máy chủ dev, chạy `npm run build` và `node --env-file=.env.phase1-demo.local node_modules/@playwright/test/cli.js test` để kiểm tra trình duyệt trên DB demo.
+
 ## Bản demo P0
 
 HTX đăng ký gian hàng, liên kết thành viên, công bố sản phẩm và nhập lô. Người mua tìm đặc sản, đặt hàng, nhận hàng và quét QR. HTX đối chiếu doanh thu từng thành viên từ lô thực xuất.
