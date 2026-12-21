@@ -97,6 +97,7 @@ export const products = pgTable('catalog_product', {
   draft: jsonb().$type<import('./catalog-draft').ProductContent>().notNull(),
   published: jsonb().$type<import('./catalog-draft').ProductContent>(),
   confirmed: boolean().notNull().default(false),
+  localApproval:timestamp({withTimezone:true}),
   reviewState:text().notNull().default('pending'),
   submittedAt:timestamp({withTimezone:true}).notNull().defaultNow(),
   reviewedAt:timestamp({withTimezone:true}),
@@ -111,6 +112,7 @@ export const productCertificates = pgTable('product_oco_certificate', {
   stars: integer().notNull(),
   startsAt: timestamp({ withTimezone: true }).notNull(),
   expiresAt: timestamp({ withTimezone: true }).notNull(),
+  superseded:boolean().default(false).notNull(),
   revoked: boolean().notNull().default(false),
 }, (t) => [uniqueIndex('product_oco_certificate_reference').on(t.product, t.certificate)]);
 
@@ -261,4 +263,10 @@ export const invitations = pgTable(
 export const taxonomy=pgTable('catalog_category',{
  id:uuid().primaryKey().defaultRandom(),name:text().notNull().unique(),parent:uuid(),rank:integer().notNull().default(0),
  state:text().notNull().default('active'),author:uuid().references(()=>users.id)
+});
+export const certificateRequests=pgTable('certificate_request',{
+ id:uuid().defaultRandom().primaryKey(),product:uuid().notNull().references(()=>products.id),
+ details:jsonb().$type<Record<string,string>>().notNull(),fileKey:text().notNull(),
+ submitted:timestamp({withTimezone:true}).defaultNow().notNull(),
+ state:text().default('pending').notNull(),reason:text()
 });

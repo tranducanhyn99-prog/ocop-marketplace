@@ -129,3 +129,7 @@ Migrate DB trước khi mở `/san-pham-nhap` với vai trò Seller hoặc quả
 ### Kiểm tra tích hợp T07–T17
 
 Dùng Chrome và PostgreSQL test cục bộ trong `.env.test.local`. Sau migration và seed, chạy `npm run build`. Mở máy chủ với `node --env-file=.env.test.local node_modules/next/dist/bin/next start -H 127.0.0.1 -p 35818`, không đặt biến Google ở lần thử này. Chạy `node scripts/check-account-seller.mjs` ở cửa sổ thứ hai. Kịch bản tạo người dùng và hồ sơ giả trong DB test, cấp phiên kiểm thử cho kiểm duyệt viên và người nhận lời mời, lưu ảnh vào test-results/phase-2-3. [Ảnh lần kiểm tra](docs/kiem-thu-tai-khoan/).
+
+### Nhắc gia hạn OCOP giả lập
+
+Chạy `npm run ocop:notify` mỗi ngày bằng lịch bên ngoài ứng dụng hoặc gọi thủ công khi demo. Dùng cùng DATABASE_URL với ứng dụng. Thư được lưu riêng tại `.mv-private/mail` theo chứng nhận và mốc 90, 30, 7 ngày. Chạy lại cùng mốc giữ một thư. Màn hình `/ho-so-ocop` hiển thị nhắc hạn kể cả khi chưa chạy lệnh. Không gửi email thật.

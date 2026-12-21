@@ -3,6 +3,14 @@ info:
   title: Miền Việt — API nền tảng
   version: 0.1.0
 paths:
+  /api/minh-chung:
+    get:
+      summary: Tải ảnh hồ sơ giả lập theo phiên Moderator
+      parameters:
+        - { in: query, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Tệp đính kèm riêng tư không lưu cache }
+        '404': { description: Không có quyền hoặc không tìm thấy }
   /api/checkout:
     post:
       summary: Dự kiến, xác nhận đơn hoặc ghi nhận thanh toán giả lập bằng phiên người mua

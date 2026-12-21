@@ -1,11 +1,11 @@
 import {requireCategory} from './categories';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt,isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { Invalid, requireThat, type DB } from './account';
 import { canAccess, type Grant } from './authorization';
 import { hasActiveProductCooperation } from './product-cooperation';
 import { enforceDuplicateGate, lockProducer } from './product-duplicates';
-import { cooperativeRecords, events, productSkus, products, shops, users } from './schema';
+import { productCertificates,cooperativeRecords, events, productSkus, products, shops, users } from './schema';
 
 export const seasons = ['Đang vào mùa', 'Trái mùa', 'Sắp thu hoạch'] as const;
 const line = z.string().trim().min(1).max(500);
@@ -100,6 +100,10 @@ export async function publishDraft(db: DB, active: Grant, actor: string, id: str
     const [shop] = await tx.select({ owner: shops.owner }).from(shops).where(eq(shops.id, candidate.shop));
     requireThat(shop && (shop.owner === candidate.producer || await hasActiveProductCooperation(tx, id, candidate.producer, candidate.shop)),
       'Cần liên kết sản phẩm còn hiệu lực để HTX đứng bán.');
+    const previous=candidate.published;
+    if(previous&&(['name','origin','ingredients','manufacturer','process','brand'] as const).some(k=>previous[k]!==candidate.draft[k])){
+      await tx.update(productCertificates).set({superseded:true}).where(and(eq(productCertificates.product,id),eq(productCertificates.revoked,false),gt(productCertificates.expiresAt,new Date())));
+    }
     const [row] = await tx.update(products).set({ reviewState:"approved",reviewedAt:new Date(),feedback:null,published: sql`${products.draft}` })
       .where(and(eq(products.id, id), eq(products.confirmed, true),eq(products.reviewState,"pending"))).returning();
     requireThat(row, 'Sản phẩm chưa được xác nhận hoặc đã công bố.');

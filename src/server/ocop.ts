@@ -4,15 +4,15 @@ import { requireThat, type DB } from './account';
 import { canAccess, type Grant } from './authorization';
 import { events, productCertificates as records, products } from './schema';
 
-export const validOcop = () => and(eq(records.revoked, false), lte(records.startsAt, sql`now()`), gt(records.expiresAt, sql`now()`));
+export const validOcop = () => and(eq(records.superseded,false),eq(records.revoked, false), lte(records.startsAt, sql`now()`), gt(records.expiresAt, sql`now()`));
 
 export async function updateOcop(db: DB, active: Grant, actor: string, input: Record<string, string>) {
   requireThat(canAccess(active, { action:'moderation:review', target:{ kind:'platform' } }) && z.uuid().safeParse(input.product).success);
   const reason = input.reason.trim();
   requireThat(reason.length && reason.length <= 500, 'Cần ghi căn cứ xác minh hoặc lý do thu hồi.');
   await db.transaction(async (tx) => {
-    const [product] = await tx.select({ id:products.id }).from(products).where(eq(products.id,input.product)).for('update');
-    requireThat(product, 'Không tìm thấy sản phẩm.');
+    const [product] = await tx.select({ id:products.id,published:products.published }).from(products).where(eq(products.id,input.product)).for('update');
+    requireThat(product?.published, 'Không tìm thấy sản phẩm.');
     const reference = input.certificate.trim();
     requireThat(reference.length > 0 && reference.length <= 100, 'Cần số chứng nhận hợp lệ.');
     const where = and(eq(records.product, product.id), eq(records.certificate, reference));
@@ -27,7 +27,9 @@ export async function updateOcop(db: DB, active: Grant, actor: string, input: Re
         return date;
       };
       const startsAt = day(input.startsAt), expiresAt = new Date(+day(input.expiresAt) + 86_400_000), stars = Number(input.stars);
-      requireThat([3,4,5].includes(stars) && +expiresAt > +startsAt && +expiresAt > Date.now(), 'Hạng sao hoặc thời hạn không hợp lệ.');
+      requireThat([3,4,5].includes(stars) && +expiresAt > +startsAt && +startsAt<=Date.now() && +expiresAt > Date.now(), 'Hạng sao hoặc thời hạn không hợp lệ.');
+      await tx.update(records).set({superseded:true}).where(eq(records.product,product.id));
+      await tx.update(products).set({localApproval:null}).where(eq(products.id,product.id));
       const [row] = await tx.insert(records).values({ product:product.id, certificate:reference, stars, startsAt, expiresAt }).onConflictDoNothing().returning();
       requireThat(row, 'Đã có số chứng nhận này cho sản phẩm; dùng số mới để ghi gia hạn.');
     }

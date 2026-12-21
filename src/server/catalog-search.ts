@@ -62,7 +62,7 @@ export function publicProductPredicate() {
       and ${productCooperations.status} = 'active'
   ))`;
   const noExpiredOnly = sql`(not exists (select 1 from ${productCertificates} where ${productCertificates.product} = ${products.id}
-    and (${productCertificates.revoked} or ${productCertificates.expiresAt} <= now())) or exists (select 1 from ${productCertificates}
+    and not ${productCertificates.superseded} and (${productCertificates.revoked} or (${productCertificates.expiresAt} <= now() and (${products.localApproval} is null or ${products.localApproval}<${productCertificates.expiresAt})))) or exists (select 1 from ${productCertificates}
     where ${productCertificates.product} = ${products.id} and ${validOcop()}))`;
   return and(eq(applications.state, 'approved'), isNotNull(products.published), eq(products.salesPaused, false), sellerEligible, noExpiredOnly);
 }
