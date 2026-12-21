@@ -81,7 +81,7 @@ node --env-file=.env.phase1-demo.local --import tsx scripts/demo-reset.ts
 node --env-file=.env.phase1-demo.local node_modules/next/dist/bin/next dev --port 3001
 ```
 
-Mở <http://localhost:3001> và `/technical`. Reset chỉ khôi phục bản ghi kỹ thuật của Phase 1, không xóa bảng tài khoản hay tệp riêng của các phase sau. Lệnh từ chối chạy nếu môi trường, tên DB hoặc địa chỉ DB demo không khớp. Để kiểm tra reset lặp và các ca từ chối, chạy `node --env-file=.env.phase1-demo.local --import tsx scripts/check-demo-reset.ts`. Dừng máy chủ dev, chạy `npm run build` và `node --env-file=.env.phase1-demo.local node_modules/@playwright/test/cli.js test` để kiểm tra trình duyệt trên DB demo.
+Mở <http://localhost:3001> và `/technical`. Reset chỉ khôi phục bản ghi kỹ thuật của Phase 1, không xóa bảng tài khoản hay tệp riêng của các phase sau. Lệnh từ chối chạy nếu môi trường, tên DB hoặc địa chỉ DB demo không khớp. Để kiểm tra reset lặp và các ca từ chối, chạy `node --env-file=.env.phase1-demo.local --import tsx scripts/check-demo-reset.ts`. Dừng máy chủ dev, chạy `npm run build` và `node --env-file=.env.phase1-demo.local node_modules/@playwright/test/cli.js test tests/e2e/phase-1.spec.ts` để kiểm tra trình duyệt Phase 1 trên DB demo.
 
 ## Bản demo P0
 
@@ -107,6 +107,14 @@ Mở [/tai-khoan](http://localhost:3000/tai-khoan) sau khi chạy migration. Đ�
 T11 dùng GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET và GOOGLE_REDIRECT_URI (ví dụ http://localhost:3000/api/google) cấu hình riêng phía máy chủ. Đăng ký đúng URL callback ở Google. CI thay thế bước đổi mã bằng danh tính giả. Không tự nối danh tính với tài khoản mật khẩu trùng email.
 
 T13–T15 dùng /ban-hang và /kiem-duyet. Dùng ảnh PNG/JPEG và tài liệu TXT/PDF giả lập dưới 400 KB mỗi tệp. Để thử duyệt trên PostgreSQL demo, tạo hai tài khoản đã xác minh khác chủ hồ sơ. Trong bảng mv_user, người quản lý DB đặt platform cho từng tài khoản bằng Moderator hoặc Admin. Đây là cấu hình test tạm thời chờ tích hợp T08/T10. Chỉ Moderator xử lý hồ sơ mới, chỉ Admin giải quyết yêu cầu xem xét lại. Quyết định lưu trong mv_event. Bản đã duyệt được tham chiếu bởi mv_shop.
+
+### Phân quyền, địa chỉ và OTP Phase 2
+
+Mở `/khong-gian` sau đăng nhập để chọn một vai trò đã cấp. API `/api/gian-hang/<id>/quyen` và điều hướng của không gian dùng cùng phạm vi đang chọn, không cộng quyền từ vai trò khác. Quyền nhân viên bị thu hồi có hiệu lực ở yêu cầu kế tiếp; quản trị hệ thống có thể xem nhật ký từ không gian của mình. Quyền nguồn vẫn đến từ dữ liệu tài khoản, chủ gian hàng và lời mời nhân viên hiện có.
+
+Mở `/dia-chi` với vai trò Customer. Chỉ đặt `MV_DEMO_OTP=1` trong môi trường demo/test với số giả lập: mã được trả cho người dùng đang thao tác, không có SMS thật. Mã hết hạn sau 5 phút và cho một lần thử; tạo mã cho số mới không giữ xác minh của số cũ.
+
+Sau khi migrate và seed DB test, build rồi chạy `npm run test:e2e -- tests/e2e/phase-2.spec.ts`. Bộ test yêu cầu ứng dụng và fixture dùng chung `mienviet_test` hoặc `mienviet_ci`, không chạy trên dev/demo. CI cung cấp cả `DATABASE_URL` và `TEST_DATABASE_URL`; local mặc định đọc `.env.test.local`.
 
 ### Kiểm tra tích hợp T07–T17
 

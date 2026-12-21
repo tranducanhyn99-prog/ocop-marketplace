@@ -36,6 +36,13 @@
       "when": 1797601088673,
       "tag": "0004_staff",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797774734694,
+      "tag": "0005_customer_contacts",
+      "breakpoints": true
     }
   ]
 }
