@@ -12,20 +12,23 @@ const read = ():Item[] => {
 const save = (items:Item[]) => localStorage.setItem(store,JSON.stringify(items));
 const vnd = (amount:number) => `${amount.toLocaleString('vi-VN')} đ`;
 
-export function AddToCart({sku,name}:{sku:string;name:string}) {
+export function AddToCart({sku,name,quantity=1,limit=1000}:{sku:string;name:string;quantity?:number;limit?:number}) {
   const router = useRouter();
   const [saved,setSaved] = useState(false);
+  const [notice,setNotice]=useState('');
   function add(buyNow:boolean) {
     const list = read();
     const existing = list.find(x => x.sku === sku);
+    if(quantity+(buyNow?0:existing?.quantity??0)>Math.min(limit,1000)){setNotice('Số lượng vượt tồn có thể mua.');return;}
+    setNotice('');
     if (!buyNow && !existing && list.length >= 30) { router.push('/dat-hang'); return; }
-    if (!buyNow) save(existing ? list.map(x => x.sku === sku ? {...x,quantity:Math.min(x.quantity + 1,1000)} : x) : [...list,{sku,name,quantity:1}]);
+    if (!buyNow) save(existing ? list.map(x => x.sku === sku ? {...x,quantity:x.quantity + quantity} : x) : [...list,{sku,name,quantity}]);
     if (buyNow) {
-      sessionStorage.setItem('mv-buy-now',JSON.stringify({sku,name,quantity:1}));
+      sessionStorage.setItem('mv-buy-now',JSON.stringify({sku,name,quantity}));
       router.push('/dat-hang?mua-ngay=1');
     } else setSaved(true);
   }
-  return <><button type="button" onClick={() => add(false)}>Thêm vào giỏ đã công bố</button> <button type="button" onClick={() => add(true)}>Mua ngay</button>{saved && <Link href="/dat-hang"> Đã thêm · Xem giỏ</Link>}</>;
+  return <><button type="button" onClick={() => add(false)}>Thêm vào giỏ đã công bố</button> <button type="button" onClick={() => add(true)}>Mua ngay</button>{notice&&<p role="alert">{notice}</p>}{saved && <Link href="/dat-hang"> Đã thêm · Xem giỏ</Link>}</>;
 }
 
 type Preview = Awaited<ReturnType<typeof checkoutPreview>>;
