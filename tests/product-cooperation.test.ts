@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { expect, it } from 'vitest';
-import { publicProduct } from '../src/server/public-product';
+import { publicProduct, publicShopProducts } from '../src/server/public-product';
 import type { Grant } from '../src/server/authorization';
 import { changeProductCooperation, cooperationOverview, hasActiveProductCooperation } from '../src/server/product-cooperation';
 import { applications, cooperativeRecords, productionSites, productCooperations, products, shops, users } from '../src/server/schema';
@@ -42,9 +42,11 @@ it('does not use a legacy cross-province membership for product cooperation', as
   expect(await active()).toBe(true);
   await db.update(products).set({published:product.draft}).where(eq(products.id,product.id));
   expect(await publicProduct(db,product.id)).toBeDefined();
+  expect(await publicShopProducts(db, shop.id)).toMatchObject([{ id: product.id, skus: [], ocop: null }]);
   await changeProvince('48');
   expect(await active()).toBe(false);
   expect(await publicProduct(db,product.id)).toBeUndefined();
+  expect(await publicShopProducts(db, shop.id)).toEqual([]);
 
   // Invalid legacy membership must not prevent the parties from ending the product link.
   const plans = { id: pending.id, stockPlan: 'Trả hàng tồn', orderPlan: 'Tiếp tục xử lý đơn cũ' };

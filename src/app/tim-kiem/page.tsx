@@ -13,15 +13,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const index = Number(params.page ?? 1);
   const page = Number.isInteger(index) && index > 0 && index <= 1000 ? index : 1;
   const filters = parseSearchFilters(new URLSearchParams(Object.entries(params).flatMap(([key, value]) => typeof value === 'string' ? [[key, value]] : [])));
-  const { items, hasNext, suggestions } = await searchCatalog(database(), group, q, page, filters);
-  const href = (target: SearchGroup, index = 1) => {
-    const query = new URLSearchParams({ q, group: target, page: String(index) });
-    if (target === 'product') for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== false) query.set(key, value === true ? '1' : String(value));
+  const { items, hasNext, suggestions, relatedCategories } = await searchCatalog(database(), group, q, page, filters);
+  const href = (target: SearchGroup, index = 1, category?: string) => {
+    const query = new URLSearchParams({ q: category ? '' : q, group: target, page: String(index) });
+    if (target === 'product') for (const [key, value] of Object.entries({ ...filters, category: category ?? filters.category })) if (value !== undefined && value !== false) query.set(key, value === true ? '1' : String(value));
     return '/tim-kiem?' + query;
   };
   return <main className="account"><Link href="/">Miền Việt</Link><h1>Tìm đặc sản</h1>
     <Link href="/bo-suu-tap">Bộ sưu tập đặc sản</Link>
-    <form><label>Từ khóa<input name="q" defaultValue={q} maxLength={120}/></label><input type="hidden" name="group" value={group}/>
+    <form key={href(group, page)}><label>Từ khóa<input name="q" defaultValue={q} maxLength={120}/></label><input type="hidden" name="group" value={group}/>
       {group === 'product' && <><label>Danh mục<select name="category" defaultValue={filters.category ?? ''}><option value="">Tất cả</option>{sampleCategories.map((name) => <option key={name}>{name}</option>)}</select></label>
       <label>Mùa vụ<select name="season" defaultValue={filters.season ?? ''}><option value="">Tất cả</option>{seasons.map((name) => <option key={name}>{name}</option>)}</select></label>
       <label>Địa phương<select name="province" defaultValue={filters.province ?? ''}><option value="">Tất cả</option>{Object.entries(provinces).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
@@ -35,6 +35,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {group === 'product' ? <Link href={`/san-pham/${item.id}`}>{item.name}</Link> : <Link href={`/${group === 'shop' ? 'gian-hang' : 'htx'}/${item.id}`}>{item.name}</Link>}
     </li>)}</ul>}
     {suggestions.length > 0 && <section><h2>Gợi ý gần đúng</h2><ul>{suggestions.map((item) => <li key={item.id}><Link href={`/san-pham/${item.id}`}>{item.name}</Link></li>)}</ul></section>}
+    {relatedCategories.length > 0 && <section aria-labelledby="related-categories"><h2 id="related-categories">Danh mục liên quan</h2>
+      <ul>{relatedCategories.map((category) => <li key={category}><Link href={href('product', 1, category)}>{category}</Link></li>)}</ul>
+    </section>}
     {page > 1 && <Link href={href(group, page - 1)}>Trang trước</Link>} {hasNext && page < 1000 && <Link href={href(group, page + 1)}>Trang sau</Link>}
   </main>;
 }
