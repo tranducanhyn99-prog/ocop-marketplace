@@ -1,0 +1,19 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { database } from '../../../server/account';
+import { publicShop } from '../../../server/cooperative';
+import '../../tai-khoan/style.css';
+
+export default async function Page({ params }: { params: Promise<{ id:string }> }) {
+  const shop = await publicShop(database(), (await params).id);
+  if (!shop) notFound();
+  return <main className="account"><Link href="/">Miền Việt</Link><h1>{shop.name}</h1>
+    {shop.photo && <Image className="public-cover" sizes="(max-width: 580px) 85vw, 480px" src={shop.photo} alt="Ảnh gian hàng đã duyệt" width={480} height={270} />}
+    <p>{shop.kind} · {shop.province ?? 'Chưa công bố tỉnh/thành'}</p>
+    {shop.isNew && <strong>Gian hàng mới</strong>}
+    {shop.kind === 'HTX' && <Link href={`/htx/${shop.id}`}>Câu chuyện HTX</Link>}
+    {shop.contact && <p>Liên hệ công khai: {shop.contact}</p>}
+    <p>Chưa công bố sản phẩm hoặc chứng nhận OCOP cho gian hàng này.</p>
+  </main>;
+}

@@ -116,6 +116,12 @@ Mở `/dia-chi` với vai trò Customer. Chỉ đặt `MV_DEMO_OTP=1` trong môi
 
 Sau khi migrate và seed DB test, build rồi chạy `npm run test:e2e -- tests/e2e/phase-2.spec.ts`. Bộ test yêu cầu ứng dụng và fixture dùng chung `mienviet_test` hoặc `mienviet_ci`, không chạy trên dev/demo. CI cung cấp cả `DATABASE_URL` và `TEST_DATABASE_URL`; local mặc định đọc `.env.test.local`.
 
+### Hồ sơ Producer, liên kết và trang HTX (Phase 3)
+
+Sau migration, vào `/ho-so-san-xuat` để tự bật Producer, lưu nơi sản xuất và cho phép một HTX nhập hộ. Quản lý HTX chọn vai trò tương ứng tại `/khong-gian`. Nếu HTX cũ thiếu mã tỉnh/thành, bổ sung mã trong hồ sơ bán hàng và duyệt lại trước khi kích hoạt liên kết; không suy từ địa chỉ dạng chữ. Trang `/gian-hang/<id>` và `/htx/<id>` chỉ đọc hồ sơ đã duyệt, dùng ảnh mẫu được duyệt; không công khai tệp hồ sơ riêng. Gian hàng trước migration không có mốc kích hoạt thì không hiện nhãn mới.
+
+Chạy `npm run test:e2e -- tests/e2e/phase-3.spec.ts` sau khi migrate, seed và build trên DB test. Playwright tạo fixture giả lập và lưu ảnh theo dự án desktop/mobile trong `test-results/`.
+
 ### Kiểm tra tích hợp T07–T17
 
 Dùng Chrome và PostgreSQL test cục bộ trong `.env.test.local`. Sau migration và seed, chạy `npm run build`. Mở máy chủ với `node --env-file=.env.test.local node_modules/next/dist/bin/next start -H 127.0.0.1 -p 35818`, không đặt biến Google ở lần thử này. Chạy `node scripts/check-account-seller.mjs` ở cửa sổ thứ hai. Kịch bản tạo người dùng và hồ sơ giả trong DB test, cấp phiên kiểm thử cho kiểm duyệt viên và người nhận lời mời, lưu ảnh vào test-results/phase-2-3. [Ảnh lần kiểm tra](docs/kiem-thu-tai-khoan/).

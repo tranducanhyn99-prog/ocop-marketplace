@@ -23,6 +23,7 @@ export const users = pgTable('mv_user', {
   verified: boolean().default(false).notNull(),
   google: text().unique(),
   platform: text(),
+  producer: boolean().notNull().default(false),
 });
 export const customerAddresses = pgTable('customer_address', {
   id: uuid().defaultRandom().primaryKey(),
@@ -66,10 +67,27 @@ export const shops = pgTable('mv_shop', {
     .unique()
     .references(() => users.id),
   registration: text().notNull().unique(),
+  activatedAt: timestamp({ withTimezone: true }),
   application: integer()
     .notNull()
     .references(() => applications.id),
 });
+export const productionSites = pgTable('production_site', {
+  producer: uuid().primaryKey().references(() => users.id), province: text().notNull(), address: text().notNull(),
+});
+
+export const cooperativeRecords = pgTable('cooperative_record', {
+  id: uuid().defaultRandom().primaryKey(),
+  producer: uuid().notNull().references(() => users.id),
+  cooperative: uuid().notNull().references(() => shops.id),
+  kind: text().notNull(), status: text().notNull(), sender: text().notNull(),
+  province: text(), address: text(),
+  created: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  changed: timestamp({ withTimezone: true }).defaultNow().notNull(),
+}, (t) => [uniqueIndex('one_active_cooperative').on(t.producer).where(sql`${t.kind} = 'membership' and ${t.status} = 'active'`),
+  uniqueIndex('one_cooperative_consent').on(t.producer, t.cooperative).where(sql`${t.kind} = 'consent'`),
+  uniqueIndex('one_pending_cooperative_membership').on(t.producer, t.cooperative).where(sql`${t.kind} = 'membership' and ${t.status} = 'pending'`)]);
+
 export const events = pgTable('mv_event', {
   id: serial().primaryKey(),
   actor: uuid()

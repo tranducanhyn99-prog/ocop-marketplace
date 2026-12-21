@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { applications, shops, events, users } from './schema';
 import { type DB, requireThat, Invalid } from './account';
+import { requireCooperativeMembersMatchApproval } from './cooperative';
 import { latest, kinds } from './seller';
 export const labels: Record<string, string> = {
   draft: 'Bản nháp',
@@ -36,10 +37,11 @@ export async function decide(db: DB, actor: string, id: number, after: string, n
       const state = role === 'Admin' && after === 'rejected' ? 'finalRejected' : after;
       if (after === 'approved') {
         requireThat(a.profile.direct === 'yes' && kinds.some((k) => k === a.profile.kind));
+        await requireCooperativeMembersMatchApproval(tx, a.owner, a.profile);
         const registration = a.profile.registration.toUpperCase().replace(/\s/g, '');
         await tx
           .insert(shops)
-          .values({ owner: a.owner, application: id, registration })
+          .values({ owner: a.owner, application: id, registration, activatedAt: new Date() })
           .onConflictDoUpdate({ target: shops.owner, set: { application: id, registration } });
       }
       await tx.update(applications).set({ state, reason }).where(eq(applications.id, id));

@@ -43,6 +43,13 @@
       "when": 1797774734694,
       "tag": "0005_customer_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797775715069,
+      "tag": "0006_producer_cooperative",
+      "breakpoints": true
     }
   ]
 }
