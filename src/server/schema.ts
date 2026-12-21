@@ -288,7 +288,7 @@ export const productQuestions=pgTable('product_question',{
 });
 export const dispatchEvents=pgTable('dispatch_event',{
  id:serial().primaryKey(),order:uuid().notNull().references(()=>checkoutOrders.id),key:text().notNull(),
- kind:text().notNull(),at:timestamp({withTimezone:true}).notNull(),message:text().notNull()
+ kind:text().notNull(),at:timestamp({withTimezone:true}).notNull(),message:text().notNull(),actual:jsonb().$type<Record<string,number>>()
 },t=>[uniqueIndex('dispatch_once').on(t.order,t.key)]);
 type RatingImage={key:string;type:string};
 export const ratings=pgTable('purchase_rating',{

@@ -183,6 +183,8 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await expect(form).toContainText('Vận đơn MV');
     await click('Xác nhận đã bàn giao');
     await expect(form).toContainText('Lô thực xuất');
+    await form.getByLabel(/Đã giao lũy kế · Cà phê/).fill('1');
+    await form.getByLabel(/Đã giao lũy kế · Mật ong/).fill('0');
     await click('Giao thiếu');
     await expect(form).toContainText('Chờ giao lại');
     await click('Xác nhận giao đủ mẫu');

@@ -109,6 +109,7 @@ export async function dispatch(
   key: string,
   now = new Date(),
   amount?: number,
+  actual?: Record<string, number>,
 ) {
   requireThat(key && key.length <= 100);
   return db.transaction(async (tx) => {
@@ -117,6 +118,13 @@ export async function dispatch(
     const events = await timeline(tx, id);
     const replay = events.find((e) => e.key === 'event/' + key);
     if (replay) {
+      if (action === 'short')
+        requireThat(
+          amount === undefined &&
+            actual &&
+            Object.keys(actual).length === Object.keys(replay.actual ?? {}).length &&
+            Object.entries(actual).every(([k, v]) => v === replay.actual?.[k]),
+        );
       requireThat(replay.kind === action && (action !== 'cod' || amount === o.total));
       return;
     }
@@ -159,15 +167,40 @@ export async function dispatch(
       await tx.update(orders).set({ status: 'returned' }).where(eq(orders.id, id));
       return note('Người bán đã nhận kiện hoàn. Chờ kiểm tra hàng.');
     }
-    requireThat(o.status === 'shipped', 'Chưa bàn giao hoặc đã kết thúc giao.');
+
     const shipped = await tx
-      .select({ lot: inventoryLots })
+      .select({ lot: inventoryLots, qty: shippedLots.quantity })
       .from(shippedLots)
       .innerJoin(inventoryLots, eq(inventoryLots.id, shippedLots.lot))
       .where(eq(shippedLots.order, id))
-      .for('share');
+      .orderBy(asc(inventoryLots.id))
+      .for('update');
+    const unsafe = shipped.some(
+      ({ lot }) =>
+        lot.isolated ||
+        (lot.expiresAt &&
+          +lot.expiresAt <=
+            +now + (o.snapshot.lines.find((l) => l.sku === lot.sku)?.remainingHours ?? 0) * hour),
+    );
+    if (action === 'discard' || action === 'restock') {
+      requireThat(
+        o.status === 'returned' && !events.some((e) => ['discard', 'restock'].includes(e.kind)),
+        'Kiện đã được xử lý hoặc chưa về kho.',
+      );
+      if (action === 'discard') return note('Kho loại hàng hoàn khỏi tồn bán được.');
+      requireThat(
+        shipped.length && !unsafe && !events.some((e) => e.kind === 'short'),
+        'Không thể nhập lại khi giao thiếu, cách ly hoặc thiếu hạn.',
+      );
+      for (const { lot, qty } of shipped)
+        await tx
+          .update(inventoryLots)
+          .set({ quantity: lot.quantity + qty })
+          .where(eq(inventoryLots.id, lot.id));
+      return note('Kho xác nhận đã kiểm tra và nhập đủ kiện.');
+    }
+    requireThat(o.status === 'shipped', 'Chưa bàn giao hoặc đã kết thúc giao.');
     const fresh = o.snapshot.deliveryClass === 'fresh';
-    const unsafe = shipped.some(({ lot }) => lot.isolated || (lot.expiresAt && +lot.expiresAt <= +now));
     const prior = events.filter((e) => e.kind === 'failed' || e.kind === 'short').length;
     if (action === 'deliver') {
       requireThat(
@@ -178,14 +211,45 @@ export async function dispatch(
       return note('Giao đủ lần ' + (prior + 1) + (amount ? ' · Đã thu COD mô phỏng' : ''));
     }
     requireThat(action === 'short' || action === 'failed');
+    requireThat(amount === undefined, 'Không điều chỉnh COD tại chỗ.');
+    const quantities: Record<string, number> = {};
+    for (const { lot, qty } of shipped) quantities[lot.sku] = (quantities[lot.sku] ?? 0) + qty;
+    let detail = '';
+    if (action === 'short') {
+      const last = events.filter((e) => e.kind === 'short').at(-1)?.actual;
+      requireThat(
+        actual &&
+          Object.keys(actual).length === Object.keys(quantities).length &&
+          Object.entries(quantities).every(
+            ([sku, n]) =>
+              Number.isSafeInteger(actual[sku]) && actual[sku] >= (last?.[sku] ?? 0) && actual[sku] <= n,
+          ) &&
+          Object.entries(quantities).some(([sku, n]) => actual[sku] < n),
+        'Nhập số lượng lũy kế thực giao của từng dòng.',
+      );
+      detail =
+        ' · Mở tra soát ' +
+        Object.entries(quantities)
+          .map(([sku, n]) => o.snapshot.lines.find((l) => l.sku === sku)?.code + ' ' + actual[sku] + '/' + n)
+          .join(', ');
+    }
     const returning = unsafe || prior >= (fresh ? 1 : 2) || (fresh && +now >= +new Date(o.snapshot.eta));
     if (returning) await tx.update(orders).set({ status: 'returning' }).where(eq(orders.id, id));
-    await note(
-      (action === 'short' ? 'Giao thiếu' : 'Giao thất bại') +
-        ' lần ' +
-        (prior + 1) +
-        (returning ? ' · Chuyển hoàn' : ' · Chờ giao lại'),
-    );
+    await tx
+      .insert(log)
+      .values({
+        order: id,
+        key: 'event/' + key,
+        kind: action,
+        at: now,
+        actual: action === 'short' ? actual : null,
+        message:
+          (action === 'short' ? 'Giao thiếu' : 'Giao thất bại') +
+          ' lần ' +
+          (prior + 1) +
+          (returning ? ' · Chuyển hoàn' : ' · Chờ giao lại') +
+          detail,
+      });
   });
 }
 export async function parcelLots(db: DB, id: string) {

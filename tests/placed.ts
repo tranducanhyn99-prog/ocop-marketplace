@@ -2,7 +2,7 @@ import { db, buyer, email } from './fixture';
 import { item } from './catalog-fixture';
 import { customerAddresses, deliveryRoutes, phoneChecks } from '../src/server/schema';
 import { checkoutPreview, confirmCheckout, listCheckouts, receiveDemoPayment } from '../src/server/checkout';
-export async function placed(fresh = true, paid = false) {
+export async function placed(fresh = true, paid = false, quantity = 2) {
   const s = await item({ shippingClass: fresh ? 'fresh' : 'regular' });
   const customer = await buyer(email());
   const [address] = await db
@@ -17,7 +17,7 @@ export async function placed(fresh = true, paid = false) {
     address: address.id,
     province: '46',
     service: 'standard' as const,
-    lines: [{ sku: s.sku.id, quantity: 2 }],
+    lines: [{ sku: s.sku.id, quantity }],
   };
   const plan = await checkoutPreview(db, customer.id, input);
   const start = new Date();

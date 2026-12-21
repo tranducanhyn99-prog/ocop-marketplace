@@ -36,7 +36,16 @@ it('keeps cancellation until handover and records the actual FEFO lot', async ()
 it('deduplicates carrier events, keeps shortages open, checks COD independently and blocks disputed completion', async () => {
   const s = await placed();
   const send = (action: string, key = action, amount?: number) =>
-    dispatch(db, s.shop.id, s.id, action, key, new Date(), amount);
+    dispatch(
+      db,
+      s.shop.id,
+      s.id,
+      action,
+      key,
+      new Date(),
+      amount,
+      action === 'short' ? { [s.sku.id]: 1 } : undefined,
+    );
   await send('confirm');
   await send('ship');
   await Promise.all([send('short'), send('short')]);
@@ -74,4 +83,17 @@ it('auto completes once after 72 hours without a dispute', async () => {
   await Promise.all([1, 2].map(() => orderTick(db, s.id, s.at(73))));
   expect((await s.current()).status).toBe('completed');
   expect((await timeline(db, s.id)).filter((x) => x.kind === 'auto')).toHaveLength(1);
+});
+it('records 2 of 3 without COD and never restocks missing or rejected goods', async () => {
+  const s = await placed(true, false, 3);
+  for (const a of ['confirm', 'ship']) await dispatch(db, s.shop.id, s.id, a, a);
+  const actual = { [s.sku.id]: 2 };
+  await expect(dispatch(db, s.shop.id, s.id, 'short', 'short', new Date(), 20000, actual)).rejects.toThrow();
+  await dispatch(db, s.shop.id, s.id, 'short', 'short', new Date(), undefined, actual);
+  expect((await timeline(db, s.id)).at(-1)?.actual).toEqual(actual);
+  expect((await s.current()).captured).toBe(0);
+  for (const a of ['failed', 'returned']) await dispatch(db, s.shop.id, s.id, a, a);
+  await expect(dispatch(db, s.shop.id, s.id, 'restock', 'in')).rejects.toThrow();
+  await dispatch(db, s.shop.id, s.id, 'discard', 'out');
+  expect((await checkoutLotBalances(db, s.sku.id))[0].quantity).toBe(2);
 });

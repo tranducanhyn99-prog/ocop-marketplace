@@ -89,6 +89,7 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-21 | T37, T39, T41, T43 | Playwright a-checkout trên Chrome desktop/mobile đạt 2/2. Hai gian hàng, Mua ngay, thay đổi tuyến và giá, hai COD và VietQR riêng. Trả chung qua phase-7.spec.ts. | Mới xác minh cục bộ, VNPAY mô phỏng. | Kiểm thử giao nhận và hậu mãi. |
 | 2026-12-21 | T45, T47, T49, T51 | Tái dùng cầu nối B và lô thực xuất. 5/5 kiểm thử dispatch, build và 2/2 Playwright a-checkout qua trên PostgreSQL riêng. Ảnh dispatch tại tests/evidence/TV_A/Phase-7-8-9. | Chưa có lịch quét ngoài web. ETA hiện bằng lúc đặt cộng thời gian tuyến, cần đối chiếu hạn bàn giao. | Chạy npm run orders:tick khi demo, xác minh lại cùng B trước review. |
 | 2026-12-21 | T53 | Đánh giá theo SKU đã giao, sửa một lần, ảnh riêng chờ duyệt, phản hồi và lọc điểm. Lint, build, ratings + t33 và 2 lượt a-checkout đạt. | Hủy do người bán mới có nguồn quá hạn xác nhận. Ảnh dùng kho cục bộ. | Rà nguồn chỉ số, quyền duyệt ảnh và hạn bàn giao. |
+| 2026-12-21 | T49 | 6/6 Vitest dispatch. Giao 2/3 ghi số thực giao, từ chối thu giảm COD, hàng hoàn không tự tăng tồn. | Còn chờ B nối kết quả tra soát tiền hàng và phí giao #55. | Xác minh quyết định hoàn và nhập kho phần còn lại. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

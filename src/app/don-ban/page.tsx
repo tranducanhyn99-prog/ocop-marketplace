@@ -25,7 +25,7 @@ async function update(form: FormData) {
   let msg = 'Đã cập nhật đơn.';
   try {
     const action = String(form.get('action'));
-    if (['ship', 'tracking'].includes(action) ? !pack : !manage) throw new Invalid();
+    if (['ship', 'tracking', 'discard', 'restock'].includes(action) ? !pack : !manage) throw new Invalid();
     await dispatch(
       db,
       shop,
@@ -34,6 +34,13 @@ async function update(form: FormData) {
       String(form.get('event') ?? ''),
       new Date(),
       form.get('cod') ? Number(form.get('cod')) : undefined,
+      action === 'short'
+        ? Object.fromEntries(
+            [...form.entries()]
+              .filter(([k]) => k.startsWith('qty/'))
+              .map(([k, v]) => [k.slice(4), v === '' ? NaN : Number(v)]),
+          )
+        : undefined,
     );
   } catch (error) {
     if (!(error instanceof Invalid)) throw error;
@@ -106,11 +113,27 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
               <button name="action" value="deliver">
                 Xác nhận giao đủ mẫu
               </button>
+              {order.snapshot.lines.map((l) => (
+                <label key={l.sku}>
+                  Đã giao lũy kế · {l.name}
+                  <input type="number" min={0} max={l.quantity} name={'qty/' + l.sku} />
+                </label>
+              ))}
               <button name="action" value="short">
                 Giao thiếu
               </button>
               <button name="action" value="failed">
                 Giao thất bại
+              </button>
+            </>
+          )}
+          {pack && order.status === 'returned' && (
+            <>
+              <button name="action" value="restock">
+                Kho đã kiểm tra và nhận đủ hàng đạt chuẩn
+              </button>
+              <button name="action" value="discard">
+                Loại khỏi tồn bán được
               </button>
             </>
           )}
