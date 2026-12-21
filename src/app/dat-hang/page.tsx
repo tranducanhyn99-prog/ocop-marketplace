@@ -16,6 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <h1>Đặt hàng</h1>
       <CheckoutCart
         guest={!ctx}
+        sandbox={process.env.MV_VNPAY_SANDBOX === "1"}
         addresses={addresses
           .filter((a) => a.province && provinces[a.province])
           .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))

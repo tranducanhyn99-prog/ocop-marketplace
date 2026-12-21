@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { workspace } from '../server/session';
 import { database, Invalid } from '../server/account';
-import { interact, saved, questions, storefront } from '../server/social';
+import { interact, saved, questions } from '../server/social';
 async function send(form: FormData) {
   'use server';
   const ctx = await workspace();
@@ -91,24 +91,9 @@ export async function Discussion({ product, shop }: { product: string; shop: str
     </section>
   );
 }
-export async function ShopFeed({ id }: { id: string }) {
-  const ctx = await workspace(),
-    db = database();
-  const rows = await storefront(db, id);
-  return (
-    <section>
-      {ctx?.active.role === 'Customer' && (
-        <Toggle id={id} shop on={(await saved(db, ctx.user.id)).shops.some((x) => x.id === id)} />
-      )}
-      {rows.length ? (
-        rows.map((p) => (
-          <Link key={p.id} href={'/san-pham/' + p.id}>
-            {p.content?.name}
-          </Link>
-        ))
-      ) : (
-        <p>Chưa công bố sản phẩm hoặc chứng nhận OCOP cho gian hàng này.</p>
-      )}
-    </section>
-  );
+export async function ShopFollow({ id }: { id: string }) {
+  const ctx = await workspace();
+  if (ctx?.active.role !== 'Customer') return null;
+  const follows = (await saved(database(), ctx.user.id)).shops;
+  return <Toggle id={id} shop on={follows.some((shop) => shop.id === id)} />;
 }

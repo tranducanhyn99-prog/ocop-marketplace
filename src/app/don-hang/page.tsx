@@ -26,15 +26,21 @@ import { listAddresses } from '../../server/customer';
 import { provinces } from '../../server/provinces';
 import { database, Invalid } from '../../server/account';
 import { listCheckouts, receiveDemoPayment } from '../../server/checkout';
-import { viewer } from '../../server/session';
+import { VNPAY_SANDBOX_METHOD } from '../../server/vnpay-sandbox';
+import { workspace } from '../../server/session';
 import '../tai-khoan/style.css';
 
 const vnd = (amount:number) => `${amount.toLocaleString('vi-VN')} đ`;
 const status:Record<string,string> = {returning:'Đang chuyển hoàn',returned:'Đã hoàn kiện',held_cod:'COD chưa thu · chờ xác nhận',held_online:'Chờ thanh toán trực tuyến',allocated:'Đã phân bổ hàng',expired:'Đã hết hạn hoặc không thể giao',cancelled:'Đã hủy',shipped:'Đã bàn giao',delivered:'Đã giao đủ',completed:'Đã hoàn thành'};
+async function customer() {
+  const ctx = await workspace();
+  if (!ctx) redirect('/tai-khoan?next=/don-hang');
+  if (ctx.active.role !== 'Customer') redirect('/khong-gian');
+  return ctx.user;
+}
 async function demo(form:FormData) {
   'use server';
-  const user = await viewer();
-  if (!user) redirect('/tai-khoan?next=/don-hang');
+  const user = await customer();
   let msg = 'Đã xử lý giao dịch thử nghiệm.';
   try { await receiveDemoPayment(database(),user.id,String(form.get('id')),String(form.get('reference')),Number(form.get('amount'))); }
   catch (error) { if (!(error instanceof Invalid)) throw error; msg = error.message; }
@@ -43,8 +49,7 @@ async function demo(form:FormData) {
 
 async function update(form:FormData) {
   'use server';
-  const user = await viewer();
-  if (!user) redirect('/tai-khoan?next=/don-hang');
+  const user = await customer();
   const db = database(), id = String(form.get('id'));
   let msg = 'Đã cập nhật đơn.';
   try {
@@ -73,8 +78,7 @@ async function update(form:FormData) {
 }
 
 export default async function Page({searchParams}:{searchParams:Promise<{msg?:string}>}) {
-  const user = await viewer();
-  if (!user) redirect('/tai-khoan?next=/don-hang');
+  const user = await customer();
   const db = database();
   const [list,{msg},addresses,caseRows] = await Promise.all([listCheckouts(db,user.id),searchParams,listAddresses(db,user.id),caseFeed(db,{owner:user.id})]);
   return <main className="account"><Link href="/dat-hang">Quay lại giỏ</Link><h1>Đơn của tôi</h1>{msg && <p role="status">{msg}</p>}
@@ -106,9 +110,10 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
         {b.refunds?.filter(r => r.order === o.id).map(r => <p key={r.id}>Hoàn tiền: {vnd(r.goods + r.shipping)} · {r.status === 'completed' ? 'Đã hoàn mô phỏng' : 'Chờ hoàn mô phỏng'}</p>)}
         {o.reviewAmount > 0 && <p>Đang tra soát phần tiền thu không thể tiếp tục xử lý: {vnd(o.reviewAmount)}</p>}
       </article>)}
-      {b.payments.map(p => <article key={p.id}><h3>{p.method === 'vietqr' ? 'QR mô phỏng' : 'Trình mô phỏng VNPAY'} · {vnd(p.amount)}</h3>
+      {b.payments.map(p => <article key={p.id}><h3>{p.method === 'vietqr' ? 'QR mô phỏng' : p.method === VNPAY_SANDBOX_METHOD ? 'VNPAY Sandbox' : 'Trình mô phỏng VNPAY'} · {vnd(p.amount)}</h3>
         <p>Mã tham chiếu: {p.id} · Hạn: {p.expiresAt.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
-        {p.receivedAt ? <p>Đã ghi nhận giao dịch thử nghiệm.</p> : <>
+        {p.receivedAt ? <p>Đã ghi nhận giao dịch thử nghiệm.</p> : p.method === VNPAY_SANDBOX_METHOD ?
+          (p.expiresAt > new Date() ? <a href={`/api/checkout/vnpay/${p.id}/start`}>Thanh toán qua VNPAY Sandbox</a> : <p>Phiên VNPAY Sandbox đã hết hạn.</p>) : <>
           <p>Chỉ dùng dữ liệu thử nghiệm. Mã QR không phải lệnh chuyển khoản ngân hàng.</p>
           {p.method === 'vietqr' && <Image unoptimized src={`/don-hang/${p.id}/qr`} width={160} height={160} alt="Mã QR thanh toán mô phỏng"/>}
           <form action={demo}><input type="hidden" name="id" value={p.id}/><label>Mã giao dịch mẫu<input name="reference" defaultValue={p.id} required/></label>

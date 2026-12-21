@@ -87,7 +87,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                 {(await confirmBy(database(), order)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
               </p>
             )}
-          {order.ocopStage && <p>OCOP: {order.ocopStage}</p>}
+          {order.ocopStage && <p>OCOP: {order.ocopStage === "admin" ? "Tạm dừng để quản trị kiểm tra" : order.ocopStage}</p>}
           {order.tracking && <p>Vận đơn {order.tracking}</p>}
           <input type="hidden" name="event" value={randomUUID()} />
           {order.status === 'allocated' && order.sellerConfirmedAt && (
@@ -124,7 +124,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
               </button>
             </>
           )}
-          {manage && order.status === 'shipped' && (
+          {manage && order.status === 'shipped' && order.ocopStage !== 'admin' && (
             <>
               {order.snapshot.method === 'cod' && (
                 <label>
@@ -166,7 +166,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           )}
           {manage &&
             order.snapshot.method === 'cod' &&
-            !order.captured &&
+            !order.codCapturedAt && order.ocopStage !== 'admin' &&
             ['delivered', 'completed'].includes(order.status) && (
               <>
                 <label>

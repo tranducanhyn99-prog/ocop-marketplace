@@ -1,11 +1,15 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { requireThat, type DB } from './account';
 import type { Grant } from './authorization';
 import { duplicateCandidates, lockProducer } from './product-duplicates';
-import { applications, cooperativeRecords, productCooperations as links, products, shops } from './schema';
+import { provinces } from './provinces';
+import { applications, cooperativeRecords, productionSites, productCooperations as links, products, shops } from './schema';
 
 const uuid = (value: string) => z.uuid().safeParse(value).success;
+const activeLocalMembership = and(eq(cooperativeRecords.kind, 'membership'), eq(cooperativeRecords.status, 'active'),
+  eq(applications.state, 'approved'), sql`${applications.profile}->>'kind' = 'HTX'`,
+  eq(productionSites.province, sql<string>`${applications.profile}->>'province'`), inArray(productionSites.province, Object.keys(provinces)));
 function identity(grant: Grant) {
   if (grant.role === 'Producer' && grant.scope.kind === 'self') return { side: 'producer', id: grant.scope.id } as const;
   if (grant.role === 'CooperativeManager' && grant.scope.kind === 'cooperative') return { side: 'cooperative', id: grant.scope.id } as const;
@@ -14,12 +18,12 @@ function identity(grant: Grant) {
 export async function cooperationOverview(db: DB, grant: Grant) {
   const actor = identity(grant);
   requireThat(actor);
-  const membership = and(eq(cooperativeRecords.kind, 'membership'), eq(cooperativeRecords.status, 'active'),
-    actor.side === 'producer' ? eq(cooperativeRecords.producer, actor.id) : eq(cooperativeRecords.cooperative, actor.id));
   const eligible = await db.select({ product: products.id, name: products.draft, cooperative: shops.id, organization: applications.profile })
     .from(cooperativeRecords).innerJoin(products, eq(products.producer, cooperativeRecords.producer))
+    .innerJoin(productionSites, eq(productionSites.producer, cooperativeRecords.producer))
     .innerJoin(shops, eq(shops.id, cooperativeRecords.cooperative)).innerJoin(applications, eq(applications.id, shops.application))
-    .where(and(membership, eq(applications.state, 'approved'), eq(products.confirmed, true)));
+    .where(and(activeLocalMembership, eq(products.confirmed, true),
+      actor.side === 'producer' ? eq(cooperativeRecords.producer, actor.id) : eq(cooperativeRecords.cooperative, actor.id)));
   const history = await db.select({ link: links, title: products.draft, organization: applications.profile })
     .from(links).innerJoin(products, eq(products.id, links.product)).innerJoin(shops, eq(shops.id, links.cooperative))
     .innerJoin(applications, eq(applications.id, shops.application)).where(actor.side === 'producer' ? eq(products.producer, actor.id) : eq(links.cooperative, actor.id));
@@ -41,18 +45,26 @@ export async function changeProductCooperation(db: DB, grant: Grant, input: Reco
     await lockProducer(tx, candidate.producer);
     const [product] = await tx.select().from(products).where(eq(products.id, productId)).for('update');
     requireThat(product && (actor.side === 'producer' ? product.producer === actor.id : cooperative === actor.id), 'Liên kết không thuộc phạm vi của bạn.');
-    const [membership] = await tx.select().from(cooperativeRecords).where(and(eq(cooperativeRecords.producer, product.producer),
-      eq(cooperativeRecords.cooperative, cooperative), eq(cooperativeRecords.kind, 'membership'), eq(cooperativeRecords.status, 'active'))).for('update');
+    const requireLocalMembership = async () => {
+      const [membership] = await tx.select({ id: cooperativeRecords.id }).from(cooperativeRecords)
+        .innerJoin(productionSites, eq(productionSites.producer, cooperativeRecords.producer))
+        .innerJoin(shops, eq(shops.id, cooperativeRecords.cooperative)).innerJoin(applications, eq(applications.id, shops.application))
+        .where(and(activeLocalMembership, eq(cooperativeRecords.producer, product.producer), eq(cooperativeRecords.cooperative, cooperative)))
+        .for('share', { of: shops });
+      requireThat(membership, 'Cần tư cách thành viên còn hiệu lực và nơi sản xuất cùng tỉnh/thành với HTX.');
+    };
     const update = (values: Partial<typeof links.$inferInsert>) => tx.update(links).set({ ...values, changedAt: new Date() }).where(eq(links.id, link!.id));
     if (proposing) {
+      await requireLocalMembership();
       const evidence = input.evidence.trim();
-      requireThat(membership && product.confirmed && evidence.length && evidence.length <= 500, 'Cần tư cách thành viên còn hiệu lực và bằng chứng nguồn gốc.');
+      requireThat(product.confirmed && evidence.length && evidence.length <= 500, 'Cần xác nhận sản phẩm và bằng chứng nguồn gốc.');
       const [created] = await tx.insert(links).values({ product: productId, cooperative, sender: actor.side, originEvidence: evidence }).onConflictDoNothing().returning();
       requireThat(created, 'Đã có liên kết hoặc đề xuất đang chờ.');
     } else if (link && (input.action === 'accept' || input.action === 'decline')) {
       requireThat(link.status === 'pending' && link.sender !== actor.side, 'Chỉ bên nhận được phản hồi đề xuất.');
       if (input.action === 'accept') {
-        requireThat(membership && product.confirmed, 'Thành viên hoặc xác nhận sản phẩm không còn hiệu lực.');
+        await requireLocalMembership();
+        requireThat(product.confirmed, 'Xác nhận sản phẩm không còn hiệu lực.');
         const [shop] = await tx.select({ owner: shops.owner }).from(shops).where(eq(shops.id, product.shop));
         requireThat(shop?.owner !== product.producer || !product.published || product.salesPaused, 'Dừng nhận đơn mới ở gian hàng riêng trước khi kích hoạt.');
         const conflicting = (await duplicateCandidates(tx, product)).filter(({ item, ownListing }) => ownListing && item.published && !item.salesPaused);
@@ -75,8 +87,10 @@ export async function changeProductCooperation(db: DB, grant: Grant, input: Reco
 
 export async function hasActiveProductCooperation(db: DB, productId: string, producer: string, cooperative: string) {
   const [row] = await db.select({ id: links.id }).from(links).innerJoin(cooperativeRecords, and(
-    eq(cooperativeRecords.cooperative, links.cooperative), eq(cooperativeRecords.producer, producer),
-    eq(cooperativeRecords.kind, 'membership'), eq(cooperativeRecords.status, 'active')))
-    .where(and(eq(links.product, productId), eq(links.cooperative, cooperative), inArray(links.status, ['active'])));
+    eq(cooperativeRecords.cooperative, links.cooperative), eq(cooperativeRecords.producer, producer)))
+    .innerJoin(productionSites, eq(productionSites.producer, cooperativeRecords.producer))
+    .innerJoin(shops, eq(shops.id, cooperativeRecords.cooperative)).innerJoin(applications, eq(applications.id, shops.application))
+    .where(and(activeLocalMembership, eq(links.product, productId), eq(links.cooperative, cooperative), eq(links.status, 'active')))
+    .for('share', { of: shops });
   return !!row;
 }

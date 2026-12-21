@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { requireThat, type DB } from './account';
+import { ordersWithUnreviewedOcopRevocation } from './after-sales';
 import { checkoutOrders as orders, checkoutPayments as payments, inventoryLots, orderCases as cases, productSkus, products, refunds, settlementItems as entries, settlementPayouts as payouts, settlementPeriods as periods, shippedLots } from './schema';
 
 const hour = 3_600_000;
@@ -21,14 +22,23 @@ export function financeAmounts(order:typeof orders.$inferSelect, returnedGoods:n
 
 export async function orderFinance(db:DB,shop?:string,cutoff?:Date) {
   const list = await db.select().from(orders).where(shop ? eq(orders.shop,shop) : undefined);
+  return financeRows(db,list,cutoff);
+}
+
+async function financeRows(db:DB,list:(typeof orders.$inferSelect)[],cutoff?:Date,lockOcop=false) {
   if (!list.length) return [];
   const ids = list.map(o => o.id), payIds = list.flatMap(o => o.payment ? [o.payment] : []);
-  const replies = await db.select({order:cases.order}).from(cases).where(and(inArray(cases.order,ids),inArray(cases.status,disputeStates)));
+  const ocopPending = await ordersWithUnreviewedOcopRevocation(db,list.filter(o => o.snapshot.lines.some(line => line.ocop)).map(o => o.id),lockOcop);
+  const codIds = list.filter(order => order.snapshot.method === 'cod').map(order => order.id);
+  const unresolvedCases = await db.select({order:cases.order}).from(cases)
+    .leftJoin(refunds,and(eq(refunds.order,cases.order),eq(refunds.case,cases.id)))
+    .where(and(inArray(cases.order,ids),or(inArray(cases.status,disputeStates),
+      and(inArray(cases.order,codIds),eq(cases.status,'approved'),isNull(refunds.id)))));
   const refundsData = await db.select().from(refunds).where(inArray(refunds.order,ids)).orderBy(asc(refunds.completedAt),asc(refunds.id));
   const payData = payIds.length ? await db.select().from(payments).where(inArray(payments.id,payIds)) : [];
   const payTotals = payIds.length ? await db.select({id:orders.payment, captured:sql<number>`sum(${orders.captured}+${orders.reviewAmount})`.mapWith(Number)})
     .from(orders).where(inArray(orders.payment,payIds)).groupBy(orders.payment) : [];
-  const open = new Set(replies.map(c => c.order));
+  const caseHolds = new Set(unresolvedCases.map(c => c.order));
   const refundByOrder = new Map<string,typeof refundsData>();
   for (const r of refundsData) {
     const rows = refundByOrder.get(r.order) ?? [];
@@ -40,12 +50,15 @@ export async function orderFinance(db:DB,shop?:string,cutoff?:Date) {
     const completed = history.filter(r => r.status === 'completed' && r.completedAt && (!cutoff || +r.completedAt < +cutoff));
     const goodsReturned = completed.reduce((sum,r) => sum+r.goods,0);
     const shippingReturned = completed.reduce((sum,r) => sum+r.shipping,0);
-    const pending = history.some(r => r.status === 'pending');
+    const cod = order.snapshot.method === 'cod';
+    // An approved COD return still holds payout if its refund cannot be credited in this period.
+    const pending = history.some(r => r.status === 'pending' || (cod && r.case && (!r.completedAt || cutoff && +r.completedAt >= +cutoff)));
     const payment = order.payment ? payById.get(order.payment) : undefined;
-    const reconciled = order.snapshot.method === 'cod' ? order.deliveredAt != null && order.captured === order.total
+    const reconciled = cod ? !!order.deliveredAt && !!order.codCapturedAt && order.captured === order.total && (!cutoff || +order.codCapturedAt < +cutoff)
       : !!payment?.receivedAt && (!cutoff || +payment.receivedAt < +cutoff) && order.captured === order.total && totalById.get(payment.id) === payment.amount;
-    const blocked = open.has(order.id) || pending;
-    const readiness = blocked ? 'Tạm giữ hậu mãi' : order.status !== 'completed' ? 'Chưa hoàn thành'
+    const heldForOcop = order.ocopStage === 'admin' || ocopPending.has(order.id);
+    const blocked = heldForOcop || caseHolds.has(order.id) || pending;
+    const readiness = heldForOcop ? 'Tạm giữ OCOP' : blocked ? 'Tạm giữ hậu mãi' : order.status !== 'completed' ? 'Chưa hoàn thành'
       : !reconciled ? (order.captured ? 'Lệch số tiền' : 'Chưa xác nhận thu') : 'Đủ điều kiện';
     return {order, completed, goodsReturned, shippingReturned, readiness, blocked, ...financeAmounts(order,goodsReturned)};
   });
@@ -62,8 +75,8 @@ export async function closeSettlement(db:DB,now=new Date()) {
     requireThat(!last || last.cutoff < cutoff,'Không được lập kỳ đối soát lùi thời gian.');
     await tx.insert(periods).values({cutoff});
     // All case creation/resolution and handover serialize on the same order row.
-    await tx.select({id:orders.id}).from(orders).where(and(eq(orders.status,'completed'),lt(orders.completedAt,end))).orderBy(asc(orders.id)).for('update');
-    const rows = await orderFinance(tx,undefined,end);
+    const completed = await tx.select().from(orders).where(and(eq(orders.status,'completed'),lt(orders.completedAt,end))).orderBy(asc(orders.id)).for('update');
+    const rows = await financeRows(tx,completed,end,true);
     const existing = await tx.select().from(entries);
     const byOrder = new Map<string,typeof existing>();
     for (const line of existing) { const list = byOrder.get(line.order) ?? []; list.push(line); byOrder.set(line.order,list); }

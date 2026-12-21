@@ -81,11 +81,3 @@ export async function saved(db: DB, user: string) {
     shops: follows.map((x) => ({ id: x.id, name: x.profile.name })),
   };
 }
-export function storefront(db: DB, id: string) {
-  return db
-    .select({ id: products.id, content: products.published })
-    .from(products)
-    .innerJoin(shops, eq(shops.id, products.shop))
-    .innerJoin(applications, eq(applications.id, shops.application))
-    .where(and(eq(products.shop, id), publicProductPredicate()));
-}

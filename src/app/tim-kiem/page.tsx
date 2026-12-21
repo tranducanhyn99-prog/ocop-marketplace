@@ -21,8 +21,8 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const sampleCategories = (await categories(database())).map((x) => x.name);
   const params = await searchParams;
+  const sampleCategories = (await categories(database())).map((x) => x.name);
   const q = typeof params.q === 'string' ? params.q.slice(0, 120) : '';
   const group = searchGroups.includes(params.group as SearchGroup) ? (params.group as SearchGroup) : 'product';
   const index = Number(params.page ?? 1);
@@ -32,11 +32,11 @@ export default async function Page({
       Object.entries(params).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : [])),
     ),
   );
-  const { items, hasNext, suggestions } = await searchCatalog(database(), group, q, page, filters);
-  const href = (target: SearchGroup, index = 1) => {
-    const query = new URLSearchParams({ q, group: target, page: String(index) });
+  const { items, hasNext, suggestions, relatedCategories } = await searchCatalog(database(), group, q, page, filters);
+  const href = (target: SearchGroup, index = 1, category?: string) => {
+    const query = new URLSearchParams({ q: category ? '' : q, group: target, page: String(index) });
     if (target === 'product')
-      for (const [key, value] of Object.entries(filters))
+      for (const [key, value] of Object.entries({ ...filters, category: category ?? filters.category }))
         if (value !== undefined && value !== false) query.set(key, value === true ? '1' : String(value));
     return '/tim-kiem?' + query;
   };
@@ -45,7 +45,7 @@ export default async function Page({
       <Link href="/">Miền Việt</Link>
       <h1>Tìm đặc sản</h1>
       <Link href="/bo-suu-tap">Bộ sưu tập đặc sản</Link>
-      <form>
+      <form key={href(group, page)}>
         <Typeahead key={q} query={q} group={group} />
         <input type="hidden" name="group" value={group} />
         {group === 'product' && (
@@ -54,6 +54,9 @@ export default async function Page({
               Danh mục
               <select name="category" defaultValue={filters.category ?? ''}>
                 <option value="">Tất cả</option>
+                {filters.category && !sampleCategories.includes(filters.category) && (
+                  <option>{filters.category}</option>
+                )}
                 {sampleCategories.map((name) => (
                   <option key={name}>{name}</option>
                 ))}
@@ -178,6 +181,12 @@ export default async function Page({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {relatedCategories.length > 0 && (
+        <section aria-labelledby="related-categories">
+          <h2 id="related-categories">Danh mục liên quan</h2>
+          <ul>{relatedCategories.map(category => <li key={category}><Link href={href('product', 1, category)}>{category}</Link></li>)}</ul>
         </section>
       )}
       {page > 1 && <Link href={href(group, page - 1)}>Trang trước</Link>}{' '}

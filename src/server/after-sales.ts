@@ -1,7 +1,8 @@
 import {baseRate} from './delivery';
-import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { Invalid, requireThat, type DB } from './account';
+import { canAccess, type Grant } from './authorization';
 import { writeCaseEvidence } from './case-files';
 import { checkoutLotBalances } from './checkout';
 import { planLots, reservedStatuses } from './lot-planning';
@@ -10,6 +11,9 @@ import { checkoutBatches as batches, checkoutHolds as holds, checkoutOrders as o
 
 const hour = 3_600_000;
 const beforeHandover = ['held_cod','held_online','allocated'];
+const afterDelivery = ['delivered','completed'];
+const afterHandover = ['shipped',...afterDelivery];
+const ocopReviewStatuses = [...beforeHandover,...afterHandover];
 const terminal = ['cancelled','expired'];
 const activeCase = ['open','support','admin'];
 const ids = (...values:string[]) => requireThat(values.every(id => z.uuid().safeParse(id).success),'Mã không hợp lệ.');
@@ -38,6 +42,15 @@ async function queueRefund(db:DB,order:Order,key:string,goods:number,shipping:nu
     used.shipping + shipping <= order.snapshot.fee && used.goods + used.shipping + goods + shipping <= order.captured + order.reviewAmount,
     'Khoản hoàn vượt phần tiền hàng, phí giao hoặc số tiền đã thu của đơn.');
   await db.insert(refunds).values({order:order.id,key,method:order.snapshot.method,goods,shipping,reason,case:caseId});
+}
+async function queueApprovedCodRefunds(db:DB,order:Order) {
+  const approved = await db.select().from(cases).where(and(eq(cases.order,order.id),eq(cases.status,'approved')));
+  for (const entry of approved) {
+    const line = order.snapshot.lines.find(l => l.sku === entry.sku);
+    requireThat(line,'Không tìm thấy SKU trong ảnh chụp đơn.');
+    // For unpaid COD, approval only allows goods, not shipping.
+    await queueRefund(db,order,`case:${entry.id}`,line.unitPrice*entry.quantity,0,entry.resolution ?? entry.reason,entry.id);
+  }
 }
 export async function cancelLocked(db:DB,order:Order,reason:string) {
   if (order.status === 'cancelled') return;
@@ -118,13 +131,38 @@ export async function createTracking(db:DB,shop:string,id:string) {
     if (!order.tracking) await tx.update(orders).set({tracking:`MV-${id.slice(0,8)}`}).where(eq(orders.id,id));
   });
 }
+async function orderCertificates(db:DB,orderIds:string[],lock:boolean) {
+  if (!orderIds.length) return [];
+  const query = db.select({order:orders.id,certificate:productCertificates.id,revoked:productCertificates.revoked,expiresAt:productCertificates.expiresAt}).from(orders)
+    .innerJoin(productCertificates,sql`exists (
+      select 1 from jsonb_array_elements(${orders.snapshot}->'lines') l
+      where (l->>'product')::uuid = ${productCertificates.product} and l->'ocop'->>'certificate' = ${productCertificates.certificate}
+    )`).where(inArray(orders.id,orderIds)).orderBy(asc(productCertificates.id));
+  // Lock matching certificates regardless of revocation state so transitions serialize with revocation.
+  return lock ? query.for('share',{of:productCertificates}) : query;
+}
+type OrderCertificate = Awaited<ReturnType<typeof orderCertificates>>[number];
+const ocopAuditTarget = ({order,certificate}:OrderCertificate) => `order/${order}/ocop/${certificate}`;
+const ocopClearanceDecisions = ['continue_delivery','released'] as const;
+async function unreviewedRevocations(db:DB,certificates:OrderCertificate[]) {
+  const revoked = certificates.filter(cert => cert.revoked);
+  if (!revoked.length) return [];
+  // Release applies only to the exact order and certificate the Admin reviewed.
+  const reviews = await db.select({target:events.target}).from(events)
+    .where(and(eq(events.role,'Admin'),inArray(events.after,ocopClearanceDecisions),eq(events.result,'success'),inArray(events.target,revoked.map(ocopAuditTarget))));
+  const released = new Set(reviews.map(review => review.target));
+  return revoked.filter(cert => !released.has(ocopAuditTarget(cert)));
+}
+export async function ordersWithUnreviewedOcopRevocation(db:DB,orderIds:string[],lock=false) {
+  const pending = await unreviewedRevocations(db,await orderCertificates(db,orderIds,lock));
+  return new Set(pending.map(cert => cert.order));
+}
 async function ocopIssue(db:DB,order:Order,now:Date) {
-  let expired = false;
-  for (const line of order.snapshot.lines) if (line.ocop) {
-    const [cert] = await db.select().from(productCertificates).where(and(eq(productCertificates.product,line.product),eq(productCertificates.certificate,line.ocop.certificate)));
-    if (cert?.revoked) return 'revoked';
-    if (+new Date(line.ocop.expiresAt) <= +now || (cert && +cert.expiresAt <= +now)) expired = true;
-  }
+  if (!order.snapshot.lines.some(line => line.ocop)) return null;
+  const certificates = await orderCertificates(db,[order.id],true);
+  const revoked = afterHandover.includes(order.status) ? (await unreviewedRevocations(db,certificates)).length : certificates.some(cert => cert.revoked);
+  if (revoked) return 'revoked';
+  const expired = certificates.some(cert => cert.expiresAt <= now) || order.snapshot.lines.some(line => line.ocop && new Date(line.ocop.expiresAt) <= now);
   return expired ? 'expired' : null;
 }
 export async function fulfillOrder(db:DB,shop:string,id:string,now=new Date()) {
@@ -132,7 +170,7 @@ export async function fulfillOrder(db:DB,shop:string,id:string,now=new Date()) {
     const order = await shopOrder(tx,shop,id);
     requireThat(order.sellerConfirmedAt && order.status === 'allocated','Đơn chưa xác nhận hoặc không còn có thể bàn giao.');
     const ocop = await ocopIssue(tx,order,now);
-    requireThat(!ocop || (ocop === 'expired' && order.ocopStage === 'accepted'),'Chặn bàn giao do OCOP đang cần xử lý.');
+    requireThat(order.ocopStage !== 'admin' && (!ocop || (ocop === 'expired' && order.ocopStage === 'accepted')),'Chặn bàn giao do OCOP đang cần xử lý.');
     const [pending] = await tx.select({id:cases.id}).from(cases).where(and(eq(cases.order,id),eq(cases.kind,'recall'),inArray(cases.status,activeCase))).limit(1);
     requireThat(!pending,'Đơn còn lô đang thu hồi.');
     const rows = await heldLots(tx,id), lines = await remainingLines(tx,order);
@@ -150,9 +188,16 @@ export async function fulfillOrder(db:DB,shop:string,id:string,now=new Date()) {
 export async function deliverOrder(db:DB,shop:string,id:string,now=new Date(),codCollected?:number) {
   await db.transaction(async tx => {
     const order = await shopOrder(tx,shop,id);
-    requireThat(['shipped','delivered'].includes(order.status),'Chưa bàn giao vận đơn.');
+    requireThat(order.status === 'shipped' || (afterDelivery.includes(order.status) && order.deliveredAt),'Chưa bàn giao vận đơn.');
+    requireThat(order.ocopStage !== 'admin' && await ocopIssue(tx,order,now) !== 'revoked','Tạm dừng xử lý do OCOP bị thu hồi; chờ quản trị kiểm tra.');
     if (codCollected !== undefined) requireThat(order.snapshot.method === 'cod' && codCollected === order.total,'COD thu đủ mới được ghi nhận.');
-    await tx.update(orders).set({status:'delivered',deliveredAt:order.deliveredAt ?? now,captured:codCollected ?? order.captured}).where(eq(orders.id,id));
+    const capture = codCollected !== undefined && !order.codCapturedAt ? {captured:codCollected,codCapturedAt:now} : undefined;
+    if (order.status === 'shipped') {
+      await tx.update(orders).set({status:'delivered',deliveredAt:order.deliveredAt ?? now,...capture}).where(eq(orders.id,id));
+    } else if (capture) {
+      await tx.update(orders).set(capture).where(eq(orders.id,id));
+    }
+    if (codCollected !== undefined) await queueApprovedCodRefunds(tx,{...order,...capture});
   });
 }
 
@@ -175,12 +220,12 @@ async function replan(db:DB,order:Order,eta:Date) {
 
 export async function reviewOcopOrders(db:DB,now=new Date()) {
   const candidates = await db.select({id:orders.id}).from(orders)
-    .where(and(inArray(orders.status,[...beforeHandover,'shipped']),sql`exists (select 1 from jsonb_array_elements(${orders.snapshot}->'lines') l where l ? 'ocop')`));
+    .where(and(inArray(orders.status,ocopReviewStatuses),sql`${orders.ocopStage} is distinct from 'admin'`,sql`exists (select 1 from jsonb_array_elements(${orders.snapshot}->'lines') l where l ? 'ocop')`));
   for (const {id} of candidates) await db.transaction(async tx => {
     const [order] = await tx.select().from(orders).where(eq(orders.id,id)).for('update');
-    if (!order || ![...beforeHandover,'shipped'].includes(order.status)) return;
+    if (!order || !ocopReviewStatuses.includes(order.status) || order.ocopStage === 'admin') return;
     const issue = await ocopIssue(tx,order,now);
-    if (!issue || (issue === 'expired' && order.ocopStage === 'accepted')) return;
+    if (!issue || (issue === 'expired' && (order.ocopStage === 'accepted' || afterDelivery.includes(order.status)))) return;
     if (issue === 'revoked' || order.status === 'shipped') {
       const stage = issue === 'revoked' ? 'admin' : 'shipping_notice';
       if (stage !== order.ocopStage) await tx.update(orders).set({ocopStage:stage,ocopSince:order.ocopSince ?? now}).where(eq(orders.id,id));
@@ -193,13 +238,33 @@ export async function reviewOcopOrders(db:DB,now=new Date()) {
   });
   return candidates.length;
 }
+export async function releaseOrderOcopHold(db:DB,grant:Grant,actor:string,id:string,decision:typeof ocopClearanceDecisions[number],reason:string) {
+  requireThat(canAccess(grant,{action:'dispute:arbitrate',target:{kind:'platform'}}),'Chỉ quản trị viên được xử lý thu hồi OCOP.');
+  ids(id);
+  const why = reason.trim();
+  requireThat(why && why.length <= 500,'Cần ghi lý do xử lý OCOP.');
+  await db.transaction(async tx => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id,id)).for('update');
+    requireThat(order && (decision === 'continue_delivery'
+      ? order.status === 'shipped' && order.shippedAt
+      : decision === 'released' && afterDelivery.includes(order.status) && order.deliveredAt),'Quyết định OCOP không phù hợp trạng thái bàn giao của đơn.');
+    const certificates = await orderCertificates(tx,[id],true);
+    requireThat(certificates.some(cert => cert.revoked),'Đơn không có chứng nhận OCOP bị thu hồi.');
+    const pending = await unreviewedRevocations(tx,certificates);
+    if (!pending.length) return;
+    await tx.insert(events).values(pending.map(cert => ({actor,role:grant.role,target:ocopAuditTarget(cert),before:'admin',after:decision,reason:why})));
+    await tx.update(orders).set({ocopStage:null,ocopSince:null}).where(eq(orders.id,id));
+  });
+}
 export async function replyToOcopReview(db:DB,owner:string,id:string,proceed:boolean,now=new Date()) {
   return db.transaction(async tx => {
     const order = await buyerOrder(tx,owner,id);
     requireThat(order.ocopSince && order.ocopStage && ['waiting','reminder','support'].includes(order.ocopStage) && beforeHandover.includes(order.status),'Đơn không đang chờ phản hồi OCOP.');
+    const issue = await ocopIssue(tx,order,now);
+    requireThat(issue !== 'revoked','Tạm dừng xử lý do OCOP bị thu hồi; chờ quản trị kiểm tra.');
     const eta = new Date(order.snapshot.eta);
     let amendedHours:number|undefined;
-    if (proceed && +now < +order.ocopSince + 48*hour && await ocopIssue(tx,order,now) === 'expired') {
+    if (proceed && +now < +order.ocopSince + 48*hour && issue === 'expired') {
       try {
         const quote = await routeFor(tx,order,order.snapshot.province,now);
         if (+quote.eta <= +eta && await replan(tx,order,eta)) amendedHours=quote.hours;
@@ -234,14 +299,15 @@ export async function recallLot(db:DB,shop:string,id:string,reason:string) {
 
 export async function completeLocked(db:DB,order:Order,now:Date) {
   if (order.status === 'completed') return true;
-  if (order.ocopStage==='admin'||order.status !== 'delivered' || !order.deliveredAt) return false;
+  if (order.status !== 'delivered' || !order.deliveredAt) return false;
+  if (order.ocopStage === 'admin' || await ocopIssue(db,order,now) === 'revoked') return false;
   const [pending] = await db.select({id:cases.id}).from(cases).where(and(eq(cases.order,order.id),inArray(cases.status,activeCase))).limit(1);
   if (pending) return false;
   await db.update(orders).set({status:'completed',completedAt:now}).where(eq(orders.id,order.id));
   return true;
 }
 export async function confirmReceived(db:DB,owner:string,id:string,now=new Date()) {
-  await db.transaction(async tx => requireThat(await completeLocked(tx,await buyerOrder(tx,owner,id),now),'Đơn chưa giao đủ hoặc còn hồ sơ hậu mãi đang mở.'));
+  await db.transaction(async tx => requireThat(await completeLocked(tx,await buyerOrder(tx,owner,id),now),'Đơn chưa giao đủ hoặc đang tạm giữ do OCOP/hậu mãi.'));
 }
 export async function completeDeliveredOrders(db:DB,now=new Date()) {
   const candidates = await db.select({id:orders.id}).from(orders)
@@ -259,11 +325,12 @@ export async function openCase(db:DB,owner:string,id:string,sku:string,quantity:
   requireThat(Number.isSafeInteger(quantity) && quantity > 0 && reason.trim() && reason.length <= 500,'Nội dung khiếu nại không hợp lệ.');
   return db.transaction(async tx => {
     const order = await buyerOrder(tx,owner,id);
-    requireThat(order.deliveredAt && ['delivered','completed'].includes(order.status),'Chỉ gửi yêu cầu khi hàng đã giao.');
+    requireThat(order.deliveredAt && afterDelivery.includes(order.status),'Chỉ gửi yêu cầu khi hàng đã giao.');
     const delivered = await tx.select({sum:sql<number>`coalesce(sum(${shippedLots.quantity}),0)`.mapWith(Number)}).from(shippedLots)
       .where(and(eq(shippedLots.order,id),eq(shippedLots.sku,sku)));
+    // A pre-handover removal was never included in the shipped quantity.
     const [used] = await tx.select({sum:sql<number>`coalesce(sum(${cases.quantity}),0)`.mapWith(Number)}).from(cases)
-      .where(and(eq(cases.order,id),eq(cases.sku,sku),ne(cases.status,'declined'),ne(cases.status,'replaced')));
+      .where(and(eq(cases.order,id),eq(cases.sku,sku),notInArray(cases.status,['declined','replaced','removed'])));
     requireThat(quantity + used.sum <= delivered[0].sum,'Số lượng vượt phần còn có thể đổi trả.');
     const group = order.snapshot.deliveryClass ?? 'regular';
     const defaults = {fresh:24,fragile:72,regular:168};

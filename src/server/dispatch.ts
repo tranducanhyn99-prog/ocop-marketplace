@@ -162,9 +162,8 @@ export async function dispatch(
         ['delivered', 'completed'].includes(o.status) && o.snapshot.method === 'cod' && amount === o.total,
         'Chỉ ghi nhận đủ COD sau khi giao đủ.',
       );
-      if (o.captured === amount) return;
-      requireThat(o.captured === 0);
-      await tx.update(orders).set({ captured: amount }).where(eq(orders.id, id));
+      if (o.codCapturedAt) return;
+      await deliverOrder(tx, shop, id, now, amount);
       return note('Đã đối chiếu COD mô phỏng ' + amount + ' đ.');
     }
     if (action === 'returned') {

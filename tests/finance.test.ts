@@ -15,7 +15,7 @@ async function example() {
   const [product] = await db.insert(products).values({shop:shop.id,producer:memberA.id,draft:content,published:content}).returning();
   const [sku] = await db.insert(productSkus).values({product:product.id,shop:shop.id,code:'SKU',grams:50,package:'Hộp',price:50000}).returning();
   const [batch] = await db.insert(checkoutBatches).values({owner:customer.id,key:crypto.randomUUID(),request:'fixture'}).returning();
-  const [order] = await db.insert(checkoutOrders).values({batch:batch.id,shop:shop.id,total:530000,captured:530000,status:'completed',deliveredAt:date(1),completedAt:date(2),
+  const [order] = await db.insert(checkoutOrders).values({batch:batch.id,shop:shop.id,total:530000,captured:530000,codCapturedAt:date(1),status:'completed',deliveredAt:date(1),completedAt:date(2),
     snapshot:{address:'mẫu',province:'46',service:'standard',eta:date(1).toISOString(),goods:500000,fee:30000,commissionBasisPoints:300,method:'cod',lines:[{sku:sku.id,code:sku.code,product:product.id,name:content.name,unitPrice:50000,quantity:10,grams:50,remainingHours:0}]}}).returning();
   const [a,b] = await db.insert(inventoryLots).values([{sku:sku.id,code:'LO-A',quantity:0,producer:memberA.id},{sku:sku.id,code:'LO-B',quantity:0,producer:memberB.id}]).returning();
   await db.insert(shippedLots).values([{order:order.id,sku:sku.id,lot:a.id,producer:memberA.id,quantity:6},{order:order.id,sku:sku.id,lot:b.id,producer:memberB.id,quantity:4}]);

@@ -11,23 +11,23 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | Phase | Ticket | Công việc | Trạng thái | Bằng chứng |
 | :---: | --- | --- | --- | --- |
 | 01 | [T03 · #4](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/4) | Khởi tạo ứng dụng và môi trường Docker | Hoàn tất | [PR #72](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/72) đã merge, Issue #4 đã đóng |
-| 01 | [T05 · #6](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/6) | Thiết lập kiểm thử tự động và CI | Chờ review | Commit `3aabd3b`: lint/build, 38 Vitest và 6 Playwright đạt local; chưa chạy GitHub Actions |
-| 01 | [T06 · #7](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/7) | Hoàn thiện môi trường demo ban đầu | Chờ phụ thuộc | DB demo riêng; reset lặp, ba ca từ chối và 6 Playwright đạt local; còn chờ T04/T05 |
+| 01 | [T05 · #6](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/6) | Thiết lập kiểm thử tự động và CI | Chờ review | #86 đã merge; cặp CI đỏ/xanh của lỗi E2E đã ghi tại #6, Issue vẫn mở |
+| 01 | [T06 · #7](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/7) | Hoàn thiện môi trường demo ban đầu | Chờ phụ thuộc | #87 đã merge; A đã chạy lại reset demo và ba ca từ chối; Issue vẫn mở |
 | 02 | [T08 · #9](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/9) | Kiểm tra quyền theo vai trò và phạm vi | Chờ review | `467c0a2`: API và điều hướng không gian; E2E hai gian hàng |
 | 02 | [T10 · #11](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/11) | Chuyển vai trò và ghi nhật ký cấp quyền | Chờ review | `84e2761`, `c50cd0f`: vai trò được cấp, mất quyền sau thu hồi và nhật ký |
 | 02 | [T12 · #13](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/13) | Quản lý địa chỉ và xác minh số điện thoại | Chờ review | E2E CRUD, mặc định, truy cập chéo, OTP sai/hết hạn/đã dùng |
 | 03 | [T14 · #15](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/15) | Lập hồ sơ người sản xuất | Chờ review | E2E: tự bật Producer, nhập hộ có đồng ý, xác nhận bản nháp |
-| 03 | [T16 · #17](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/17) | Xác nhận liên kết thành viên HTX hai chiều | Chờ review | E2E: hai lần duyệt đồng thời chỉ một liên kết; kết thúc giữ lịch sử |
-| 03 | [T18 · #19](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/19) | Công khai gian hàng và câu chuyện HTX | Chờ review | E2E: chỉ bản đã duyệt; nhãn 30 ngày; Chrome MCP có ảnh/video cục bộ |
+| 03 | [T16 · #17](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/17) | Xác nhận liên kết thành viên HTX hai chiều | Chờ review | PR #89: duyệt lại hồ sơ HTX không làm sai tỉnh/thành hoặc loại chủ thể của liên kết đang hiệu lực |
+| 03 | [T18 · #19](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/19) | Công khai gian hàng và câu chuyện HTX | Chờ review | #90: E2E gian hàng/HTX, SKU công bố, OCOP còn hiệu lực và trạng thái trống; nhãn mới 30 ngày |
 | 04 | [T20 · #21](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/21) | Soạn sản phẩm, biến thể và mùa vụ | Chờ review | E2E nháp, nhiều SKU và chặn SKU trùng; ảnh mẫu |
 | 04 | [T21 · #22](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/22) | Liên kết từng sản phẩm bán qua HTX | Chờ review | E2E xác nhận hai phía và thỏa thuận rút |
 | 04 | [T23 · #24](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/24) | Ngăn bán trùng giữa thành viên và HTX | Chờ review | E2E phân xử và hiển thị một niêm yết; checkout kiểm lại ở T40 |
 | 05 | [T25 · #26](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/26) | Nhập và điều chỉnh tồn theo lô | Chờ review | E2E nhập 8, điều chỉnh 6 và cách ly |
 | 05 | [T28 · #29](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/29) | Tính tồn khả dụng, cảnh báo và đề xuất lô FEFO | Chờ review | E2E theo ETA, FEFO nhiều lô và ngưỡng 10; còn giá/hạn công khai cho người mua, review A và phụ thuộc T25/T26 |
 | 05 | [T30 · #31](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/31) | Cách ly lô và hiển thị cảnh báo thu hồi | Chờ review | E2E QR công khai sau cách ly; đối chiếu đơn thực xuất ở T50 |
-| 06 | [T32 · #33](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/33) | Tìm kiếm tiếng Việt theo ba nhóm kết quả | Đang làm | Tìm không dấu, phân trang, gần đúng khi rỗng; còn gợi ý khi nhập |
-| 06 | [T34 · #35](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/35) | Tuyển chọn bộ sưu tập và chia sẻ sản vật | Đang làm | Bộ sưu tập và chia sẻ P0; còn quản trị nội dung, kiểm tra Zalo |
-| 06 | [T36 · #37](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/37) | Hoàn thiện trang chủ và điều hướng mua sắm | Đang làm | Khối dữ liệu đã duyệt; còn bỏ danh mục mẫu và khối bán chạy |
+| 06 | [T32 · #33](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/33) | Tìm kiếm tiếng Việt theo ba nhóm kết quả | Đang làm | #90: gợi ý sản phẩm/danh mục công khai khi rỗng; còn gợi ý khi nhập |
+| 06 | [T34 · #35](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/35) | Tuyển chọn bộ sưu tập và chia sẻ sản vật | Đang làm | Bộ sưu tập và chia sẻ P0; còn quản trị nội dung và chia sẻ trực tiếp qua Zalo |
+| 06 | [T36 · #37](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/37) | Hoàn thiện trang chủ và điều hướng mua sắm | Đang làm | Khối dữ liệu đã duyệt; còn khối bài viết (T34), bán chạy từ đơn và giỏ dữ liệu demo |
 | 07 | [T38 · #39](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/39) | Giữ và phân bổ tồn an toàn khi có tranh chấp | Chờ review | E2E API trên PostgreSQL: 5 hộp, 4 + 4 → 200/409, còn 1; T28 cần A review |
 | 07 | [T40 · #41](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/41) | Xác nhận đặt hàng và lưu từng đơn độc lập | Chờ review | Tách theo gian hàng/điều kiện; xác nhận không trùng, điều kiện đổi trả về dự kiến; A đối chiếu T39 |
 | 07 | [T42 · #43](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/43) | Thanh toán trực tuyến và đối chiếu giao dịch mẫu | Chờ review | QR và VNPAY mô phỏng, E2E 550.000đ; chưa chạy VNPAY Sandbox nhà cung cấp |
@@ -74,6 +74,12 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-21 | Phase 9 · T56/T58/T60/T62 | 52 Vitest, 20 Playwright desktop/mobile, migrate, seed, lint, build đạt; ảnh/video và tệp Excel/PDF mẫu ở `tests/evidence/TV_B/Phase-7-8-9`. | Chưa commit/push hay review A. Chi trả mô phỏng; lịch bên ngoài, dashboard A và 8 báo cáo vận hành cần đối chiếu. | A kiểm thử lại trên PR sau khi đồng bộ các nhánh nền; giữ Issues mở tới nghiệm thu. |
 
 | 2026-12-21 | Phase 7–9 · Rà soát trước nghiệm thu A | PostgreSQL mới: 53 Vitest, 20 Playwright desktop/mobile, migration `0018`, seed, lint, build đạt. Ràng tỉnh vào địa chỉ, kiểm tra giữ đủ lô khi nhận kết quả thu, thêm seed demo và phiếu nghiệm thu. | Còn review chéo, PR nền, VNPAY Sandbox nếu cần, và các phần gắn với A ghi trong `docs/nghiem-thu-phase-7-9.md`. | A chạy phiếu nghiệm thu; không đóng ticket khi chưa review. |
+
+| 2026-12-21 | Phản hồi review A · #88/#89/#90/#92 | Bổ sung OpenAPI, khóa địa phương HTX, sửa race khi chờ bản nháp, tạm giữ OCOP, trả theo thực giao, thu COD bổ sung và vai trò checkout. #88–#90 CI đạt; bản tích hợp trên PostgreSQL mới: migration `0019`, seed, lint, build, 69 Vitest và 20 Playwright đạt. | Còn nghiệm thu VNPAY Sandbox qua nhà cung cấp; nội dung T34/T36 ghi phụ thuộc và phần chưa làm, không đóng Issue. | Nhờ A review lại đúng commit và merge theo thứ tự nhánh nền. |
+
+| 2026-12-21 | T16 · Xử lý nhận xét lần hai trên [PR #89](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/89) | Giữ bản duyệt cũ nếu HTX đổi tỉnh hoặc loại chủ thể khi còn thành viên; thử cả hai thứ tự duyệt lại và nhận thành viên. PostgreSQL 17: 46 Vitest, 12 Playwright desktop/mobile, lint và build đạt. | Chờ A review lại. | Kiểm tra CI của bản sửa trước khi ghép. |
+
+| 2026-12-21 | T18/T32/T34/T36 · Sửa theo review #90 | Bổ sung SKU và OCOP công khai cho gian hàng/HTX, gợi ý danh mục khi tìm không có kết quả; 44 Vitest và 18 Playwright desktop/mobile đạt trên PostgreSQL 17 trước ghép bản sửa #89. Tách cách thử phần đã có và các ca nghiệm thu sau tại `docs/ban-giao-t34-t36.md`. | T34 còn quản trị nội dung/Zalo trực tiếp. T36 còn bài viết, bán chạy từ dữ liệu đơn và giỏ demo; chưa ghi nhận hoàn tất. | Kiểm tra lại sau khi ghép #89, gửi A review #90. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

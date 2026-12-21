@@ -44,6 +44,12 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     const query = encodeURIComponent(`ca phe dak lak ${code}`);
     const search = () => context.request.get(`/api/tim-kiem?group=product&q=${query}`);
     expect((await (await search()).json()).items).not.toContainEqual(expect.objectContaining({ id: rows[0].id }));
+    const publicShop = `/gian-hang/${shop.id}`;
+    await page.goto(publicShop);
+    await expect(page.getByText('Chưa có sản phẩm công bố.')).toBeVisible();
+    await expect(page.getByText('Chưa có chứng nhận OCOP còn hiệu lực.')).toBeVisible();
+    await expect(page.getByRole('link', { name: title })).toHaveCount(0);
+    await expect(page.getByText(code.toUpperCase(), { exact: false })).toHaveCount(0);
     await page.goto('/duyet-san-pham');
     await expect(page).toHaveURL(/khong-gian/);
     const [moderator] = await db.insert(users).values({ email: `${randomUUID()}@example.org`, verified: true, platform: 'Moderator' }).returning();
@@ -55,6 +61,9 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     await page.getByRole('link', { name: 'Duyệt sản phẩm' }).click();
     await page.getByRole('article', { name: title, exact: true }).getByRole('button', { name: 'Công bố sản phẩm' }).click();
     await expect.poll(async () => (await (await search()).json()).items).toContainEqual({ id: rows[0].id, name: title });
+    await page.goto(publicShop);
+    await expect(page.getByRole('link', { name: title })).toBeVisible();
+    await expect(page.getByText('Chưa có chứng nhận OCOP còn hiệu lực.')).toBeVisible();
     await page.goto('/xac-minh-ocop');
     await page.getByRole('combobox', { name: 'Sản phẩm', exact: true }).selectOption(rows[0].id);
     await page.getByLabel('Số chứng nhận').fill(`DEMO-${code}`);
@@ -65,6 +74,13 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     await expect(page.getByRole('status')).toHaveText('Đã cập nhật chứng nhận.');
     expect((await (await page.request.get(`/api/tim-kiem?group=product&q=${query}&stars=3`)).json()).items).toContainEqual({ id: rows[0].id, name: title });
     await context.clearCookies();
+    await page.goto(publicShop);
+    const product = page.getByRole('article', { name: title });
+    await expect(product.getByRole('link', { name: title })).toHaveAttribute('href', `/san-pham/${rows[0].id}`);
+    await expect(product.getByRole('listitem').filter({ hasText: code.toUpperCase() })).toHaveCount(2);
+    await expect(product.getByText(/Gói lớn.*500 g.*150\.000 đ/)).toBeVisible();
+    await expect(product.getByText(/OCOP 3 sao · hiệu lực đến/)).toBeVisible();
+    await expect(page.getByText(`DEMO-${code}`, { exact: false })).toHaveCount(0);
     await page.goto('/');
     const shelf = page.getByRole('region', { name: 'Khám phá danh mục đã công bố' });
     await expect(shelf.getByRole('heading', { name: 'OCOP 3 sao còn hiệu lực' })).toBeVisible();

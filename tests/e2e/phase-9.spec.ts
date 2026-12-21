@@ -15,7 +15,7 @@ test('finance exports Excel/PDF and denies downloads under unrelated roles',asyn
     await db.insert(invitations).values([{shop:shop.id,member:employee.id,status:'active',role:'FinanceStaff'},
       {shop:shop.id,member:warehouse.id,status:'active',role:'WarehouseStaff'}]);
     const [batch]=await db.insert(checkoutBatches).values({owner:buyer.id,key:crypto.randomUUID(),request:'fixture'}).returning();
-    const [order]=await db.insert(checkoutOrders).values({batch:batch.id,shop:shop.id,total:530000,captured:530000,status:'completed',deliveredAt:new Date(),completedAt:new Date(),
+    const [order]=await db.insert(checkoutOrders).values({batch:batch.id,shop:shop.id,total:530000,captured:530000,codCapturedAt:new Date(),status:'completed',deliveredAt:new Date(),completedAt:new Date(),
       snapshot:{address:'mẫu',province:'46',service:'standard',eta:new Date().toISOString(),goods:500000,fee:30000,commissionBasisPoints:300,method:'cod',lines:[]}}).returning();
     await db.insert(refunds).values({order:order.id,key:'partial',method:'cod',goods:100000,shipping:0,reason:'Mô phỏng',status:'completed',completedAt:new Date()});
     const token=await issue(db,employee.id,'session');

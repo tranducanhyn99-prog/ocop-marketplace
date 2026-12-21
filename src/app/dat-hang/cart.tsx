@@ -73,8 +73,10 @@ export function CheckoutCart({
   addresses,
   buyNow,
   guest,
+  sandbox,
 }: {
   guest: boolean;
+  sandbox: boolean;
   addresses: { id: string; address: string; province: string }[];
   buyNow: boolean;
 }) {
@@ -304,7 +306,7 @@ export function CheckoutCart({
                     >
                       <option value="">Chọn riêng từng đơn</option>
                       <option value="vietqr">VietQR mô phỏng</option>
-                      <option value="sandbox">VNPAY mô phỏng</option>
+                      <option value="sandbox">{sandbox ? "VNPAY Sandbox" : "VNPAY mô phỏng"}</option>
                     </select>
                   </label>
                 )}
@@ -335,7 +337,7 @@ export function CheckoutCart({
                         >
                           <option value="cod">COD</option>
                           <option value="vietqr">VietQR mô phỏng</option>
-                          <option value="sandbox">VNPAY mô phỏng</option>
+                          <option value="sandbox">{sandbox ? "VNPAY Sandbox" : "VNPAY mô phỏng"}</option>
                         </select>
                       </label>
                     )}
