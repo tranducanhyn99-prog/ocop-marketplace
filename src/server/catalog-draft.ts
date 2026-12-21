@@ -10,8 +10,9 @@ import { cooperativeRecords, events, productSkus, products, shops, users } from 
 export const seasons = ['Đang vào mùa', 'Trái mùa', 'Sắp thu hoạch'] as const;
 const line = z.string().trim().min(1).max(500);
 const photo = z.enum(['', 'hills', 'dau', 'coffee']);
-const content = z.object({ name: line, category: line, tags: z.string().max(250), origin: line,
+export const content = z.object({ name: line, category: line, tags: z.string().max(250), origin: line,
   storage: line, ingredients: line, process: line, season: z.enum(seasons), photo,
+  manufacturer: line.optional(),
   brand: z.string().trim().max(100).optional(),
   transport: z.enum(['ambient', 'cold']).optional(),
   shippingClass: z.enum(['fresh','regular','fragile']).optional(), packingGroup: z.string().trim().max(60).optional(),
@@ -93,12 +94,14 @@ export async function publishDraft(db: DB, active: Grant, actor: string, id: str
     await lockProducer(tx, record.producer);
     const [candidate] = await tx.select().from(products).where(eq(products.id, id)).for('update');
     requireThat(candidate, 'Không tìm thấy sản phẩm.');
-    await enforceDuplicateGate(tx, candidate);
+    requireThat(candidate.reviewState==='pending','Hồ sơ không còn chờ duyệt.');
+    await requireCategory(tx,candidate.draft.category);
+    await enforceDuplicateGate(tx, {...candidate,published:null});
     const [shop] = await tx.select({ owner: shops.owner }).from(shops).where(eq(shops.id, candidate.shop));
     requireThat(shop && (shop.owner === candidate.producer || await hasActiveProductCooperation(tx, id, candidate.producer, candidate.shop)),
       'Cần liên kết sản phẩm còn hiệu lực để HTX đứng bán.');
-    const [row] = await tx.update(products).set({ published: sql`${products.draft}` })
-      .where(and(eq(products.id, id), eq(products.confirmed, true), isNull(products.published))).returning();
+    const [row] = await tx.update(products).set({ reviewState:"approved",reviewedAt:new Date(),feedback:null,published: sql`${products.draft}` })
+      .where(and(eq(products.id, id), eq(products.confirmed, true),eq(products.reviewState,"pending"))).returning();
     requireThat(row, 'Sản phẩm chưa được xác nhận hoặc đã công bố.');
     await tx.insert(events).values({ actor, role: active.role, target: 'product/' + id, before: 'draft', after: 'published', reason: 'Duyệt sản phẩm địa phương' });
   });

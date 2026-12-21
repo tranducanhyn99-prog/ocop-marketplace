@@ -35,7 +35,7 @@ export async function reviewDuplicate(db: DB, active: Grant, actor: string, id: 
     requireThat(item);
     await lockProducer(tx, item.producer);
     const [other] = await tx.select().from(products).where(and(eq(products.id, otherId), eq(products.producer, item.producer)));
-    requireThat(other && (await duplicateCandidates(tx, item)).some(({ item }) => item.id === otherId), 'Không tìm thấy cặp nghi trùng.');
+    requireThat(other && (await duplicateCandidates(tx, {...item,published:null})).some(({ item }) => item.id === otherId), 'Không tìm thấy cặp nghi trùng.');
     const [left, right] = [id, otherId].sort();
     const [previous] = await tx.select().from(decisions).where(and(eq(decisions.left, left), eq(decisions.right, right)));
     await tx.insert(decisions).values({ left, right, equivalent }).onConflictDoUpdate({ target: [decisions.left, decisions.right], set: { equivalent } });

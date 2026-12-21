@@ -20,7 +20,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 03 | [T15 · #16](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/16) | Duyệt hồ sơ và kích hoạt gian hàng | Đang làm | [Đã merge #79](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/79) · Issue mở · [PR](https://github.com/tranducanhyn99-prog/ocop-marketplace/pulls?q=head%3Afeature%2Ft15-duyet-gian-hang) |
 | 03 | [T17 · #18](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/18) | Mời và phân quyền nhân viên gian hàng | Đang làm | [Đã merge #80](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/80) · Issue mở · [PR](https://github.com/tranducanhyn99-prog/ocop-marketplace/pulls?q=head%3Afeature%2Ft17-nhan-vien) |
 | 04 | [T19 · #20](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/20) | Quản lý danh mục và đề xuất ngành hàng | Chờ review | `feature/t19-danh-muc` |
-| 04 | [T22 · #23](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/23) | Duyệt và công bố sản phẩm địa phương | Chờ phụ thuộc | — |
+| 04 | [T22 · #23](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/23) | Duyệt và công bố sản phẩm địa phương | Chờ review | `feature/t22-duyet-san-pham` |
 | 04 | [T24 · #25](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/25) | Xác minh, gia hạn và gỡ huy hiệu OCOP | Chờ phụ thuộc | — |
 | 05 | [T26 · #27](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/27) | Cấu hình vùng giao và mô phỏng phí vận chuyển | Chờ phụ thuộc | — |
 | 05 | [T27 · #28](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/28) | Ghi và xác nhận nhật ký sản xuất theo lô | Chờ phụ thuộc | — |
@@ -76,6 +76,7 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-21 | A review B · PR #86–#92 | Bản 3dc5aeb, PostgreSQL 17 riêng. Migration, seed, lint, build, 53/53 Vitest, 20/20 Playwright và reset demo đạt. Đã ghi nhận xét trên 7 PR. | Ba ca bổ sung tái hiện lỗi [đổi tỉnh sau liên kết](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/89#pullrequestreview-6433794109), [thu hồi OCOP và đổi trả một phần](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/92#pullrequestreview-6433794379). CI #89 timeout desktop. | Chờ B sửa, chạy lại các ca lỗi và CI trước khi hợp nhất. |
 | 2026-12-21 | A tích hợp T05, T06 và minh chứng Phase 4–6 | #86, #87 và #91 đã merge vào dev. Cả ba lượt CI đạt, [bản da0ff86](https://github.com/tranducanhyn99-prog/ocop-marketplace/actions/runs/50708412827). | Đã gửi checklist cho B trên #88, #89, #90 và #92. | Chờ B sửa và gửi lại để review. |
 | 2026-12-21 | T19 · Bản nháp | Danh mục ba cấp, đề xuất, ẩn nhánh. Kiểm thử tests/t19.test.ts. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
+| 2026-12-21 | T22 · Bản nháp | Duyệt lại nội dung, nhắc 24 giờ và đổi giá có nhật ký. tests/t22.test.ts. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

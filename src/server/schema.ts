@@ -97,6 +97,10 @@ export const products = pgTable('catalog_product', {
   draft: jsonb().$type<import('./catalog-draft').ProductContent>().notNull(),
   published: jsonb().$type<import('./catalog-draft').ProductContent>(),
   confirmed: boolean().notNull().default(false),
+  reviewState:text().notNull().default('pending'),
+  submittedAt:timestamp({withTimezone:true}).notNull().defaultNow(),
+  reviewedAt:timestamp({withTimezone:true}),
+  feedback:text(),
   salesPaused: boolean().notNull().default(false),
 });
 
