@@ -27,6 +27,10 @@ Mở `http://localhost:3001`. Lệnh in tài khoản/mật khẩu **mới, chỉ
 
 Chạy tự động: `npm run db:migrate`, `npm run db:seed`, `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e -- --workers=2`. Dùng DB test riêng theo README dự án, **không trỏ Vitest/Playwright vào DB demo**. [Log trên PostgreSQL mới, ảnh/video và tệp mẫu](../tests/evidence/TV_B/Phase-7-8-9/README.md).
 
+## Ghép với nhánh giao nhận của A
+
+Không sửa nhánh A tại `22f9fac`. Khi ghép, đối chiếu journal Drizzle trước khi chạy migration: giữ `0019_cod_collection_time` của B và xử lý thứ tự hoặc mã migration nếu trùng. Giữ cả mốc `codCapturedAt` (thời điểm xác nhận thực thu, không phải thời điểm giao) và ETA có thời gian chuẩn bị của A. Chạy thử cả migration DB trống lẫn DB đã có dữ liệu; thử thu COD sau mốc chốt và đổi tuyến có thời gian chuẩn bị trước khi nghiệm thu.
+
 ## Cổng còn mở — không tính là đã nghiệm thu
 
 - VNPAY mặc định **mô phỏng** theo Q1. Adapter VNPAY Sandbox đã có kiểm thử hợp đồng cục bộ (chuyển hướng, IPN xác thực, sai tiền, callback lặp, hết hạn). Để thử end-to-end với VNPAY, bật `MV_VNPAY_SANDBOX=1`, cấp `MV_VNPAY_TMN_CODE`, `MV_VNPAY_HASH_SECRET`, `MV_VNPAY_RETURN_ORIGIN` (HTTPS công khai), đăng ký IPN `/api/checkout/vnpay/ipn` bằng cấu hình nhà cung cấp. Reverse proxy phải ghi đè `X-Forwarded-For` bằng IP người mua. Không đưa secret vào Git/chat và không dùng thông tin production. Chưa có kết quả qua VNPAY bên ngoài.
