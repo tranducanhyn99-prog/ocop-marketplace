@@ -17,6 +17,12 @@ body:has(.account) {
   box-shadow: 0 12px 50px #224e3210;
   overflow-wrap: anywhere;
 }
+.account .public-cover {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
 .account h1,
 .account h2 {
   font-family: Lora, Georgia, serif;

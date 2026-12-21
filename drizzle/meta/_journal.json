@@ -36,6 +36,104 @@
       "when": 1797601088673,
       "tag": "0004_staff",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797774734694,
+      "tag": "0005_customer_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797775715069,
+      "tag": "0006_producer_cooperative",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797777977700,
+      "tag": "0007_catalog_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797778029365,
+      "tag": "0008_vietnamese_search",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797779140408,
+      "tag": "0009_inventory_lots",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797779631775,
+      "tag": "0010_product_cooperation",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797780469778,
+      "tag": "0011_product_duplicate_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797782818488,
+      "tag": "0012_delivery_routes",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797783121329,
+      "tag": "0013_product_ocop_certificate",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797785565335,
+      "tag": "0014_phase_7_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797792013865,
+      "tag": "0015_phase_8_after_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797792881215,
+      "tag": "0016_phase_9_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797793261084,
+      "tag": "0017_settlement_totals_bigint",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797794106875,
+      "tag": "0018_order_address_province",
+      "breakpoints": true
     }
   ]
 }

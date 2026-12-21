@@ -180,6 +180,8 @@ export default function Market() {
           </button>
         </div>
         <nav className="wrap links" aria-label="Khu vực">
+          <a href="/tim-kiem">Tìm trong danh mục đã công bố</a>
+          <a href="/bo-suu-tap">Bộ sưu tập đặc sản</a>
           {(['Trang chủ', 'Khám phá'] as const).map((v) => (
             <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
               {v}

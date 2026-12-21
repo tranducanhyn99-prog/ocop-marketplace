@@ -81,7 +81,7 @@ node --env-file=.env.phase1-demo.local --import tsx scripts/demo-reset.ts
 node --env-file=.env.phase1-demo.local node_modules/next/dist/bin/next dev --port 3001
 ```
 
-Mở <http://localhost:3001> và `/technical`. Reset chỉ khôi phục bản ghi kỹ thuật của Phase 1, không xóa bảng tài khoản hay tệp riêng của các phase sau. Lệnh từ chối chạy nếu môi trường, tên DB hoặc địa chỉ DB demo không khớp. Để kiểm tra reset lặp và các ca từ chối, chạy `node --env-file=.env.phase1-demo.local --import tsx scripts/check-demo-reset.ts`. Dừng máy chủ dev, chạy `npm run build` và `node --env-file=.env.phase1-demo.local node_modules/@playwright/test/cli.js test` để kiểm tra trình duyệt trên DB demo.
+Mở <http://localhost:3001> và `/technical`. Reset chỉ khôi phục bản ghi kỹ thuật của Phase 1, không xóa bảng tài khoản hay tệp riêng của các phase sau. Lệnh từ chối chạy nếu môi trường, tên DB hoặc địa chỉ DB demo không khớp. Để kiểm tra reset lặp và các ca từ chối, chạy `node --env-file=.env.phase1-demo.local --import tsx scripts/check-demo-reset.ts`. Dừng máy chủ dev, chạy `npm run build` và `node --env-file=.env.phase1-demo.local node_modules/@playwright/test/cli.js test tests/e2e/phase-1.spec.ts` để kiểm tra trình duyệt Phase 1 trên DB demo.
 
 ## Bản demo P0
 
@@ -107,6 +107,24 @@ Mở [/tai-khoan](http://localhost:3000/tai-khoan) sau khi chạy migration. Đ�
 T11 dùng GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET và GOOGLE_REDIRECT_URI (ví dụ http://localhost:3000/api/google) cấu hình riêng phía máy chủ. Đăng ký đúng URL callback ở Google. CI thay thế bước đổi mã bằng danh tính giả. Không tự nối danh tính với tài khoản mật khẩu trùng email.
 
 T13–T15 dùng /ban-hang và /kiem-duyet. Dùng ảnh PNG/JPEG và tài liệu TXT/PDF giả lập dưới 400 KB mỗi tệp. Để thử duyệt trên PostgreSQL demo, tạo hai tài khoản đã xác minh khác chủ hồ sơ. Trong bảng mv_user, người quản lý DB đặt platform cho từng tài khoản bằng Moderator hoặc Admin. Đây là cấu hình test tạm thời chờ tích hợp T08/T10. Chỉ Moderator xử lý hồ sơ mới, chỉ Admin giải quyết yêu cầu xem xét lại. Quyết định lưu trong mv_event. Bản đã duyệt được tham chiếu bởi mv_shop.
+
+### Phân quyền, địa chỉ và OTP Phase 2
+
+Mở `/khong-gian` sau đăng nhập để chọn một vai trò đã cấp. API `/api/gian-hang/<id>/quyen` và điều hướng của không gian dùng cùng phạm vi đang chọn, không cộng quyền từ vai trò khác. Quyền nhân viên bị thu hồi có hiệu lực ở yêu cầu kế tiếp; quản trị hệ thống có thể xem nhật ký từ không gian của mình. Quyền nguồn vẫn đến từ dữ liệu tài khoản, chủ gian hàng và lời mời nhân viên hiện có.
+
+Mở `/dia-chi` với vai trò Customer. Chỉ đặt `MV_DEMO_OTP=1` trong môi trường demo/test với số giả lập: mã được trả cho người dùng đang thao tác, không có SMS thật. Mã hết hạn sau 5 phút và cho một lần thử; tạo mã cho số mới không giữ xác minh của số cũ.
+
+Sau khi migrate và seed DB test, build rồi chạy `npm run test:e2e -- tests/e2e/phase-2.spec.ts`. Bộ test yêu cầu ứng dụng và fixture dùng chung `mienviet_test` hoặc `mienviet_ci`, không chạy trên dev/demo. CI cung cấp cả `DATABASE_URL` và `TEST_DATABASE_URL`; local mặc định đọc `.env.test.local`.
+
+### Hồ sơ Producer, liên kết và trang HTX (Phase 3)
+
+Sau migration, vào `/ho-so-san-xuat` để tự bật Producer, lưu nơi sản xuất và cho phép một HTX nhập hộ. Quản lý HTX chọn vai trò tương ứng tại `/khong-gian`. Nếu HTX cũ thiếu mã tỉnh/thành, bổ sung mã trong hồ sơ bán hàng và duyệt lại trước khi kích hoạt liên kết; không suy từ địa chỉ dạng chữ. Trang `/gian-hang/<id>` và `/htx/<id>` chỉ đọc hồ sơ đã duyệt, dùng ảnh mẫu được duyệt; không công khai tệp hồ sơ riêng. Gian hàng trước migration không có mốc kích hoạt thì không hiện nhãn mới.
+
+Chạy `npm run test:e2e -- tests/e2e/phase-3.spec.ts` sau khi migrate, seed và build trên DB test. Playwright tạo fixture giả lập và lưu ảnh theo dự án desktop/mobile trong `test-results/`.
+
+### Bản nháp danh mục và tìm kiếm (Phase 4–6, đang triển khai)
+
+Migrate DB trước khi mở `/san-pham-nhap` với vai trò Seller hoặc quản lý HTX. Dữ liệu nháp chỉ xem được trong phạm vi gian hàng hoặc của Producer liên quan. Luồng hỗ trợ lưu nháp, thêm nhiều SKU và dùng ảnh mẫu. Sau khi công bố, biến thể không được sửa qua luồng nháp. Moderator công bố bản đã xác nhận tại `/duyet-san-pham`; chưa có upload Cloudinary. Producer và quản lý HTX xác nhận từng sản phẩm tại `/lien-ket-san-pham`. HTX đứng bán sản phẩm của thành viên cần liên kết sản phẩm và tư cách thành viên còn hiệu lực. Khi rút, hai bên phải thống nhất phương án cho hàng tồn và đơn đang xử lý; trang liên kết giữ lịch sử. Khi cùng Producer có bản ở gian hàng riêng và HTX với thành phần và quy trình trùng sau chuẩn hóa, `/duyet-san-pham` đưa cặp vào phân xử, không tự kết luận theo tên hay bao bì. Nếu xác nhận trùng, Seller phải dừng nhận đơn mới ở bản riêng trước khi kích hoạt liên kết HTX; chỉ mở bán lại sau khi hết xung đột. Gợi ý hiện dựa trên nội dung đã chuẩn hóa, chưa đối chiếu ngữ nghĩa hay bảng giống nguyên liệu. Tại `/kho-hang`, Seller hoặc nhân viên kho nhập, điều chỉnh và cách ly lô theo SKU đã công bố. Seller cấu hình tuyến mô phỏng tại `/vung-giao`. Khi chọn tuyến ở kho, FEFO dùng ETA của tuyến và hạn dùng tối thiểu của SKU, báo phí và lý do nếu không hỗ trợ; không giữ tồn. Màn hình có cảnh báo tồn thấp và lô cận hạn. Trang `/truy-xuat/<id>` hiển thị thông tin công khai của lô và cảnh báo cách ly, không hiển thị số tồn. Mở mã QR từ trang truy xuất; khi in mã để quét bằng điện thoại khác, đặt `MV_PUBLIC_ORIGIN` thành URL truy cập được (không dùng localhost của máy phát triển). Trang `/tim-kiem` và API `/api/tim-kiem` chỉ đọc dữ liệu đã công bố, với ba nhóm `product`, `shop`, `cooperative`. Bộ lọc sản phẩm gồm danh mục, mùa vụ, tỉnh/thành, giá tối đa, tồn đủ điều kiện tại kho và hạng sao OCOP; tồn theo địa chỉ nhận phải kiểm tra theo tuyến riêng. `/bo-suu-tap` lấy sản phẩm từ cùng nguồn công khai; `/san-pham/<id>` có sao chép liên kết và QR sản phẩm. Moderator ghi xác minh hoặc thu hồi chứng nhận giả lập tại `/xac-minh-ocop`. PostgreSQL cần cho phép migration tạo `unaccent` và `pg_trgm`. Kiểm thử: `npm run test:e2e -- tests/e2e/phase-4.spec.ts` sau khi migrate, seed và build trên DB test.
 
 ### Kiểm tra tích hợp T07–T17
 

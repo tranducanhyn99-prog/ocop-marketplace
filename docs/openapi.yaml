@@ -3,6 +3,30 @@ info:
   title: Miền Việt — API nền tảng
   version: 0.1.0
 paths:
+  /api/checkout:
+    post:
+      summary: Dự kiến, xác nhận đơn hoặc ghi nhận thanh toán giả lập bằng phiên người mua
+      description: |
+        preview nhận address (UUID), province, service (standard/express) và lines gồm sku (UUID), quantity.
+        confirm nhận cùng dữ liệu, key (UUID chống lặp), accepted (revision từ preview) và đúng một
+        trong common (vietqr/sandbox) hoặc methods (map theo key nhóm đơn, giá trị cod/vietqr/sandbox).
+        Nếu các điều kiện đổi, 409 trả preview mới và không tạo đơn; không tự chọn bỏ dòng thay người mua.
+        demo-payment nhận id, reference và amount (VND nguyên); chỉ nhận giao dịch mẫu, không phải IPN của đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [preview, confirm, demo-payment] }
+      responses:
+        '200': { description: Dự kiến đơn, mã lần đặt hoặc kết quả mẫu }
+        '400': { description: Dữ liệu sai hoặc không đủ điều kiện }
+        '401': { description: Chưa đăng nhập }
+        '409': { description: Điều kiện thay đổi; hiển thị dự kiến mới }
+        '415': { description: Yêu cầu không ở dạng JSON }
   /api/documents:
     get:
       summary: Tải tệp riêng theo quyền của phiên hiện tại

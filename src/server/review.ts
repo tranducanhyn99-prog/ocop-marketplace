@@ -39,7 +39,7 @@ export async function decide(db: DB, actor: string, id: number, after: string, n
         const registration = a.profile.registration.toUpperCase().replace(/\s/g, '');
         await tx
           .insert(shops)
-          .values({ owner: a.owner, application: id, registration })
+          .values({ owner: a.owner, application: id, registration, activatedAt: new Date() })
           .onConflictDoUpdate({ target: shops.owner, set: { application: id, registration } });
       }
       await tx.update(applications).set({ state, reason }).where(eq(applications.id, id));

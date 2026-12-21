@@ -1,0 +1,347 @@
+import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { Invalid, requireThat, type DB } from './account';
+import { writeCaseEvidence } from './case-files';
+import { checkoutLotBalances } from './checkout';
+import { planLots, reservedStatuses } from './lot-planning';
+import { validProvince } from './provinces';
+import { checkoutBatches as batches, checkoutHolds as holds, checkoutOrders as orders, customerAddresses, deliveryRoutes, events, inventoryLots as lots, orderCases as cases, phoneChecks, productCertificates, products, productSkus, refunds, shippedLots } from './schema';
+
+const hour = 3_600_000;
+const beforeHandover = ['held_cod','held_online','allocated'];
+const terminal = ['cancelled','expired'];
+const activeCase = ['open','support','admin'];
+const ids = (...values:string[]) => requireThat(values.every(id => z.uuid().safeParse(id).success),'Mã không hợp lệ.');
+type Order = typeof orders.$inferSelect;
+
+async function buyerOrder(db:DB, owner:string, id:string) {
+  ids(id);
+  const [row] = await db.select({order:orders}).from(orders).innerJoin(batches,eq(batches.id,orders.batch))
+    .where(and(eq(orders.id,id),eq(batches.owner,owner))).for('update',{of:orders});
+  requireThat(row,'Không tìm thấy đơn của bạn.');
+  return row.order;
+}
+async function shopOrder(db:DB, shop:string, id:string) {
+  ids(id);
+  const [order] = await db.select().from(orders).where(and(eq(orders.id,id),eq(orders.shop,shop))).for('update');
+  requireThat(order,'Không tìm thấy đơn của gian hàng.');
+  return order;
+}
+
+async function queueRefund(db:DB,order:Order,key:string,goods:number,shipping:number,reason:string,caseId?:string) {
+  const [existing] = await db.select({id:refunds.id}).from(refunds).where(and(eq(refunds.order,order.id),eq(refunds.key,key)));
+  if (existing || goods + shipping === 0) return;
+  const [used] = await db.select({goods:sql<number>`coalesce(sum(${refunds.goods}),0)`.mapWith(Number),shipping:sql<number>`coalesce(sum(${refunds.shipping}),0)`.mapWith(Number)})
+    .from(refunds).where(eq(refunds.order,order.id));
+  requireThat([goods,shipping].every(n => Number.isSafeInteger(n) && n >= 0) && used.goods + goods <= order.snapshot.goods &&
+    used.shipping + shipping <= order.snapshot.fee && used.goods + used.shipping + goods + shipping <= order.captured + order.reviewAmount,
+    'Khoản hoàn vượt phần tiền hàng, phí giao hoặc số tiền đã thu của đơn.');
+  await db.insert(refunds).values({order:order.id,key,method:order.snapshot.method,goods,shipping,reason,case:caseId});
+}
+async function cancelLocked(db:DB,order:Order,reason:string) {
+  if (order.status === 'cancelled') return;
+  requireThat(beforeHandover.includes(order.status),'Chỉ được tự hủy trước bàn giao.');
+  await db.update(orders).set({status:'cancelled'}).where(eq(orders.id,order.id));
+  if (!order.captured) return;
+  const [used] = await db.select({goods:sql<number>`coalesce(sum(${refunds.goods}),0)`.mapWith(Number),shipping:sql<number>`coalesce(sum(${refunds.shipping}),0)`.mapWith(Number)})
+    .from(refunds).where(eq(refunds.order,order.id));
+  const goods = Math.min(order.snapshot.goods - used.goods,order.captured - used.goods - used.shipping);
+  const shipping = Math.min(order.snapshot.fee - used.shipping,order.captured - used.goods - used.shipping - goods);
+  await queueRefund(db,order,'cancel',goods,shipping,reason);
+}
+export async function cancelOrder(db:DB,owner:string,id:string) {
+  await db.transaction(async tx => cancelLocked(tx,await buyerOrder(tx,owner,id),'Hủy riêng đơn trước bàn giao'));
+}
+
+async function routeFor(db:DB,order:Order,province:string,now:Date) {
+  requireThat(validProvince(province),'Tỉnh/thành không hợp lệ.');
+  const [route] = await db.select().from(deliveryRoutes).where(and(eq(deliveryRoutes.shop,order.shop),eq(deliveryRoutes.province,province),eq(deliveryRoutes.service,order.snapshot.service))).for('share');
+  requireThat(route,'Không hỗ trợ giao ở địa chỉ mới.');
+  for (const line of order.snapshot.lines) {
+    const [p] = await db.select({published:products.published}).from(products).where(eq(products.id,line.product));
+    requireThat(p?.published && p.published.transport !== 'cold' && route.hours <= (p.published.maxDeliveryHours ?? 48),'Không thể giao đúng thời gian cho SKU.');
+  }
+  return {hours:route.hours,eta:new Date(+now + route.hours*hour),fee:route.baseFee + Math.ceil(order.snapshot.lines.reduce((sum,l) => sum + l.grams*l.quantity,0)/1000)*route.feePerKg};
+}
+async function remainingLines(db:DB,order:Order) {
+  const adjusted = await db.select({sku:cases.sku,quantity:cases.quantity}).from(cases)
+    .where(and(eq(cases.order,order.id),eq(cases.status,'removed')));
+  return order.snapshot.lines.map(l => ({...l,quantity:l.quantity - adjusted.filter(c => c.sku === l.sku).reduce((sum,c) => sum+c.quantity,0)}));
+}
+async function heldLots(db:DB,id:string) {
+  return db.select({hold:holds,lot:lots}).from(holds).innerJoin(lots,eq(lots.id,holds.lot))
+    .where(eq(holds.order,id)).orderBy(asc(lots.id)).for('update',{of:lots});
+}
+function heldEligible(lines:Order['snapshot']['lines'],rows:Awaited<ReturnType<typeof heldLots>>,eta:Date) {
+  return lines.some(l => l.quantity > 0) && lines.every(l => {
+    const reserved = rows.filter(r => r.lot.sku === l.sku);
+    return reserved.reduce((sum,r) => sum + r.hold.quantity,0) === l.quantity && reserved.every(({hold,lot}) =>
+      !lot.isolated && lot.quantity >= hold.quantity && (!lot.expiresAt || +lot.expiresAt > +eta + l.remainingHours*hour));
+  });
+}
+export async function changeOrderAddress(db:DB,owner:string,id:string,addressId:string,province:string|undefined,acceptedTotal?:number) {
+  ids(addressId);
+  return db.transaction(async tx => {
+    const order = await buyerOrder(tx,owner,id);
+    requireThat(beforeHandover.includes(order.status) && !order.sellerConfirmedAt,'Chỉ đổi địa chỉ trước khi người bán xác nhận.');
+    requireThat(order.status !== 'held_online' || !!order.expiresAt && order.expiresAt > new Date(),'Đơn trực tuyến đã hết hạn.');
+    const [address] = await tx.select().from(customerAddresses).where(and(eq(customerAddresses.id,addressId),eq(customerAddresses.owner,owner))).for('share');
+    requireThat(address,'Địa chỉ không thuộc tài khoản.');
+    requireThat(address.province && (!province || province === address.province),'Tỉnh/thành không khớp địa chỉ đã lưu.');
+    const quote = await routeFor(tx,order,address.province,new Date());
+    const total = order.snapshot.goods + quote.fee;
+    requireThat(Number.isSafeInteger(total) && total <= 2_000_000_000,'Tổng vượt giới hạn của đơn demo.');
+    requireThat(order.snapshot.method === 'cod' || total === order.total,'Tổng tiền trực tuyến đã đổi; hãy hủy riêng đơn và đặt lại.');
+    requireThat(heldEligible(order.snapshot.lines,await heldLots(tx,id),quote.eta),'Lô đang giữ không đủ hạn cho địa chỉ này.');
+    if (total !== order.total && total !== acceptedTotal) return {ok:false as const,total};
+    await tx.update(orders).set({total,snapshot:{...order.snapshot,province:address.province,address:address.address,fee:quote.fee,deliveryHours:quote.hours,eta:quote.eta.toISOString()}}).where(eq(orders.id,id));
+    return {ok:true as const,total};
+  });
+}
+
+export async function confirmSellerOrder(db:DB,shop:string,id:string) {
+  await db.transaction(async tx => {
+    const order = await shopOrder(tx,shop,id);
+    requireThat(['allocated','held_cod'].includes(order.status),'Đơn chưa sẵn sàng để xác nhận.');
+    requireThat(heldEligible(await remainingLines(tx,order),await heldLots(tx,id),new Date(Math.max(Date.now(),+new Date(order.snapshot.eta)))),'Lô giữ không còn đủ điều kiện.');
+    if (!order.sellerConfirmedAt) await tx.update(orders).set({status:'allocated',sellerConfirmedAt:new Date()}).where(eq(orders.id,id));
+  });
+}
+export async function createTracking(db:DB,shop:string,id:string) {
+  await db.transaction(async tx => {
+    const order = await shopOrder(tx,shop,id);
+    requireThat(order.sellerConfirmedAt && order.status === 'allocated','Đơn chưa xác nhận hoặc không còn có thể tạo vận đơn.');
+    if (!order.tracking) await tx.update(orders).set({tracking:`MV-${id.slice(0,8)}`}).where(eq(orders.id,id));
+  });
+}
+async function ocopIssue(db:DB,order:Order,now:Date) {
+  let expired = false;
+  for (const line of order.snapshot.lines) if (line.ocop) {
+    const [cert] = await db.select().from(productCertificates).where(and(eq(productCertificates.product,line.product),eq(productCertificates.certificate,line.ocop.certificate)));
+    if (cert?.revoked) return 'revoked';
+    if (+new Date(line.ocop.expiresAt) <= +now || (cert && +cert.expiresAt <= +now)) expired = true;
+  }
+  return expired ? 'expired' : null;
+}
+export async function fulfillOrder(db:DB,shop:string,id:string,now=new Date()) {
+  await db.transaction(async tx => {
+    const order = await shopOrder(tx,shop,id);
+    requireThat(order.sellerConfirmedAt && order.status === 'allocated','Đơn chưa xác nhận hoặc không còn có thể bàn giao.');
+    const ocop = await ocopIssue(tx,order,now);
+    requireThat(!ocop || (ocop === 'expired' && order.ocopStage === 'accepted'),'Chặn bàn giao do OCOP đang cần xử lý.');
+    const [pending] = await tx.select({id:cases.id}).from(cases).where(and(eq(cases.order,id),eq(cases.kind,'recall'),inArray(cases.status,activeCase))).limit(1);
+    requireThat(!pending,'Đơn còn lô đang thu hồi.');
+    const rows = await heldLots(tx,id), lines = await remainingLines(tx,order);
+    requireThat(heldEligible(lines,rows,new Date(Math.max(+now+(order.snapshot.deliveryHours ?? 0)*hour,+new Date(order.snapshot.eta)))),'Tồn đã giữ không còn đủ điều kiện bàn giao.');
+    for (const {hold,lot} of rows) {
+      const line = order.snapshot.lines.find(l => l.sku === lot.sku)!;
+      const [origin] = await tx.select({producer:products.producer}).from(products).where(eq(products.id,line.product));
+      requireThat(lot.producer || origin?.producer,'Không có người sản xuất để ghi nhận lô thực xuất.');
+      await tx.insert(shippedLots).values({order:id,lot:lot.id,sku:lot.sku,quantity:hold.quantity,producer:lot.producer ?? origin.producer});
+      await tx.update(lots).set({quantity:lot.quantity - hold.quantity}).where(eq(lots.id,lot.id));
+    }
+    await tx.update(orders).set({tracking:order.tracking ?? `MV-${id.slice(0,8)}`,status:'shipped',shippedAt:now}).where(eq(orders.id,id));
+  });
+}
+export async function deliverOrder(db:DB,shop:string,id:string,now=new Date(),codCollected?:number) {
+  await db.transaction(async tx => {
+    const order = await shopOrder(tx,shop,id);
+    requireThat(['shipped','delivered'].includes(order.status),'Chưa bàn giao vận đơn.');
+    if (codCollected !== undefined) requireThat(order.snapshot.method === 'cod' && codCollected === order.total,'COD thu đủ mới được ghi nhận.');
+    await tx.update(orders).set({status:'delivered',deliveredAt:order.deliveredAt ?? now,captured:codCollected ?? order.captured}).where(eq(orders.id,id));
+  });
+}
+
+async function replan(db:DB,order:Order,eta:Date) {
+  const lines = (await remainingLines(db,order)).sort((a,b) => a.sku.localeCompare(b.sku));
+  const proposed:{id:string;quantity:number}[] = [];
+  for (const line of lines) if (line.quantity > 0) {
+    // Acquire lot locks in the same order as checkout; add back only this order's hold.
+    const balances = await checkoutLotBalances(db,line.sku,true);
+    const own = await db.select().from(holds).where(eq(holds.order,order.id));
+    const eligible = planLots(balances.map(l => ({...l,quantity:l.quantity + (own.find(h => h.lot === l.id)?.quantity ?? 0)})),line.quantity,eta,line.remainingHours*hour);
+    if (eligible.missing) return false;
+    proposed.push(...eligible.proposal);
+  }
+  if (!proposed.length) return false;
+  await db.delete(holds).where(eq(holds.order,order.id));
+  await db.insert(holds).values(proposed.map(row => ({order:order.id,lot:row.id,quantity:row.quantity})));
+  return true;
+}
+
+export async function reviewOcopOrders(db:DB,now=new Date()) {
+  const candidates = await db.select({id:orders.id}).from(orders)
+    .where(and(inArray(orders.status,[...beforeHandover,'shipped']),sql`exists (select 1 from jsonb_array_elements(${orders.snapshot}->'lines') l where l ? 'ocop')`));
+  for (const {id} of candidates) await db.transaction(async tx => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id,id)).for('update');
+    if (!order || ![...beforeHandover,'shipped'].includes(order.status)) return;
+    const issue = await ocopIssue(tx,order,now);
+    if (!issue || (issue === 'expired' && order.ocopStage === 'accepted')) return;
+    if (issue === 'revoked' || order.status === 'shipped') {
+      const stage = issue === 'revoked' ? 'admin' : 'shipping_notice';
+      if (stage !== order.ocopStage) await tx.update(orders).set({ocopStage:stage,ocopSince:order.ocopSince ?? now}).where(eq(orders.id,id));
+      return;
+    }
+    const since = order.ocopSince ?? now;
+    const elapsed = (+now - +since)/hour;
+    if (elapsed >= 48) { await cancelLocked(tx,order,'Hết thời hạn phản hồi OCOP'); return; }
+    await tx.update(orders).set({ocopSince:since,ocopStage:elapsed >= 24 ? 'support' : elapsed >= 12 ? 'reminder' : 'waiting'}).where(eq(orders.id,id));
+  });
+  return candidates.length;
+}
+export async function replyToOcopReview(db:DB,owner:string,id:string,proceed:boolean,now=new Date()) {
+  return db.transaction(async tx => {
+    const order = await buyerOrder(tx,owner,id);
+    requireThat(order.ocopSince && order.ocopStage && ['waiting','reminder','support'].includes(order.ocopStage) && beforeHandover.includes(order.status),'Đơn không đang chờ phản hồi OCOP.');
+    const eta = new Date(order.snapshot.eta);
+    let amendedHours:number|undefined;
+    if (proceed && +now < +order.ocopSince + 48*hour && await ocopIssue(tx,order,now) === 'expired') {
+      try {
+        const quote = await routeFor(tx,order,order.snapshot.province,now);
+        if (+quote.eta <= +eta && await replan(tx,order,eta)) amendedHours=quote.hours;
+      } catch (error) {
+        if (!(error instanceof Invalid)) throw error;
+      }
+    }
+    if (amendedHours === undefined) { await cancelLocked(tx,order,'Không thể tiếp tục giao hợp lệ sau khi OCOP hết hạn hoặc khách chọn hủy'); return 'cancelled'; }
+    await tx.update(orders).set({ocopStage:'accepted',snapshot:{...order.snapshot,deliveryHours:amendedHours}}).where(eq(orders.id,id));
+    return 'accepted';
+  });
+}
+
+export async function recallLot(db:DB,shop:string,id:string,reason:string) {
+  ids(id);
+  requireThat(reason.trim() && reason.length <= 500,'Cần lý do thu hồi.');
+  const [lot] = await db.update(lots).set({isolated:true}).where(and(eq(lots.id,id),inArray(lots.sku,db.select({id:productSkus.id}).from(productSkus).where(eq(productSkus.shop,shop))))).returning();
+  requireThat(lot,'Không tìm thấy lô thuộc gian hàng.');
+  const shipped = await db.select({order:shippedLots.order,quantity:shippedLots.quantity}).from(shippedLots).where(eq(shippedLots.lot,id));
+  const reserved = await db.select({order:holds.order,quantity:holds.quantity}).from(holds).innerJoin(orders,eq(orders.id,holds.order))
+    .where(and(eq(holds.lot,id),inArray(orders.status,reservedStatuses)));
+  for (const row of [...shipped,...reserved]) await db.transaction(async tx => {
+    const order = await shopOrder(tx,shop,row.order);
+    if (terminal.includes(order.status)) return;
+    const [created] = await tx.insert(cases).values({order:order.id,sku:lot.sku,lot:lot.id,quantity:row.quantity,kind:'recall',status:'support',reason}).onConflictDoNothing().returning();
+    if (!created || !beforeHandover.includes(order.status)) return;
+    if (await replan(tx,order,new Date(Math.max(Date.now(),+new Date(order.snapshot.eta))))) await tx.update(cases).set({status:'replaced',resolvedAt:new Date()}).where(eq(cases.id,created.id));
+    else await tx.delete(holds).where(and(eq(holds.order,order.id),eq(holds.lot,id)));
+  });
+  return db.select().from(cases).where(eq(cases.lot,id));
+}
+
+async function completeLocked(db:DB,order:Order,now:Date) {
+  if (order.status === 'completed') return true;
+  if (order.status !== 'delivered' || !order.deliveredAt) return false;
+  const [pending] = await db.select({id:cases.id}).from(cases).where(and(eq(cases.order,order.id),inArray(cases.status,activeCase))).limit(1);
+  if (pending) return false;
+  await db.update(orders).set({status:'completed',completedAt:now}).where(eq(orders.id,order.id));
+  return true;
+}
+export async function confirmReceived(db:DB,owner:string,id:string,now=new Date()) {
+  await db.transaction(async tx => requireThat(await completeLocked(tx,await buyerOrder(tx,owner,id),now),'Đơn chưa giao đủ hoặc còn hồ sơ hậu mãi đang mở.'));
+}
+export async function completeDeliveredOrders(db:DB,now=new Date()) {
+  const candidates = await db.select({id:orders.id}).from(orders)
+    .where(and(eq(orders.status,'delivered'),sql`${orders.deliveredAt} <= ${new Date(+now - 72*hour).toISOString()}::timestamptz`));
+  let count=0;
+  for (const {id} of candidates) await db.transaction(async tx => {
+    const [order] = await tx.select().from(orders).where(and(eq(orders.id,id),eq(orders.status,'delivered'))).for('update');
+    if (order && await completeLocked(tx,order,now)) count++;
+  });
+  return count;
+}
+
+export async function openCase(db:DB,owner:string,id:string,sku:string,quantity:number,reason:string,safety:boolean,file?:File,now=new Date()) {
+  ids(sku);
+  requireThat(Number.isSafeInteger(quantity) && quantity > 0 && reason.trim() && reason.length <= 500,'Nội dung khiếu nại không hợp lệ.');
+  return db.transaction(async tx => {
+    const order = await buyerOrder(tx,owner,id);
+    requireThat(order.deliveredAt && ['delivered','completed'].includes(order.status),'Chỉ gửi yêu cầu khi hàng đã giao.');
+    const delivered = await tx.select({sum:sql<number>`coalesce(sum(${shippedLots.quantity}),0)`.mapWith(Number)}).from(shippedLots)
+      .where(and(eq(shippedLots.order,id),eq(shippedLots.sku,sku)));
+    const [used] = await tx.select({sum:sql<number>`coalesce(sum(${cases.quantity}),0)`.mapWith(Number)}).from(cases)
+      .where(and(eq(cases.order,id),eq(cases.sku,sku),ne(cases.status,'declined'),ne(cases.status,'replaced')));
+    requireThat(quantity + used.sum <= delivered[0].sum,'Số lượng vượt phần còn có thể đổi trả.');
+    const group = order.snapshot.deliveryClass ?? 'regular';
+    const defaults = {fresh:24,fragile:72,regular:168};
+    const window = Number(process.env[`MV_RETURN_${group.toUpperCase()}_HOURS`] ?? defaults[group]);
+    requireThat(Number.isFinite(window) && window > 0,'Cấu hình hạn đổi trả không hợp lệ.');
+    const status = safety || +now >= +order.deliveredAt + window*hour ? 'support' : 'open';
+    const evidence = file?.size ? await writeCaseEvidence(file) : undefined;
+    return (await tx.insert(cases).values({order:id,sku,quantity,reason,evidence,kind:safety ? 'safety':'return',status}).returning())[0];
+  });
+}
+
+export async function resolveCase(db:DB,id:string,decision:'approve'|'decline'|'escalate',reason:string,shipping:number,admin=false) {
+  ids(id);
+  requireThat(reason.trim() && reason.length <= 500 && Number.isSafeInteger(shipping) && shipping >= 0,'Quyết định hoặc phí giao không hợp lệ.');
+  return db.transaction(async tx => {
+    const [seen] = await tx.select().from(cases).where(eq(cases.id,id));
+    requireThat(seen,'Không tìm thấy hồ sơ.');
+    const [order] = await tx.select().from(orders).where(eq(orders.id,seen.order)).for('update');
+    const [entry] = await tx.select().from(cases).where(eq(cases.id,id)).for('update');
+    if (!activeCase.includes(entry.status)) return;
+    requireThat(admin || entry.status === 'support','Hồ sơ đang chờ quản trị viên hoặc phản hồi người bán.');
+    if (decision === 'escalate') { await tx.update(cases).set({status:'admin',resolution:reason}).where(eq(cases.id,id)); return; }
+    if (decision === 'decline') requireThat(entry.kind !== 'recall' || !beforeHandover.includes(order.status),'Không thể bỏ qua lô đã thu hồi trước bàn giao.');
+    const removed = entry.kind === 'recall' && beforeHandover.includes(order.status);
+    if (decision === 'approve') {
+      const line = order.snapshot.lines.find(l => l.sku === entry.sku);
+      requireThat(line,'Không tìm thấy SKU trong ảnh chụp đơn.');
+      if (removed) requireThat(order.captured > 0,'Với đơn chưa thu, cần hủy hoặc đổi lô trước khi tiếp tục.');
+      const [used] = await tx.select({sum:sql<number>`coalesce(sum(${cases.quantity}),0)`.mapWith(Number)}).from(cases)
+        .where(and(eq(cases.order,order.id),eq(cases.sku,line.sku),inArray(cases.status,['approved','removed'])));
+      requireThat(used.sum + entry.quantity <= line.quantity,'Không thể duyệt số lượng hoàn vượt dòng hàng.');
+      if (order.captured) await queueRefund(tx,order,`case:${id}`,line.unitPrice*entry.quantity,shipping,reason,id);
+      else requireThat(!shipping,'Đơn chưa thu không thể hoàn phí.');
+    }
+    await tx.update(cases).set({status:decision === 'approve' ? removed ? 'removed' : 'approved':'declined',resolution:reason,resolvedAt:new Date()}).where(eq(cases.id,id));
+    if (decision === 'approve' && removed && (await remainingLines(tx,order)).every(line => line.quantity === 0)) {
+      await cancelLocked(tx,order,'Toàn bộ đơn trước bàn giao thuộc phần thu hồi');
+    }
+  });
+}
+
+export const listRefunds = (db:DB,id:string) => db.select().from(refunds).where(eq(refunds.order,id));
+export async function queueLateRefund(db:DB,shop:string,id:string) {
+  await db.transaction(async tx => {
+    const order = await shopOrder(tx,shop,id);
+    requireThat(order.reviewAmount > 0 && order.captured === 0,'Chưa có khoản thu muộn đã xác nhận.');
+    await queueRefund(tx,order,'late',order.snapshot.goods,order.snapshot.fee,'Hoàn mô phỏng khoản thu muộn đã xác nhận');
+  });
+}
+export async function completeRefund(db:DB,shop:string,id:string,actor?:string,codReference?:string) {
+  ids(id);
+  await db.transaction(async tx => {
+    const [row] = await tx.select({refund:refunds,order:orders,owner:batches.owner}).from(refunds).innerJoin(orders,eq(orders.id,refunds.order)).innerJoin(batches,eq(batches.id,orders.batch))
+      .where(and(eq(refunds.id,id),eq(orders.shop,shop))).for('update',{of:refunds});
+    requireThat(row,'Không tìm thấy khoản hoàn trong gian hàng.');
+    if (row.refund.status === 'completed') return;
+    if (row.refund.method === 'cod') {
+      const [verified] = await tx.select({owner:phoneChecks.owner}).from(phoneChecks).where(and(eq(phoneChecks.owner,row.owner),isNotNull(phoneChecks.verifiedAt)));
+      requireThat(verified && /^DEMO-[A-Z0-9-]{4,40}$/.test(codReference ?? ''),'Tài chính phải xác minh tham chiếu nhận hoàn COD giả lập (DEMO-…).');
+    }
+    requireThat(process.env.APP_ENV !== 'production','Không hoàn mô phỏng trong production.');
+    await tx.update(refunds).set({status:'completed',completedAt:new Date(),completedBy:actor}).where(eq(refunds.id,id));
+    if (actor) await tx.insert(events).values({actor,role:'FinanceStaff',target:`refund/${id}`,before:'pending',after:'completed',reason:codReference || 'Hoàn theo phương thức ban đầu — mô phỏng'});
+  });
+}
+
+export async function findCase(db:DB,id:string) {
+  if (!z.uuid().safeParse(id).success) return;
+  return (await db.select({entry:cases,shop:orders.shop,owner:batches.owner}).from(cases).innerJoin(orders,eq(orders.id,cases.order))
+    .innerJoin(batches,eq(batches.id,orders.batch)).where(eq(cases.id,id)))[0];
+}
+export const sellerOrders = (db:DB,shop:string) => db.select().from(orders).where(and(eq(orders.shop,shop),ne(orders.status,'expired'))).orderBy(sql`${orders.id} desc`).limit(50);
+export const caseFeed = (db:DB,scope:{owner:string}|{shop:string}|null) => db.select({entry:cases,order:orders,owner:batches.owner}).from(cases)
+  .innerJoin(orders,eq(orders.id,cases.order)).innerJoin(batches,eq(batches.id,orders.batch))
+  .where(scope ? 'owner' in scope ? eq(batches.owner,scope.owner) : eq(orders.shop,scope.shop) : undefined).orderBy(sql`${cases.createdAt} desc`).limit(100);
+export async function sellerCaseResponse(db:DB,shop:string,id:string,response:string) {
+  ids(id);
+  requireThat(response.trim() && response.length <= 500,'Nhập phản hồi hợp lệ.');
+  const [row] = await db.update(cases).set({response,status:'support'}).where(and(eq(cases.id,id),eq(cases.status,'open'),
+    inArray(cases.order,db.select({id:orders.id}).from(orders).where(eq(orders.shop,shop))))).returning({id:cases.id});
+  requireThat(row,'Không có hồ sơ chờ phản hồi thuộc gian hàng.');
+}
+export const ocopIncidents = (db:DB) => db.select({id:orders.id,stage:orders.ocopStage,since:orders.ocopSince,status:orders.status}).from(orders)
+  .where(and(inArray(orders.ocopStage,['support','admin']),ne(orders.status,'cancelled'))).limit(100);
+export const financeRefunds = (db:DB,shop:string) => db.select({refund:refunds}).from(refunds).innerJoin(orders,eq(orders.id,refunds.order)).where(eq(orders.shop,shop)).limit(100);

@@ -1,0 +1,56 @@
+import Link from 'next/link';
+import { and, eq, isNull } from 'drizzle-orm';
+import { redirect } from 'next/navigation';
+import { database, Invalid } from '../../server/account';
+import { canAccess } from '../../server/authorization';
+import { duplicateCandidates, reviewDuplicate } from '../../server/product-duplicates';
+import { publishDraft } from '../../server/catalog-draft';
+import { products, productSkus } from '../../server/schema';
+import { workspace } from '../../server/session';
+import '../tai-khoan/style.css';
+
+async function moderator() {
+  const current = await workspace();
+  if (!current) redirect('/tai-khoan?next=/duyet-san-pham');
+  if (!canAccess(current.active, { action: 'moderation:review', target: { kind: 'platform' } })) redirect('/khong-gian');
+  return current;
+}
+
+async function publish(form: FormData) {
+  'use server';
+  const current = await moderator();
+  try {
+    const id = String(form.get('id') ?? '');
+    const decision = form.get('decision');
+    if (decision === 'same' || decision === 'different') await reviewDuplicate(database(), current.active, current.user.id, id, String(form.get('other') ?? ''), decision === 'same', String(form.get('reason') ?? ''));
+    else await publishDraft(database(), current.active, current.user.id, id);
+  } catch (error) {
+    if (!(error instanceof Invalid)) throw error;
+    redirect('/duyet-san-pham?' + new URLSearchParams({ failed: error.message }));
+  }
+  redirect('/duyet-san-pham');
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ failed?: string }> }) {
+  await moderator();
+  const rows = await database().select({ product: products, sku: productSkus }).from(products)
+    .innerJoin(productSkus, eq(products.id, productSkus.product)).where(and(eq(products.confirmed, true), isNull(products.published)));
+  const pending = await Promise.all([...new Map(rows.map(({ product }) => [product.id, product])).values()]
+    .map(async (product) => ({ product, candidates: await duplicateCandidates(database(), product) })));
+  const { failed } = await searchParams;
+  return <main className="account"><Link href="/khong-gian">Không gian làm việc</Link><h1>Duyệt sản phẩm</h1>
+    {failed && <p role="alert">{failed}</p>}
+    {!rows.length && <p>Không có sản phẩm chờ duyệt.</p>}
+    {pending.map(({ product, candidates }) => <article key={product.id} aria-label={product.draft.name}>
+      <h2>{product.draft.name}</h2><p>{Object.values(product.draft).filter(Boolean).join(' · ')}</p>
+      <ul>{rows.filter((row) => row.product.id === product.id).map(({ sku }) => <li key={sku.id}>{sku.code} · {sku.package} · {sku.grams} g · {sku.price.toLocaleString('vi-VN')} đ</li>)}</ul>
+      {candidates.map(({ item, equivalent }) => <form action={publish} key={item.id} aria-label={`Phân xử ${item.draft.name}`}>
+        <input name="id" type="hidden" value={product.id}/><input name="other" type="hidden" value={item.id}/>
+        <p>Nghi trùng: {item.draft.name} · {equivalent === undefined ? 'Chờ phân xử' : equivalent ? 'Đã xác nhận trùng' : 'Sản phẩm khác'}</p>
+        <label>Lý do phân xử<input name="reason" required maxLength={500}/></label>
+        <button name="decision" value="same">Xác nhận bán trùng</button><button name="decision" value="different">Xác nhận sản phẩm khác</button>
+      </form>)}
+      <form action={publish}><input name="id" type="hidden" value={product.id}/><button>Công bố sản phẩm</button></form>
+    </article>)}
+  </main>;
+}

@@ -1,0 +1,35 @@
+import { and, eq, isNotNull } from 'drizzle-orm';
+import { z } from 'zod';
+import { requireThat, type DB } from './account';
+import { canAccess, type Grant } from './authorization';
+import { deliveryRoutes, productSkus, products } from './schema';
+import { validProvince } from './provinces';
+import { planLots, type Lot } from './lot-planning';
+
+export const listDeliveryRoutes = (db: DB, shop: string) => db.select().from(deliveryRoutes).where(eq(deliveryRoutes.shop, shop));
+
+export async function saveDeliveryRoute(db: DB, grant: Grant, input: Record<string, string>) {
+  requireThat(grant.scope.kind === 'shop' && canAccess(grant, { action: 'shop:manage', target: grant.scope }));
+  const parsed = z.object({ province: z.string().refine(validProvince), service: z.enum(['standard', 'express']),
+    hours: z.coerce.number().int().min(1).max(720), baseFee: z.coerce.number().int().min(0).max(10_000_000),
+    feePerKg: z.coerce.number().int().min(0).max(10_000_000) }).safeParse(input);
+  requireThat(parsed.success, 'Tuyến giao không hợp lệ.');
+  const row = { shop: grant.scope.id, ...parsed.data };
+  await db.insert(deliveryRoutes).values(row).onConflictDoUpdate({ target: [deliveryRoutes.shop, deliveryRoutes.province, deliveryRoutes.service], set: parsed.data });
+}
+
+export async function quoteDelivery(db: DB, shop: string, sku: string, province: string, service: string, quantity: number, lots: Lot[], now = new Date()) {
+  const fail = (reason: string) => ({ ok: false as const, reason });
+  if (!validProvince(province) || !['standard', 'express'].includes(service) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000) return fail('Thông số giao hàng không hợp lệ.');
+  const [variant] = await db.select({ grams: productSkus.grams, product: products.published }).from(productSkus)
+    .innerJoin(products, eq(products.id, productSkus.product))
+    .where(and(eq(productSkus.id, sku), eq(productSkus.shop, shop), isNotNull(products.published)));
+  if (!variant?.product) return fail('SKU chưa công bố.');
+  if (variant.product.transport === 'cold') return fail('P0 chưa hỗ trợ tuyến cần chuỗi lạnh.');
+  const [route] = await db.select().from(deliveryRoutes).where(and(eq(deliveryRoutes.shop, shop), eq(deliveryRoutes.province, province), eq(deliveryRoutes.service, service)));
+  if (!route) return fail('Gian hàng chưa hỗ trợ dịch vụ giao đến tỉnh/thành này.');
+  if (route.hours > (variant.product.maxDeliveryHours ?? 48)) return fail('Tuyến vượt thời gian giao tối đa của sản phẩm.');
+  const eta = new Date(now.getTime() + route.hours * 3_600_000);
+  const proposal = planLots(lots, quantity, eta, (variant.product.remainingHours ?? 0) * 3_600_000);
+  return { ok: true as const, eta, fee: route.baseFee + Math.ceil(variant.grams * quantity / 1000) * route.feePerKg, proposal };
+}
