@@ -1,3 +1,4 @@
+import {ShopFeed} from '../../social';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -13,5 +14,5 @@ export default async function Page({ params }: { params: Promise<{ id:string }> 
     <h2>Câu chuyện HTX</h2><p>{shop.story || 'Chưa công bố câu chuyện.'}</p>
     <p>Địa phương: {shop.province ?? 'Chưa công bố'}</p><p>Vùng nguyên liệu: {shop.region || 'Chưa công bố'}</p>
     {shop.contact && <p>Liên hệ công khai: {shop.contact}</p>}
-  </main>;
+  <ShopFeed id={shop.id}/></main>;
 }

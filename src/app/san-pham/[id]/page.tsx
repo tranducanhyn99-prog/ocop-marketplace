@@ -1,3 +1,4 @@
+import {Discussion} from '../../social';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
@@ -178,6 +179,7 @@ export default async function Page({
       )}
       <CopyProductLink canonical={canonical} />
       <Link href={'/san-pham/' + id + '/qr'}>Mã QR trang sản phẩm</Link>
+      <Discussion product={id} shop={product.shop}/>
       <h2>Cùng ngành hàng</h2>
       {related.items
         .filter((x) => x.id !== id)

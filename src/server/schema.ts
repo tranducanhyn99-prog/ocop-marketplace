@@ -278,3 +278,11 @@ export const productionSteps=pgTable('production_step',{
  day:text().notNull(),made:text().notNull(),description:text().notNull(),region:text().notNull(),alias:text().notNull(),
  fileKey:text().notNull(),assisted:boolean().notNull(),visible:boolean().notNull(),state:text().notNull()
 });
+export const bookmarks=pgTable('customer_bookmark',{
+ owner:uuid().notNull().references(()=>users.id),target:uuid().notNull(),kind:text().notNull()
+},t=>[uniqueIndex('unique_bookmark').on(t.owner,t.target,t.kind)]);
+export const productQuestions=pgTable('product_question',{
+ id:uuid().defaultRandom().primaryKey(),product:uuid().notNull().references(()=>products.id),
+ owner:uuid().notNull().references(()=>users.id),body:text().notNull(),askedAt:timestamp({withTimezone:true}).defaultNow().notNull(),
+ responder:uuid().references(()=>users.id),answer:text(),answeredAt:timestamp({withTimezone:true})
+});

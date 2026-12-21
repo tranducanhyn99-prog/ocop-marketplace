@@ -27,7 +27,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 05 | [T29 · #30](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/30) | Quét mã QR công khai theo lô | Chờ review | `feature/t29-truy-xuat-lo` |
 | 06 | [T31 · #32](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/32) | Xem chi tiết sản phẩm và chọn quy cách | Chờ review | `feature/t31-quy-cach` |
 | 06 | [T33 · #34](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/34) | Lọc, sắp xếp và khám phá theo vùng miền | Chờ review | `feature/t33-kham-pha` |
-| 06 | [T35 · #36](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/36) | Yêu thích, theo dõi và hỏi đáp công khai | Chờ phụ thuộc | — |
+| 06 | [T35 · #36](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/36) | Yêu thích, theo dõi và hỏi đáp công khai | Chờ review | `feature/t35-hoi-dap` |
 | 07 | [T37 · #38](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/38) | Giỏ hàng nhiều gian hàng và Mua ngay | Chờ phụ thuộc | — |
 | 07 | [T39 · #40](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/40) | Tách đơn dự kiến và tính lại tổng trước khi đặt | Chờ phụ thuộc | — |
 | 07 | [T41 · #42](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/42) | Chọn COD và theo dõi tiền thu riêng từng đơn | Chờ phụ thuộc | — |
@@ -83,6 +83,8 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-21 | T29 · Bản nháp | QR chỉ hiển thị nội dung xác nhận, ghi lượt xem bằng PostgreSQL. tests/t29.test.ts. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
 | 2026-12-21 | T31 · Bản nháp | Chọn quy cách, FEFO, phí và giới hạn giỏ. tests/t31.test.ts. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
 | 2026-12-21 | T33 · Bản nháp | Lọc theo tỉnh giao, tồn đủ hạn và sắp xếp. tests/t33.test.ts. Số bán và điểm giả lập. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
+| 2026-12-21 | T35 · Bản nháp | Danh sách cá nhân, chống lưu trùng và chặn trả lời sai gian hàng. tests/t35.test.ts. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
+| 2026-12-21 | Phase 4–6 · Chờ review | [18 ảnh và kịch bản](../tests/evidence/TV_A/Phase-4-5-6/README.md). Lint, build, 63/63 Vitest và 22/22 Playwright trên PostgreSQL 17 đạt. | Nền #92 tại 3dc5aeb còn chờ sửa. | Đồng bộ và chạy lại trước khi B review, giữ nguyên các Issue. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

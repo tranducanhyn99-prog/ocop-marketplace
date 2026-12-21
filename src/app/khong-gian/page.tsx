@@ -52,7 +52,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     {reportPermissions(active).kinds.length > 0 && <Link href="/bao-cao">Báo cáo Phase 9</Link>}
     {shop && canAccess(active,{action:'revenue:read',target:{kind:'shop',id:shop.id}}) && <Link href="/tai-chinh">Tài chính gian hàng</Link>}
     {(active.role === 'SupportStaff' || active.role === 'Admin') && <Link href="/hau-mai">Hồ sơ hậu mãi</Link>}
-    {active.role === 'Customer' && <><Link href="/dia-chi">Địa chỉ và điện thoại</Link> · <Link href="/dat-hang">Giỏ hàng</Link> · <Link href="/don-hang">Đơn của tôi</Link></>}
+    {active.role === 'Customer' && <><Link href="/yeu-thich">Yêu thích và theo dõi</Link><Link href="/dia-chi">Địa chỉ và điện thoại</Link> · <Link href="/dat-hang">Giỏ hàng</Link> · <Link href="/don-hang">Đơn của tôi</Link></>}
     {active.role === 'SuperAdmin' && <section>
       <h2>Nhật ký quyền và vận hành</h2>
       {!audit.length && <p>Chưa có sự kiện.</p>}
