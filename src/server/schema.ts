@@ -88,6 +88,71 @@ export const cooperativeRecords = pgTable('cooperative_record', {
   uniqueIndex('one_cooperative_consent').on(t.producer, t.cooperative).where(sql`${t.kind} = 'consent'`),
   uniqueIndex('one_pending_cooperative_membership').on(t.producer, t.cooperative).where(sql`${t.kind} = 'membership' and ${t.status} = 'pending'`)]);
 
+export const products = pgTable('catalog_product', {
+  id: uuid().defaultRandom().primaryKey(),
+  shop: uuid().notNull().references(() => shops.id),
+  producer: uuid().notNull().references(() => users.id),
+  draft: jsonb().$type<import('./catalog-draft').ProductContent>().notNull(),
+  published: jsonb().$type<import('./catalog-draft').ProductContent>(),
+  confirmed: boolean().notNull().default(false),
+  salesPaused: boolean().notNull().default(false),
+});
+
+export const productCertificates = pgTable('product_oco_certificate', {
+  id: uuid().defaultRandom().primaryKey(),
+  product: uuid().notNull().references(() => products.id),
+  certificate: text().notNull(),
+  stars: integer().notNull(),
+  startsAt: timestamp({ withTimezone: true }).notNull(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+  revoked: boolean().notNull().default(false),
+}, (t) => [uniqueIndex('product_oco_certificate_reference').on(t.product, t.certificate)]);
+
+export const productDuplicateDecisions = pgTable('product_duplicate_decision', {
+  left: uuid().notNull().references(() => products.id),
+  right: uuid().notNull().references(() => products.id),
+  equivalent: boolean().notNull(),
+}, (t) => [uniqueIndex('unique_product_duplicate_pair').on(t.left, t.right)]);
+
+export const productSkus = pgTable('catalog_sku', {
+  id: uuid().defaultRandom().primaryKey(),
+  product: uuid().notNull().references(() => products.id),
+  shop: uuid().notNull().references(() => shops.id),
+  code: text().notNull(),
+  price: integer().notNull(),
+  package: text().notNull(),
+  grams: integer().notNull(),
+  photo: text(),
+}, (t) => [uniqueIndex('catalog_sku_shop_code').on(t.shop, t.code)]);
+
+export const productCooperations = pgTable('product_cooperation', {
+  id: uuid().defaultRandom().primaryKey(),
+  product: uuid().notNull().references(() => products.id),
+  cooperative: uuid().notNull().references(() => shops.id),
+  sender: text().notNull(),
+  status: text().notNull().default('pending'),
+  originEvidence: text().notNull(),
+  withdrawalBy: text(),
+  stockPlan: text(),
+  orderPlan: text(),
+  changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('one_open_product_cooperation').on(t.product, t.cooperative).where(sql`${t.status} in ('pending', 'active')`)]);
+
+export const deliveryRoutes = pgTable('shop_delivery_route', {
+  shop: uuid().notNull().references(() => shops.id), province: text().notNull(), service: text().notNull(),
+  hours: integer().notNull(), baseFee: integer().notNull(), feePerKg: integer().notNull(),
+}, (t) => [uniqueIndex('shop_delivery_destination_service').on(t.shop, t.province, t.service)]);
+
+export const inventoryLots = pgTable('inventory_lot', {
+  id: uuid().defaultRandom().primaryKey(),
+  sku: uuid().notNull().references(() => productSkus.id),
+  code: text().notNull(),
+  quantity: integer().notNull(),
+  receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp({ withTimezone: true }),
+  isolated: boolean().notNull().default(false),
+}, (t) => [uniqueIndex('inventory_lot_sku_code').on(t.sku, t.code)]);
+
 export const events = pgTable('mv_event', {
   id: serial().primaryKey(),
   actor: uuid()

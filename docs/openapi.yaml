@@ -3,6 +3,39 @@ info:
   title: Miền Việt — API nền tảng
   version: 0.1.0
 paths:
+  /api/tim-kiem:
+    get:
+      summary: Tìm dữ liệu công khai theo sản phẩm, gian hàng hoặc HTX
+      description: Tìm tiếng Việt có hoặc không dấu. Bộ lọc chỉ áp dụng cho sản phẩm; tồn là tại kho, không phải cam kết giao tới địa chỉ. Giới hạn 12 kết quả mỗi trang.
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: group, schema: { type: string, enum: [product, shop, cooperative], default: product } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 } }
+        - { in: query, name: category, schema: { type: string } }
+        - { in: query, name: season, schema: { type: string } }
+        - { in: query, name: province, schema: { type: string } }
+        - { in: query, name: stars, schema: { type: integer, enum: [3, 4, 5] } }
+        - { in: query, name: maxPrice, schema: { type: integer, minimum: 0, maximum: 9999999999 } }
+        - { in: query, name: inStock, schema: { type: string, enum: ['1'] } }
+      responses:
+        '200':
+          description: Kết quả công khai; nếu từ khóa không khớp trên trang đầu của nhóm sản phẩm, có thể gợi ý sản phẩm gần đúng và danh mục liên quan.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, hasNext, suggestions, relatedCategories]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/SearchItem' } }
+                  page: { type: integer }
+                  hasNext: { type: boolean }
+                  suggestions: { type: array, items: { $ref: '#/components/schemas/SearchItem' } }
+                  relatedCategories:
+                    type: array
+                    maxItems: 4
+                    items: { type: string }
+                    description: Danh mục từ sản phẩm đủ điều kiện công khai, có thể khác danh mục đang lọc. Các bộ lọc sản phẩm khác vẫn áp dụng.
+        '400': { description: Nhóm hoặc số trang không hợp lệ }
   /api/gian-hang/{id}/quyen:
     get:
       summary: Xem các quyền của vai trò đang dùng tại một gian hàng
@@ -90,6 +123,12 @@ components:
   securitySchemes:
     sessionCookie: { type: apiKey, in: cookie, name: mv-session }
   schemas:
+    SearchItem:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
     Readiness:
       type: object
       required: [ready, message]
