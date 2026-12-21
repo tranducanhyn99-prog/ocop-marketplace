@@ -1,3 +1,4 @@
+import {baseRate} from './delivery';
 import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { Invalid, requireThat, type DB } from './account';
@@ -61,7 +62,7 @@ async function routeFor(db:DB,order:Order,province:string,now:Date) {
     const [p] = await db.select({published:products.published}).from(products).where(eq(products.id,line.product));
     requireThat(p?.published && p.published.transport !== 'cold' && route.hours <= (p.published.maxDeliveryHours ?? 48),'Không thể giao đúng thời gian cho SKU.');
   }
-  return {hours:route.hours,eta:new Date(+now + route.hours*hour),fee:route.baseFee + Math.ceil(order.snapshot.lines.reduce((sum,l) => sum + l.grams*l.quantity,0)/1000)*route.feePerKg};
+  return {hours:route.hours,eta:new Date(+now + route.hours*hour),fee:baseRate(route,order.snapshot.deliveryClass) + Math.ceil(order.snapshot.lines.reduce((sum,l) => sum + l.grams*l.quantity,0)/1000)*route.feePerKg};
 }
 async function remainingLines(db:DB,order:Order) {
   const adjusted = await db.select({sku:cases.sku,quantity:cases.quantity}).from(cases)

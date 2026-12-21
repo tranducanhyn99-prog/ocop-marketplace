@@ -147,6 +147,7 @@ export const productCooperations = pgTable('product_cooperation', {
 }, (t) => [uniqueIndex('one_open_product_cooperation').on(t.product, t.cooperative).where(sql`${t.status} in ('pending', 'active')`)]);
 
 export const deliveryRoutes = pgTable('shop_delivery_route', {
+  pickup:text().default('').notNull(),freshFee:integer().notNull().default(0),fragileFee:integer().notNull().default(0),
   shop: uuid().notNull().references(() => shops.id), province: text().notNull(), service: text().notNull(),
   hours: integer().notNull(), baseFee: integer().notNull(), feePerKg: integer().notNull(),
 }, (t) => [uniqueIndex('shop_delivery_destination_service').on(t.shop, t.province, t.service)]);

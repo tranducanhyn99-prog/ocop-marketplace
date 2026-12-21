@@ -10,7 +10,8 @@ export const listDeliveryRoutes = (db: DB, shop: string) => db.select().from(del
 
 export async function saveDeliveryRoute(db: DB, grant: Grant, input: Record<string, string>) {
   requireThat(grant.scope.kind === 'shop' && canAccess(grant, { action: 'shop:manage', target: grant.scope }));
-  const parsed = z.object({ province: z.string().refine(validProvince), service: z.enum(['standard', 'express']),
+  const amount=z.coerce.number().int().min(0).max(10_000_000).default(0);
+  const parsed = z.object({pickup:z.string().trim().min(1).max(250),freshFee:amount,fragileFee:amount, province: z.string().refine(validProvince), service: z.enum(['standard', 'express']),
     hours: z.coerce.number().int().min(1).max(720), baseFee: z.coerce.number().int().min(0).max(10_000_000),
     feePerKg: z.coerce.number().int().min(0).max(10_000_000) }).safeParse(input);
   requireThat(parsed.success, 'Tuyến giao không hợp lệ.');
@@ -31,5 +32,8 @@ export async function quoteDelivery(db: DB, shop: string, sku: string, province:
   if (route.hours > (variant.product.maxDeliveryHours ?? 48)) return fail('Tuyến vượt thời gian giao tối đa của sản phẩm.');
   const eta = new Date(now.getTime() + route.hours * 3_600_000);
   const proposal = planLots(lots, quantity, eta, (variant.product.remainingHours ?? 0) * 3_600_000);
-  return { ok: true as const, eta, fee: route.baseFee + Math.ceil(variant.grams * quantity / 1000) * route.feePerKg, proposal };
+  return { ok: true as const, eta, fee: baseRate(route,variant.product.shippingClass??(variant.product.category==='Nông sản'?'fresh':'regular')) + Math.ceil(variant.grams * quantity / 1000) * route.feePerKg, proposal };
+}
+export function baseRate(route:typeof deliveryRoutes.$inferSelect,kind?:string){
+ return route.baseFee+(kind==='fresh'?route.freshFee:kind==='fragile'?route.fragileFee:0);
 }

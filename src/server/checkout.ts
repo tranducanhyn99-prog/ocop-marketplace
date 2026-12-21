@@ -1,3 +1,4 @@
+import {baseRate} from './delivery';
 import { and, asc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { requireThat, type DB } from './account';
@@ -65,7 +66,7 @@ async function preview(db: DB, owner:string, input:Input, now:Date, lock:boolean
     const [cert] = await db.select({certificate:productCertificates.certificate,stars:productCertificates.stars,expiresAt:productCertificates.expiresAt})
       .from(productCertificates).where(and(eq(productCertificates.product,variant.product),validOcop())).orderBy(sql`${productCertificates.startsAt} desc`,asc(productCertificates.id)).limit(1);
     const key = JSON.stringify([variant.shop,content.shippingClass ?? (content.category === 'Nông sản' ? 'fresh' : 'regular'),content.storage.trim().toLowerCase(),content.packingGroup?.toLowerCase() ?? '',content.maxDeliveryHours ?? 48]);
-    const group = grouped.get(key) ?? {key,shop:variant.shop,hours:route.hours,baseFee:route.baseFee,feePerKg:route.feePerKg,grams:0,goods:0,fee:0,total:0,lines:[],proposal:[]};
+    const group = grouped.get(key) ?? {key,shop:variant.shop,hours:route.hours,baseFee:baseRate(route,JSON.parse(key)[1]),feePerKg:route.feePerKg,grams:0,goods:0,fee:0,total:0,lines:[],proposal:[]};
     group.grams += variant.grams * quantity;
     group.goods += variant.price * quantity;
     group.fee = group.baseFee + Math.ceil(group.grams / 1000) * group.feePerKg;
