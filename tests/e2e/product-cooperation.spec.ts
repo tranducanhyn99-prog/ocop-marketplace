@@ -3,7 +3,7 @@ import { expect, test, type BrowserContext } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
-import { applications, cooperativeRecords, productionSites, productSkus, products, shops, users } from '../../src/server/schema';
+import { applications, cooperativeRecords, productionSites, productCertificates, productSkus, products, shops, users } from '../../src/server/schema';
 
 test('HTX and Producer approve each product and agree before withdrawal', async ({ browser, context, page, baseURL }, info) => {
   const url = process.env.TEST_DATABASE_URL;
@@ -83,6 +83,23 @@ test('HTX and Producer approve each product and agree before withdrawal', async 
     await pending.getByRole('button', { name: 'Công bố sản phẩm' }).click();
     const search = () => page.request.get(`/api/tim-kiem?group=product&q=${encodeURIComponent(draft.name)}`);
     await expect.poll(async () => (await (await search()).json()).items.map((item: { id: string }) => item.id)).toEqual([htxProduct.id]);
+    await db.insert(productCertificates).values([
+      { product: htxProduct.id, certificate: 'HTX-VERIFIED', stars: 4, startsAt: new Date(Date.now() - 86_400_000), expiresAt: new Date(Date.now() + 86_400_000) },
+      { product: htxProduct.id, certificate: 'HTX-EXPIRED', stars: 5, startsAt: new Date(Date.now() - 172_800_000), expiresAt: new Date(Date.now() - 86_400_000) },
+    ]);
+    const guest = await browser.newContext({ baseURL });
+    try {
+      const publicPage = await guest.newPage();
+      for (const route of ['htx', 'gian-hang']) {
+        await publicPage.goto(`/${route}/${shop.id}`);
+        const listing = publicPage.getByRole('article', { name: draft.name });
+        await expect(listing.getByRole('link', { name: draft.name })).toHaveAttribute('href', `/san-pham/${htxProduct.id}`);
+        await expect(listing.getByText(/Hộp 250 g.*50\.000 đ/)).toBeVisible();
+        await expect(listing.getByText(/OCOP 4 sao · hiệu lực đến/)).toBeVisible();
+        await expect(listing.getByText(/OCOP 5 sao/)).toHaveCount(0);
+        await expect(publicPage.getByRole('link', { name: ownDraft.name })).toHaveCount(0);
+      }
+    } finally { await guest.close(); }
     await switchRole(`Seller:shop:${privateShop.id}`);
     await page.goto('/san-pham-nhap');
     await page.getByRole('button', { name: 'Mở bán lại' }).click();

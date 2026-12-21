@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { database } from '../../../server/account';
 import { publicShop } from '../../../server/cooperative';
+import { PublicShopProducts } from '../../public-shop-products';
 import '../../tai-khoan/style.css';
 
 export default async function Page({ params }: { params: Promise<{ id:string }> }) {
@@ -14,6 +15,6 @@ export default async function Page({ params }: { params: Promise<{ id:string }> 
     {shop.isNew && <strong>Gian hàng mới</strong>}
     {shop.kind === 'HTX' && <Link href={`/htx/${shop.id}`}>Câu chuyện HTX</Link>}
     {shop.contact && <p>Liên hệ công khai: {shop.contact}</p>}
-    <p>Chưa công bố sản phẩm hoặc chứng nhận OCOP cho gian hàng này.</p>
+    <PublicShopProducts shopId={shop.id}/>
   </main>;
 }

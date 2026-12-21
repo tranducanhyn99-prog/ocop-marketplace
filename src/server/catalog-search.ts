@@ -1,13 +1,12 @@
-import { and, asc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { DB } from './account';
+import { validOcop } from './ocop';
+import { provinces } from './provinces';
 import { applications, checkoutHolds, checkoutOrders, cooperativeRecords, inventoryLots, productCertificates, productCooperations, productSkus, products, productionSites, shops } from './schema';
+import { reservedStatuses } from './lot-planning';
 
 export const searchGroups = ['product', 'shop', 'cooperative'] as const;
 export type SearchGroup = (typeof searchGroups)[number];
-
-import { reservedStatuses } from './lot-planning';
-import { provinces } from './provinces';
-import { validOcop } from './ocop';
 
 export type SearchFilters = { stars?: number; category?: string; season?: string; province?: string; maxPrice?: number; inStock?: boolean };
 export function parseSearchFilters(params: URLSearchParams): SearchFilters {
@@ -20,9 +19,9 @@ export async function searchCatalog(db: DB, group: SearchGroup, query: string, p
   const tokens = query.slice(0, 120).trim().split(/\s+/).filter(Boolean).slice(0, 8);
   const matches = (field: SQL) => tokens.map((token) => sql`strpos(lower(unaccent(${field})), lower(unaccent(${token}))) > 0`);
   const approved = eq(applications.state, 'approved');
-  const publicProduct = and(publicProductPredicate(),
+  const category = sql<string>`${products.published}->>'category'`;
+  const filteredCatalog = and(publicProductPredicate(),
     filters.stars ? sql`exists (select 1 from ${productCertificates} where ${productCertificates.product} = ${products.id} and ${validOcop()} and ${productCertificates.stars} = ${filters.stars})` : undefined,
-    filters.category ? sql`${products.published}->>'category' = ${filters.category}` : undefined,
     filters.season ? sql`${products.published}->>'season' = ${filters.season}` : undefined,
     filters.province ? sql`${applications.profile}->>'province' = ${filters.province}` : undefined,
     filters.maxPrice !== undefined || filters.inStock ? sql`exists (select 1 from ${productSkus} where ${productSkus.product} = ${products.id}
@@ -32,6 +31,7 @@ export async function searchCatalog(db: DB, group: SearchGroup, query: string, p
           from ${checkoutHolds} join ${checkoutOrders} on ${checkoutOrders.id} = ${checkoutHolds.order}
           where ${checkoutHolds.lot} = ${inventoryLots.id} and ${inArray(checkoutOrders.status, reservedStatuses)})
         and (${inventoryLots.expiresAt} is null or ${inventoryLots.expiresAt} > now()))))` : undefined);
+  const publicProduct = and(filteredCatalog, filters.category ? sql`${category} = ${filters.category}` : undefined);
   const size = 12, offset = (page - 1) * size;
   const name = sql<string>`${products.published}->>'name'`;
   const matchingText = sql`concat_ws(' ', ${name}, ${products.published}->>'brand', ${products.published}->>'origin', ${products.published}->>'tags', ${applications.profile}->>'name', ${applications.profile}->>'publicRegion')`;
@@ -45,13 +45,24 @@ export async function searchCatalog(db: DB, group: SearchGroup, query: string, p
       .where(and(approved, group === 'cooperative' ? sql`${applications.profile}->>'kind' = 'HTX'` : undefined,
         ...matches(sql`concat_ws(' ', ${applications.profile}->>'name', ${applications.profile}->>'place', ${applications.profile}->>'publicRegion')`)))
       .orderBy(asc(sql`${applications.profile}->>'name'`), asc(shops.id)).limit(size + 1).offset(offset);
-  const suggestions = group === 'product' && !visible.length && tokens.length && page === 1
-    ? await db.select({ id: products.id, name }).from(products).innerJoin(shops, eq(products.shop, shops.id))
+  const result = { items: visible.slice(0, size), page, hasNext: visible.length > size };
+  if (group !== 'product' || visible.length || !tokens.length || page !== 1) {
+    return { ...result, suggestions: [], relatedCategories: [] };
+  }
+  const similarity = (field: SQL) => sql`word_similarity(lower(unaccent(${tokens.join(' ')})), lower(unaccent(${field})))`;
+  const productScore = similarity(matchingText);
+  const categoryScore = sql`greatest(${productScore}, ${similarity(category)})`;
+  const [suggestions, categories] = await Promise.all([
+    db.select({ id: products.id, name }).from(products).innerJoin(shops, eq(products.shop, shops.id))
       .innerJoin(applications, eq(shops.application, applications.id))
-      .where(and(publicProduct, sql`word_similarity(lower(unaccent(${tokens.join(' ')})), lower(unaccent(${matchingText}))) >= 0.3`))
-      .orderBy(sql`word_similarity(lower(unaccent(${tokens.join(' ')})), lower(unaccent(${matchingText}))) desc`, asc(products.id)).limit(4)
-    : [];
-  return { items: visible.slice(0, size), page, hasNext: visible.length > size, suggestions };
+      .where(and(publicProduct, sql`${productScore} >= 0.3`))
+      .orderBy(desc(productScore), asc(products.id)).limit(4),
+    db.select({ name: category }).from(products).innerJoin(shops, eq(products.shop, shops.id))
+      .innerJoin(applications, eq(shops.application, applications.id))
+      .where(and(filteredCatalog, isNotNull(category), sql`${categoryScore} >= 0.3`))
+      .groupBy(category).orderBy(desc(sql`max(${categoryScore})`), asc(category)).limit(4),
+  ]);
+  return { ...result, suggestions, relatedCategories: categories.map(({ name }) => name) };
 }
 
 export function publicProductPredicate() {

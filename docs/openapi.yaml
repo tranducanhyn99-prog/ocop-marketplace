@@ -120,17 +120,22 @@ paths:
         - { in: query, name: inStock, schema: { type: string, enum: ['1'] } }
       responses:
         '200':
-          description: Kết quả công khai; có thể gợi ý gần đúng cho trang đầu của nhóm sản phẩm nếu không khớp
+          description: Kết quả công khai; nếu từ khóa không khớp trên trang đầu của nhóm sản phẩm, có thể gợi ý sản phẩm gần đúng và danh mục liên quan.
           content:
             application/json:
               schema:
                 type: object
-                required: [items, page, hasNext, suggestions]
+                required: [items, page, hasNext, suggestions, relatedCategories]
                 properties:
                   items: { type: array, items: { $ref: '#/components/schemas/SearchItem' } }
                   page: { type: integer }
                   hasNext: { type: boolean }
                   suggestions: { type: array, items: { $ref: '#/components/schemas/SearchItem' } }
+                  relatedCategories:
+                    type: array
+                    maxItems: 4
+                    items: { type: string }
+                    description: Danh mục từ sản phẩm đủ điều kiện công khai, có thể khác danh mục đang lọc. Các bộ lọc sản phẩm khác vẫn áp dụng.
         '400': { description: Nhóm hoặc số trang không hợp lệ }
   /api/gian-hang/{id}/quyen:
     get:
