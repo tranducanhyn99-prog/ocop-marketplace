@@ -6,15 +6,20 @@ import { listAddresses } from '../../server/customer';
 import { provinces } from '../../server/provinces';
 import { database, Invalid } from '../../server/account';
 import { listCheckouts, receiveDemoPayment } from '../../server/checkout';
-import { viewer } from '../../server/session';
+import { workspace } from '../../server/session';
 import '../tai-khoan/style.css';
 
 const vnd = (amount:number) => `${amount.toLocaleString('vi-VN')} đ`;
 const status:Record<string,string> = {held_cod:'COD chưa thu · chờ xác nhận',held_online:'Chờ thanh toán trực tuyến',allocated:'Đã phân bổ hàng',expired:'Đã hết hạn hoặc không thể giao',cancelled:'Đã hủy',shipped:'Đã bàn giao',delivered:'Đã giao đủ',completed:'Đã hoàn thành'};
+async function customer() {
+  const ctx = await workspace();
+  if (!ctx) redirect('/tai-khoan?next=/don-hang');
+  if (ctx.active.role !== 'Customer') redirect('/khong-gian');
+  return ctx.user;
+}
 async function demo(form:FormData) {
   'use server';
-  const user = await viewer();
-  if (!user) redirect('/tai-khoan?next=/don-hang');
+  const user = await customer();
   let msg = 'Đã xử lý giao dịch thử nghiệm.';
   try { await receiveDemoPayment(database(),user.id,String(form.get('id')),String(form.get('reference')),Number(form.get('amount'))); }
   catch (error) { if (!(error instanceof Invalid)) throw error; msg = error.message; }
@@ -23,8 +28,7 @@ async function demo(form:FormData) {
 
 async function update(form:FormData) {
   'use server';
-  const user = await viewer();
-  if (!user) redirect('/tai-khoan?next=/don-hang');
+  const user = await customer();
   const db = database(), id = String(form.get('id'));
   let msg = 'Đã cập nhật đơn.';
   try {
@@ -51,8 +55,7 @@ async function update(form:FormData) {
 }
 
 export default async function Page({searchParams}:{searchParams:Promise<{msg?:string}>}) {
-  const user = await viewer();
-  if (!user) redirect('/tai-khoan?next=/don-hang');
+  const user = await customer();
   const db = database();
   const [list,{msg},addresses,caseRows] = await Promise.all([listCheckouts(db,user.id),searchParams,listAddresses(db,user.id),caseFeed(db,{owner:user.id})]);
   return <main className="account"><Link href="/dat-hang">Quay lại giỏ</Link><h1>Đơn của tôi</h1>{msg && <p role="status">{msg}</p>}

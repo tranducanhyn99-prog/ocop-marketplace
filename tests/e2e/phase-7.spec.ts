@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { eq } from 'drizzle-orm';
 import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
-import { applications, customerAddresses, deliveryRoutes, inventoryLots, phoneChecks, products, productSkus, shops, users } from '../../src/server/schema';
+import { applications, checkoutOrders, checkoutPayments, customerAddresses, deliveryRoutes, inventoryLots, phoneChecks, products, productSkus, shops, users } from '../../src/server/schema';
 
 test('checkout separates orders and reconciles a common payment; concurrent API checkout cannot oversell', async ({page,context,request,baseURL},info) => {
   const url = process.env.TEST_DATABASE_URL;
@@ -51,6 +52,20 @@ test('checkout separates orders and reconciles a common payment; concurrent API 
     await expect(page.getByText(/Đã thu 320.000 đ/)).toBeVisible();
     await page.screenshot({path:info.outputPath('doi-chieu-thu.png'),fullPage:true});
 
+    await db.update(users).set({producer:true}).where(eq(users.id,buyer.id));
+    await page.goto('/khong-gian');
+    const switchRole = async (role:string) => {
+      await page.getByLabel('Vai trò và phạm vi').selectOption(`${role}:self:${buyer.id}`);
+      await page.getByRole('button',{name:'Chuyển vai trò'}).click();
+      await expect(page.locator('main strong').filter({hasText:new RegExp(`^${role}$`)})).toBeVisible();
+    };
+    await switchRole('Producer');
+    expect((await context.request.post('/api/checkout',{data:{action:'preview'}})).status()).toBe(403);
+    expect((await context.request.get(qrUrl)).status()).toBe(403);
+    await page.goto('/don-hang');
+    await expect(page).toHaveURL(/khong-gian/);
+    await switchRole('Customer');
+    await page.goto('/don-hang');
     const attempts = await Promise.all([buyer,rival].map(async (user,i) => {
       const session = i ? await issue(db,user.id,'session') : token;
       const post = (data:object) => request.post('/api/checkout',{headers:{cookie:`mv-session=${session}`},data});
@@ -58,14 +73,26 @@ test('checkout separates orders and reconciles a common payment; concurrent API 
       const quote = await post({action:'preview',...selection});
       expect(quote.status()).toBe(200);
       const {revision} = await quote.json();
-      return () => post({action:'confirm',...selection,accepted:revision,key:crypto.randomUUID(),common:'vietqr'});
+      const payload={action:'confirm',...selection,accepted:revision,key:crypto.randomUUID(),common:'vietqr'};
+      return {confirm:()=>post(payload),post};
     }));
     // Preview both accounts before the two confirmation calls reach the API.
-    const results = await Promise.all(attempts.map(confirm => confirm()));
+    const results = await Promise.all(attempts.map(({confirm}) => confirm()));
     expect(results.map(r => r.status()).sort()).toEqual([200,409]);
     expect(await results.find(r => r.status() === 409)!.json()).toMatchObject({preview:{blocked:[{available:1}]}});
+    const won=results.findIndex(r=>r.status()===200);
+    const batch=await results[won].json();
+    const replay=await attempts[won].confirm();
+    expect(await replay.json()).toEqual(batch);
+    const past = new Date(Date.now()-60_000);
+    await db.update(checkoutOrders).set({expiresAt:past}).where(eq(checkoutOrders.batch,batch.id));
+    const [late]=await db.update(checkoutPayments).set({expiresAt:past}).where(eq(checkoutPayments.batch,batch.id)).returning();
+    const receipt={action:'demo-payment',id:late.id,reference:late.id,amount:late.amount};
+    for (let i=0;i<2;i++) expect((await attempts[won].post(receipt)).status()).toBe(200);
+    const lateOrders=await db.select().from(checkoutOrders).where(eq(checkoutOrders.batch,batch.id));
+    expect(lateOrders).toMatchObject([{status:'expired',captured:0,reviewAmount:late.amount}]);
 
-    const freshOrder = page.getByRole('article').filter({hasText:'Dâu thử nghiệm'});
+    const freshOrder = page.getByRole('article').filter({hasText:'Dâu thử nghiệm'}).filter({hasText:'Đã thu 230.000 đ'});
     await freshOrder.getByRole('button',{name:'Hủy riêng đơn này'}).click();
     await expect(freshOrder.getByText(/Hoàn tiền: 230.000 đ/)).toBeVisible();
     await expect(page.getByText(/Đã thu 320.000 đ/)).toBeVisible();

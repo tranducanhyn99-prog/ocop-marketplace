@@ -25,8 +25,30 @@ paths:
         '200': { description: Dự kiến đơn, mã lần đặt hoặc kết quả mẫu }
         '400': { description: Dữ liệu sai hoặc không đủ điều kiện }
         '401': { description: Chưa đăng nhập }
+        '403': { description: Vai trò đang dùng không phải Customer }
         '409': { description: Điều kiện thay đổi; hiển thị dự kiến mới }
         '415': { description: Yêu cầu không ở dạng JSON }
+  /api/bao-cao/{kind}:
+    get:
+      summary: Tải báo cáo P0 theo vai trò và phạm vi của phiên
+      description: Tài chính và chủ gian hàng xem số liệu tài chính của gian hàng được cấp. Nhân viên kho chỉ xem tồn. Quản lý HTX xem số lượng, không thấy tiền khi không có quyền tài chính. CSKH/quản trị xem hậu mãi. Kỳ tính theo giờ Việt Nam; báo cáo tồn là ảnh chụp hiện tại.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: kind, required: true, schema: { type: string, enum: [revenue, settlement, inventory, cooperative, members, aftersales] } }
+        - { in: query, name: format, required: true, schema: { type: string, enum: [xlsx, pdf] } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Tệp tải xuống riêng tư
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+        '400': { description: Kỳ hoặc định dạng không hợp lệ }
+        '401': { description: Thiếu phiên hoặc phiên không còn hiệu lực }
+        '404': { description: Báo cáo không tồn tại hoặc ngoài phạm vi của vai trò }
   /api/documents:
     get:
       summary: Tải tệp riêng theo quyền của phiên hiện tại
