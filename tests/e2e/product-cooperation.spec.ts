@@ -3,7 +3,7 @@ import { expect, test, type BrowserContext } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
-import { applications, cooperativeRecords, productSkus, products, shops, users } from '../../src/server/schema';
+import { applications, cooperativeRecords, productionSites, productSkus, products, shops, users } from '../../src/server/schema';
 
 test('HTX and Producer approve each product and agree before withdrawal', async ({ browser, context, page, baseURL }, info) => {
   const url = process.env.TEST_DATABASE_URL;
@@ -18,8 +18,9 @@ test('HTX and Producer approve each product and agree before withdrawal', async 
   }
   try {
     const producer = await signIn(context, true), owner = await signIn(manager, false);
-    const [application] = await db.insert(applications).values({ owner, state: 'approved', profile: { name: 'HTX mẫu', kind: 'HTX' }, files: {} }).returning();
+    const [application] = await db.insert(applications).values({ owner, state: 'approved', profile: { name: 'HTX mẫu', kind: 'HTX', province: '46' }, files: {} }).returning();
     const [shop] = await db.insert(shops).values({ owner, registration: randomUUID(), application: application.id }).returning();
+    await db.insert(productionSites).values({ producer, province: '46', address: 'Vườn mẫu ở Huế' });
     await db.insert(cooperativeRecords).values({ producer, cooperative: shop.id, kind: 'membership', status: 'active', sender: 'producer' });
     const draft = { name: `Cà phê ${randomUUID()}`, category: 'Đồ uống', tags: '', origin: 'Huế', storage: 'Khô', ingredients: 'Cà phê', process: 'Rang', season: 'Đang vào mùa', photo: '' } as const;
     await db.insert(products).values({ shop: shop.id, producer, draft, confirmed: true });

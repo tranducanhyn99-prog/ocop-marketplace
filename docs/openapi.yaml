@@ -49,6 +49,61 @@ paths:
         '400': { description: Kỳ hoặc định dạng không hợp lệ }
         '401': { description: Thiếu phiên hoặc phiên không còn hiệu lực }
         '404': { description: Báo cáo không tồn tại hoặc ngoài phạm vi của vai trò }
+  /api/tim-kiem:
+    get:
+      summary: Tìm dữ liệu công khai theo sản phẩm, gian hàng hoặc HTX
+      description: Tìm tiếng Việt có hoặc không dấu. Bộ lọc chỉ áp dụng cho sản phẩm; tồn là tại kho, không phải cam kết giao tới địa chỉ. Giới hạn 12 kết quả mỗi trang.
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: group, schema: { type: string, enum: [product, shop, cooperative], default: product } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 } }
+        - { in: query, name: category, schema: { type: string } }
+        - { in: query, name: season, schema: { type: string } }
+        - { in: query, name: province, schema: { type: string } }
+        - { in: query, name: stars, schema: { type: integer, enum: [3, 4, 5] } }
+        - { in: query, name: maxPrice, schema: { type: integer, minimum: 0, maximum: 9999999999 } }
+        - { in: query, name: inStock, schema: { type: string, enum: ['1'] } }
+      responses:
+        '200':
+          description: Kết quả công khai; có thể gợi ý gần đúng cho trang đầu của nhóm sản phẩm nếu không khớp
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, hasNext, suggestions]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/SearchItem' } }
+                  page: { type: integer }
+                  hasNext: { type: boolean }
+                  suggestions: { type: array, items: { $ref: '#/components/schemas/SearchItem' } }
+        '400': { description: Nhóm hoặc số trang không hợp lệ }
+  /api/gian-hang/{id}/quyen:
+    get:
+      summary: Xem các quyền của vai trò đang dùng tại một gian hàng
+      description: Phải có phiên đăng nhập. Vai trò và phạm vi lấy từ phiên phía máy chủ; không nhận vai trò từ query. Chỉ trả quyền tại gian hàng được cấp, không tiết lộ gian hàng ngoài phạm vi.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Quyền hiệu lực; Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shop, actions]
+                properties:
+                  shop:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                  actions:
+                    type: array
+                    items: { type: string, enum: ['shop:manage', 'inventory:manage', 'orders:fulfill', 'revenue:read'] }
+        '401': { description: Thiếu phiên hoặc phiên không còn hiệu lực }
+        '404': { description: Gian hàng không tồn tại, ID không hợp lệ hoặc vai trò hiện tại không có quyền }
   /api/documents:
     get:
       summary: Tải tệp riêng theo quyền của phiên hiện tại
@@ -106,7 +161,15 @@ paths:
                 $ref: '#/components/schemas/Readiness'
               example: { ready: false, message: 'Dữ liệu kiểm tra chưa sẵn sàng.' }
 components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: mv-session }
   schemas:
+    SearchItem:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
     Readiness:
       type: object
       required: [ready, message]
