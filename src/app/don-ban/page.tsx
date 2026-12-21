@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { dispatch, timeline, shipBy, parcelLots } from '../../server/dispatch';
+import { dispatch, timeline, confirmBy, shipBy, parcelLots } from '../../server/dispatch';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { database, Invalid } from '../../server/account';
@@ -75,6 +75,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
               đ
             </p>
           )}
+          <p>
+            Giao dự kiến{' '}
+            {new Date(order.snapshot.eta).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+          </p>
+          {!order.sellerConfirmedAt &&
+            ['held_cod', 'allocated'].includes(order.status) &&
+            (!order.ocopStage || order.ocopStage === 'accepted') && (
+              <p>
+                Hạn xác nhận{' '}
+                {(await confirmBy(database(), order)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+              </p>
+            )}
           {order.ocopStage && <p>OCOP: {order.ocopStage}</p>}
           {order.tracking && <p>Vận đơn {order.tracking}</p>}
           <input type="hidden" name="event" value={randomUUID()} />

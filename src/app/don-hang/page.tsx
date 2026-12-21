@@ -81,6 +81,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
     {!list.length && <p>Chưa có đơn đã đặt.</p>}
     {list.map(b => <section key={b.id}><h2>Lần đặt {b.id.slice(0,8)}</h2>
       {b.orders.map(async o => <article key={o.id}><h3>Đơn {o.id}</h3><p>{status[o.status]} · {vnd(o.total)} · {o.snapshot.address}</p>
+        <p>Giao dự kiến {new Date(o.snapshot.eta).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
         <ul>{o.snapshot.lines.map(l => <li key={l.sku}>{l.name} · {l.code} × {l.quantity} · {vnd(l.unitPrice)}{l.ocop && ` · OCOP ${l.ocop.stars} sao khi đặt`}</li>)}</ul>
         {o.snapshot.method==='cod'?<p>{o.captured?'Đã thu COD':o.status==='cancelled'?'Đã hủy · Không thu COD':['returning','returned'].includes(o.status)?'Không thu COD':'COD cần thu'} · {vnd(['cancelled','returning','returned'].includes(o.status)?0:o.total)}</p>:<p>{o.snapshot.method==='vietqr'?'VietQR':'VNPAY'} mô phỏng · Tham chiếu {o.payment}</p>}
         <p>Tiền hàng {vnd(o.snapshot.goods)} · Phí giao {vnd(o.snapshot.fee)} · Đã thu {vnd(o.captured)}</p>

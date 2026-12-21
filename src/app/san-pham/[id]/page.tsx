@@ -151,7 +151,7 @@ export default async function Page({
             <>
               {choice.eta && choice.fee !== null && (
                 <p>
-                  Giao dự kiến {date(choice.eta)} · Phí mô phỏng {money(choice.fee)}
+                  Giao dự kiến {choice.eta.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} · Phí mô phỏng {money(choice.fee)}
                 </p>
               )}
               <p>

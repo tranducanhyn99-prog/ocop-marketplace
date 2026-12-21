@@ -143,6 +143,8 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await expect(page.getByText(/Tổng 320.000/)).toBeVisible();
     await expect(page.getByText(/Tổng 230.000/)).toBeVisible();
     await expect(page.getByText(/Tổng 70.000/)).toBeVisible();
+    await expect(page.getByText(/Giao dự kiến trong 16 giờ/)).toHaveCount(1);
+    await expect(page.getByText(/Giao dự kiến trong 52 giờ/)).toHaveCount(2);
     const confirm = page.getByRole('button', { name: 'Xác nhận đặt hàng' });
     await db.update(productSkus).set({ price: 71000 }).where(eq(productSkus.id, items[3].id));
     await confirm.click();
@@ -178,13 +180,16 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await page.goto('/don-ban');
     const form = page.getByRole('form', { name: 'Đơn ' + id });
     const click = (name: string) => form.getByRole('button', { name, exact: true }).click();
+    await expect(form).toContainText('Hạn xác nhận');
     await click('Xác nhận đơn');
+    await expect(form).toContainText('Hạn bàn giao');
     await click('Tạo mã vận đơn');
     await expect(form).toContainText('Vận đơn MV');
     await click('Xác nhận đã bàn giao');
     await expect(form).toContainText('Lô thực xuất');
     await form.getByLabel(/Đã giao lũy kế · Cà phê/).fill('1');
     await form.getByLabel(/Đã giao lũy kế · Mật ong/).fill('0');
+    await expect(form).toContainText('Bàn giao đúng hạn');
     await click('Giao thiếu');
     await expect(form).toContainText('Chờ giao lại');
     await click('Xác nhận giao đủ mẫu');

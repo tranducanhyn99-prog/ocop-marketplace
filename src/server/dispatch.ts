@@ -1,3 +1,4 @@
+import { preparationHours } from './delivery';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DB, requireThat } from './account';
@@ -42,12 +43,15 @@ async function waitingSince(db: DB, o: Order) {
   const [batch] = await db.select().from(batches).where(eq(batches.id, o.batch));
   return batch.createdAt;
 }
+const confirmationSchedule = (o: Order) => (o.snapshot.deliveryClass === 'fresh' ? [2, 5, 6] : [12, 22, 24]);
+export async function confirmBy(db: DB, o: Order) {
+  return new Date(+(await waitingSince(db, o)) + confirmationSchedule(o)[2] * hour);
+}
 async function checkTime(db: DB, o: Order, now: Date) {
   if (o.ocopStage && ['admin', 'waiting', 'reminder', 'support'].includes(o.ocopStage)) return;
-  const fresh = o.snapshot.deliveryClass === 'fresh';
   if (!o.sellerConfirmedAt && ['held_cod', 'allocated'].includes(o.status)) {
     const elapsed = (+now - +(await waitingSince(db, o))) / hour;
-    const [early, last, limit] = fresh ? [2, 5, 6] : [12, 22, 24];
+    const [early, last, limit] = confirmationSchedule(o);
     if (elapsed >= limit) {
       await cancelLocked(db, o, 'Quá hạn xác nhận của người bán');
       await record(
@@ -98,7 +102,8 @@ export async function sweepOrders(db: DB, now = new Date()) {
 }
 export function shipBy(o: Order) {
   if (!o.sellerConfirmedAt) return;
-  const latest = +o.sellerConfirmedAt + (o.snapshot.deliveryClass === 'fresh' ? 12 : 48) * hour;
+  const latest =
+    +o.sellerConfirmedAt + (o.snapshot.preparationHours ?? preparationHours(o.snapshot.deliveryClass)) * hour;
   return new Date(Math.min(latest, +new Date(o.snapshot.eta) - (o.snapshot.deliveryHours ?? 0) * hour));
 }
 export async function dispatch(
@@ -235,21 +240,19 @@ export async function dispatch(
     }
     const returning = unsafe || prior >= (fresh ? 1 : 2) || (fresh && +now >= +new Date(o.snapshot.eta));
     if (returning) await tx.update(orders).set({ status: 'returning' }).where(eq(orders.id, id));
-    await tx
-      .insert(log)
-      .values({
-        order: id,
-        key: 'event/' + key,
-        kind: action,
-        at: now,
-        actual: action === 'short' ? actual : null,
-        message:
-          (action === 'short' ? 'Giao thiếu' : 'Giao thất bại') +
-          ' lần ' +
-          (prior + 1) +
-          (returning ? ' · Chuyển hoàn' : ' · Chờ giao lại') +
-          detail,
-      });
+    await tx.insert(log).values({
+      order: id,
+      key: 'event/' + key,
+      kind: action,
+      at: now,
+      actual: action === 'short' ? actual : null,
+      message:
+        (action === 'short' ? 'Giao thiếu' : 'Giao thất bại') +
+        ' lần ' +
+        (prior + 1) +
+        (returning ? ' · Chuyển hoàn' : ' · Chờ giao lại') +
+        detail,
+    });
   });
 }
 export async function parcelLots(db: DB, id: string) {

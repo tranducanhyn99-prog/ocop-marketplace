@@ -1,4 +1,4 @@
-import {baseRate} from './delivery';
+import {baseRate,deliveryTiming} from './delivery';
 import { and, asc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { requireThat, type DB } from './account';
@@ -30,9 +30,9 @@ export async function checkoutLotBalances(db: DB, sku: string, lock = false) {
 type Line = { sku:string; code:string; product:string; name:string; unitPrice:number; quantity:number; grams:number; remainingHours:number;
   ocop?: { certificate:string; stars:number; expiresAt:string } };
 export type OrderSnapshot = { address:string; province:string; service:string; eta:string; goods:number; fee:number;
-  deliveryHours?:number; deliveryClass?:'fresh'|'regular'|'fragile'; commissionBasisPoints:number; method:'cod'|'vietqr'|'sandbox'; lines:Line[] };
+  preparationHours?:number; deliveryHours?:number; deliveryClass?:'fresh'|'regular'|'fragile'; commissionBasisPoints:number; method:'cod'|'vietqr'|'sandbox'; lines:Line[] };
 
-type Group = { key:string; shop:string; hours:number; goods:number; fee:number; total:number; lines:Line[];
+type Group = ReturnType<typeof deliveryTiming> & { key:string; shop:string; goods:number; fee:number; total:number; lines:Line[];
   grams:number; baseFee:number; feePerKg:number; proposal:{id:string;quantity:number}[] };
 
 async function preview(db: DB, owner:string, input:Input, now:Date, lock:boolean) {
@@ -60,13 +60,14 @@ async function preview(db: DB, owner:string, input:Input, now:Date, lock:boolean
     const routeQuery = db.select().from(deliveryRoutes).where(and(eq(deliveryRoutes.shop,variant.shop),eq(deliveryRoutes.province,input.province),eq(deliveryRoutes.service,input.service)));
     const [route] = await (lock ? routeQuery.for('share') : routeQuery);
     if (!route || content.transport === 'cold' || route.hours > (content.maxDeliveryHours ?? 48)) { reject('Không có tuyến giao đáp ứng điều kiện của SKU.'); continue; }
+    const timing=deliveryTiming(content,route.hours);
     const remainingHours = content.remainingHours ?? 0;
-    const lotPlan = planLots(await checkoutLotBalances(db,sku,lock),quantity,new Date(+now + route.hours * hour),remainingHours * hour);
+    const lotPlan = planLots(await checkoutLotBalances(db,sku,lock),quantity,new Date(+now + timing.etaHours * hour),remainingHours * hour);
     if (lotPlan.missing) { reject('Không đủ tồn đạt hạn giao.',lotPlan.available); continue; }
     const [cert] = await db.select({certificate:productCertificates.certificate,stars:productCertificates.stars,expiresAt:productCertificates.expiresAt})
       .from(productCertificates).where(and(eq(productCertificates.product,variant.product),validOcop())).orderBy(sql`${productCertificates.startsAt} desc`,asc(productCertificates.id)).limit(1);
-    const key = JSON.stringify([variant.shop,content.shippingClass ?? (content.category === 'Nông sản' ? 'fresh' : 'regular'),content.storage.trim().toLowerCase(),content.packingGroup?.toLowerCase() ?? '',content.maxDeliveryHours ?? 48]);
-    const group = grouped.get(key) ?? {key,shop:variant.shop,hours:route.hours,baseFee:baseRate(route,JSON.parse(key)[1]),feePerKg:route.feePerKg,grams:0,goods:0,fee:0,total:0,lines:[],proposal:[]};
+    const key = JSON.stringify([variant.shop,timing.deliveryClass,content.storage.trim().toLowerCase(),content.packingGroup?.toLowerCase() ?? '',content.maxDeliveryHours ?? 48]);
+    const group = grouped.get(key) ?? {key,shop:variant.shop,...timing,baseFee:baseRate(route,timing.deliveryClass),feePerKg:route.feePerKg,grams:0,goods:0,fee:0,total:0,lines:[],proposal:[]};
     group.grams += variant.grams * quantity;
     group.goods += variant.price * quantity;
     group.fee = group.baseFee + Math.ceil(group.grams / 1000) * group.feePerKg;
@@ -78,7 +79,7 @@ async function preview(db: DB, owner:string, input:Input, now:Date, lock:boolean
   }
   const groups = [...grouped.values()];
   requireThat(groups.reduce((sum,g) => sum + g.total,0) <= 2_000_000_000,'Tổng vượt giới hạn của đơn demo.');
-  const publicGroups = groups.map(g => ({key:g.key,shop:g.shop,hours:g.hours,goods:g.goods,fee:g.fee,total:g.total,lines:g.lines}));
+  const publicGroups = groups.map(g => ({key:g.key,shop:g.shop,hours:g.hours,preparationHours:g.preparationHours,etaHours:g.etaHours,goods:g.goods,fee:g.fee,total:g.total,lines:g.lines}));
   return { address:address.address, groups, public:{groups:publicGroups, blocked,
     revision:JSON.stringify([address.id,address.address,input.province,input.service,publicGroups,blocked])} };
 }
@@ -116,7 +117,7 @@ export async function confirmCheckout(db:DB, owner:string, value:Confirm, now?:D
       const cod = method === 'cod';
       const payment = cod ? null : common ?? await createPayment(method,g.total);
       const [order] = await tx.insert(orders).values({batch:batch.id,shop:g.shop,total:g.total,payment,status:cod ? 'held_cod' : 'held_online',expiresAt:cod ? null : expiresAt,
-        snapshot:{address:p.address,province:input.province,service:input.service,eta:new Date(+at + g.hours * hour).toISOString(),goods:g.goods,fee:g.fee,deliveryHours:g.hours,deliveryClass:JSON.parse(g.key)[1],commissionBasisPoints:300,method,lines:g.lines}}).returning();
+        snapshot:{address:p.address,province:input.province,service:input.service,eta:new Date(+at + g.etaHours * hour).toISOString(),goods:g.goods,fee:g.fee,deliveryHours:g.hours,preparationHours:g.preparationHours,deliveryClass:g.deliveryClass,commissionBasisPoints:300,method,lines:g.lines}}).returning();
       await tx.insert(holds).values(g.proposal.map(l => ({order:order.id,lot:l.id,quantity:l.quantity})));
     }
     return {ok:true as const,id:batch.id};

@@ -18,7 +18,7 @@ async function sample(two = false, expiry = false) {
     const [product] = await db.insert(products).values({shop:shop.id,producer:seller.id,draft:content,published:content}).returning();
     const [sku] = await db.insert(productSkus).values({shop:shop.id,product:product.id,code:`SKU${index}`,price:index ? 320000 : 115000,grams:500,package:'Hộp'}).returning();
     const now = Date.now();
-    const lots = await db.insert(inventoryLots).values([1,2].map((n) => ({sku:sku.id,code:`LO${n}`,quantity:1,expiresAt:index ? null : new Date(now + (n === 1 ? 8 : 72)*3_600_000)}))).returning();
+    const lots = await db.insert(inventoryLots).values([1,2].map((n) => ({sku:sku.id,code:`LO${n}`,quantity:1,expiresAt:index ? null : new Date(now + (n === 1 ? 20 : 72)*3_600_000)}))).returning();
     if (expiry && !index) await db.insert(productCertificates).values({product:product.id,certificate:'TEST',stars:3,startsAt:new Date(now-1000),expiresAt:new Date(now+86_400_000)});
     items.push({product,sku,lots});
   }
@@ -69,7 +69,7 @@ it('recalls only the affected delivered lot and bounds cumulative partial refund
 
 it('blocks handover on OCOP expiry and cancels if replacement lots cannot make the ETA',async () => {
   const s = await sample(false,true);
-  const now = new Date(Date.now()+5*3_600_000);
+  const now = new Date(Date.now()+17*3_600_000);
   await db.update(productCertificates).set({expiresAt:new Date(+now-1)}).where(eq(productCertificates.product,s.items[0].product.id));
   await reviewOcopOrders(db,now);
   await confirmSellerOrder(db,s.shop.id,s.order.id);

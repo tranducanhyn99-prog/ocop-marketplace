@@ -28,11 +28,13 @@ Các số dưới đây đều là **số Issue**. Đọc trái sang phải, Iss
 
 ## Kết quả tại nhánh A
 
-PostgreSQL 17 mới trên cổng 55498. Migrate đến 0030 và seed thành công. ESLint, TypeScript và build Next.js đạt. Bộ Vitest mặc định 28 tệp, 75/75 ca đạt trong 6,49 giây. [Playwright 24/24](playwright.txt) trong 48,8 giây, gồm 12 ca desktop và 12 ca mobile. Lệnh orders:tick chạy hai lượt, mỗi lượt kiểm tra 21 đơn. Ca hợp đồng riêng bên dưới vẫn lỗi.
+PostgreSQL 17 mới trên cổng 55497. Migrate đến 0030 và seed thành công. ESLint, TypeScript và build Next.js đạt. Bộ Vitest mặc định 29 tệp, 78/78 ca đạt trong 7,13 giây. [Playwright 24/24](playwright.txt) trong 50,9 giây, gồm 12 ca desktop và 12 ca mobile. Ở lần thử trước thay đổi ETA, lệnh orders:tick chạy hai lượt, mỗi lượt kiểm tra 21 đơn. Ca hợp đồng riêng bên dưới vẫn lỗi.
 
-## Câu hỏi cho Anh
+## Cập nhật thời gian giao ngày 2026-12-21
 
-Mốc giao dự kiến hiện bằng giờ đặt cộng thời gian chạy tuyến. Trừ thời gian chạy tuyến để tính hạn bàn giao thì hạn rơi đúng lúc đặt. Anh muốn cộng thời gian chuẩn bị vào ETA ngay khi báo giá hay dùng riêng mốc cam kết giao cho từng tuyến? Trong khi chờ, giữ công thức theo đặc tả và ghi thời gian thực tế. Không dùng chỉ số này để kết luận người bán giao trễ trong nghiệm thu.
+Anh chọn phương án A. Cộng một lần thời gian chuẩn bị 12 giờ cho hàng tươi, 48 giờ cho các nhóm còn lại vào thời gian tuyến khi báo giá. Khi khách chốt đơn, lưu riêng giờ chuẩn bị, giờ chạy tuyến và thời điểm giao. Không cập nhật ngược đơn cũ. Hạn xác nhận của người bán giữ nguyên 6 hoặc 24 giờ.
+
+Kiểm tra bằng tests/eta.test.ts và tests/e2e/a-checkout.spec.ts. Hai gian hàng, ba đơn trên tuyến 4 giờ cho kết quả 16, 52 và 52 giờ. Hạn bàn giao vẫn lấy mốc sớm hơn giữa hạn tính từ xác nhận và giờ giao trừ giờ vận chuyển. Thử bàn giao sau 2 giờ, đổi địa chỉ hai lần và loại lô còn 10 giờ. Mẫu hậu mãi đổi hạn lô đầu từ 8 lên 20 giờ để vẫn dư 4 giờ sau khi giao. Ca thu hồi riêng của #92 vẫn tái hiện cùng lỗi.
 
 ## Cách chạy
 
@@ -51,7 +53,7 @@ Chạy riêng luồng giao diện bằng `npm run test:e2e -- a-checkout phase-7
 
 - **T37/T39/T41/T43** · Giỏ khách 4 SKU, Mua ngay không mất giỏ. Tuyến 36 giờ loại dâu khỏi tổng. Đổi giá trà 70.000 → 71.000 đồng sau báo giá, chặn xác nhận cũ và kiểm tra DB chưa có đơn. Xác nhận lại có hai COD 230.000 và 320.000 chưa thu cùng VietQR riêng. Xem [desktop](two-stores-desktop.png), [mobile](two-stores-mobile.png), [COD desktop](cod-desktop.png), [COD mobile](cod-mobile.png). Kiểm tra trả chung trong phase-7.spec.ts và trả riêng ba phương thức trong a-payments.test.ts. VNPAY chỉ mô phỏng.
 - **T45/T47/T49/T51** · Seller xác nhận, lập vận đơn, xem lô, bàn giao, ghi thiếu, giao lại và đối chiếu 320.000 đồng. Buyer xem lịch sử và mua lại. Xem [desktop](dispatch-desktop.png), [mobile](dispatch-mobile.png). Chạy `npm run orders:tick` để nhắc, hủy quá hạn và tự hoàn thành. Lịch bên ngoài chưa cài. Dùng dispatch.test.ts để thử mốc giờ, tranh chấp hủy và bàn giao, ghi 2/3, giao lặp và chặn nhập lại hàng không đạt. Tra soát giao thiếu lưu ở nhật ký vận đơn, còn cần nối quyết định tiền hàng và phí giao của #55. Kiện có giao thiếu bị chặn nhập lại toàn bộ, chờ xác minh số lượng còn lại từng lô.
-- **T53** · Người mua chấm điểm dòng thực giao. Điểm lấy từ đánh giá chưa bị ẩn. Ảnh trong kho cục bộ ngoài public, chờ Moderator duyệt. Chưa thử Cloudinary. Chỉ số hủy do người bán hiện chỉ đếm quá hạn xác nhận. Cần đối chiếu thêm hợp đồng phân trách nhiệm hủy và SLA trước khi dùng để đánh giá người bán.
+- **T53** · Người mua chấm điểm dòng thực giao. Điểm lấy từ đánh giá chưa bị ẩn. Ảnh trong kho cục bộ ngoài public, chờ Moderator duyệt. Chưa thử Cloudinary. Chỉ số hủy do người bán hiện chỉ đếm quá hạn xác nhận. Cần đối chiếu thêm hợp đồng phân trách nhiệm hủy trước khi dùng để đánh giá người bán.
 - **T55** · Từ /khong-gian vào /vi-pham. Admin đình chỉ, rà đơn mở. Gian hàng khác tải bằng chứng nhận 404, chủ gian nhận 200. Chủ gian giải trình, Admin gỡ biện pháp, chủ gian xem kết quả tại [desktop](appeal-desktop.png) và [mobile](appeal-mobile.png). Kiểm thử riêng với quyết định từ chối sản phẩm, quyền khóa dài hạn và cách ly lô. Xem xét hồ sơ đăng ký tiếp tục qua /ban-hang.
 
 ## Lỗi hợp đồng phải giữ lại khi bàn giao

@@ -321,7 +321,7 @@ export function CheckoutCart({
                       ))}
                     </ul>
                     <p>
-                      Giao dự kiến trong {g.hours} giờ · Phí {vnd(g.fee)} · Tổng {vnd(g.total)}
+                      Giao dự kiến trong {g.etaHours} giờ (chuẩn bị {g.preparationHours} giờ, vận chuyển {g.hours} giờ) · Phí {vnd(g.fee)} · Tổng {vnd(g.total)}
                     </p>
                     {!common && (
                       <label>

@@ -89,7 +89,10 @@ export async function changeOrderAddress(db:DB,owner:string,id:string,addressId:
     const [address] = await tx.select().from(customerAddresses).where(and(eq(customerAddresses.id,addressId),eq(customerAddresses.owner,owner))).for('share');
     requireThat(address,'Địa chỉ không thuộc tài khoản.');
     requireThat(address.province && (!province || province === address.province),'Tỉnh/thành không khớp địa chỉ đã lưu.');
-    const quote = await routeFor(tx,order,address.province,new Date());
+    // Keep the original preparation window. Legacy orders have no preparation allowance.
+    const ready = order.snapshot.preparationHours === undefined ? Date.now()
+      : Math.max(Date.now(), Date.parse(order.snapshot.eta) - (order.snapshot.deliveryHours ?? 0) * hour);
+    const quote = await routeFor(tx,order,address.province,new Date(ready));
     const total = order.snapshot.goods + quote.fee;
     requireThat(Number.isSafeInteger(total) && total <= 2_000_000_000,'Tổng vượt giới hạn của đơn demo.');
     requireThat(order.snapshot.method === 'cod' || total === order.total,'Tổng tiền trực tuyến đã đổi; hãy hủy riêng đơn và đặt lại.');

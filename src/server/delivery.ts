@@ -6,6 +6,15 @@ import { deliveryRoutes, productSkus, products } from './schema';
 import { validProvince } from './provinces';
 import { planLots, type Lot } from './lot-planning';
 
+export function preparationHours(kind?:string) {
+  return kind==='fresh'?12:48;
+}
+export function deliveryTiming(product:{shippingClass?:'fresh'|'regular'|'fragile';category:string},hours:number) {
+  const deliveryClass=product.shippingClass??(product.category==='Nông sản'?'fresh':'regular');
+  const prep=preparationHours(deliveryClass);
+  return {deliveryClass,hours,preparationHours:prep,etaHours:prep+hours};
+}
+
 export const listDeliveryRoutes = (db: DB, shop: string) => db.select().from(deliveryRoutes).where(eq(deliveryRoutes.shop, shop));
 
 export async function saveDeliveryRoute(db: DB, grant: Grant, input: Record<string, string>) {
@@ -30,9 +39,10 @@ export async function quoteDelivery(db: DB, shop: string, sku: string, province:
   const [route] = await db.select().from(deliveryRoutes).where(and(eq(deliveryRoutes.shop, shop), eq(deliveryRoutes.province, province), eq(deliveryRoutes.service, service)));
   if (!route) return fail('Gian hàng chưa hỗ trợ dịch vụ giao đến tỉnh/thành này.');
   if (route.hours > (variant.product.maxDeliveryHours ?? 48)) return fail('Tuyến vượt thời gian giao tối đa của sản phẩm.');
-  const eta = new Date(now.getTime() + route.hours * 3_600_000);
+  const timing=deliveryTiming(variant.product,route.hours);
+  const eta = new Date(now.getTime() + timing.etaHours * 3_600_000);
   const proposal = planLots(lots, quantity, eta, (variant.product.remainingHours ?? 0) * 3_600_000);
-  return { ok: true as const, eta, fee: baseRate(route,variant.product.shippingClass??(variant.product.category==='Nông sản'?'fresh':'regular')) + Math.ceil(variant.grams * quantity / 1000) * route.feePerKg, proposal };
+  return { ok: true as const, eta, ...timing, fee: baseRate(route,timing.deliveryClass) + Math.ceil(variant.grams * quantity / 1000) * route.feePerKg, proposal };
 }
 export function baseRate(route:typeof deliveryRoutes.$inferSelect,kind?:string){
  return route.baseFee+(kind==='fresh'?route.freshFee:kind==='fragile'?route.fragileFee:0);

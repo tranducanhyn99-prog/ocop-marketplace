@@ -14,13 +14,13 @@ Running 24 tests using 2 workers
 [13/24] [mobile] › tests\e2e\a-checkout.spec.ts:17:5 › A · two stores, guest cart, buy now, destination, stale price, COD and separate payment
 [14/24] [mobile] › tests\e2e\phase-1.spec.ts:3:5 › the storefront reads its catalog and adds a product to the cart
 [15/24] [mobile] › tests\e2e\phase-1.spec.ts:12:5 › catalog outage is visible and retry restores the storefront
-[16/24] [mobile] › tests\e2e\phase-1.spec.ts:21:5 › the technical page and HTTP API read the PostgreSQL fixture
-[17/24] [mobile] › tests\e2e\phase-3.spec.ts:19:5 › Producer, HTX drafts, simultaneous approvals and public approved snapshot
-[18/24] [mobile] › tests\e2e\phase-2.spec.ts:16:5 › active role scopes shop access and loses access after revocation
-[19/24] [mobile] › tests\e2e\phase-2.spec.ts:53:5 › customer manages default addresses, rejects foreign writes and verifies OTP once
+[16/24] [mobile] › tests\e2e\phase-2.spec.ts:16:5 › active role scopes shop access and loses access after revocation
+[17/24] [mobile] › tests\e2e\phase-1.spec.ts:21:5 › the technical page and HTTP API read the PostgreSQL fixture
+[18/24] [mobile] › tests\e2e\phase-2.spec.ts:53:5 › customer manages default addresses, rejects foreign writes and verifies OTP once
+[19/24] [mobile] › tests\e2e\phase-3.spec.ts:19:5 › Producer, HTX drafts, simultaneous approvals and public approved snapshot
 [20/24] [mobile] › tests\e2e\phase-4.spec.ts:8:5 › seller previews a private product draft and duplicate SKU rolls back
 [21/24] [mobile] › tests\e2e\phase-456-a.spec.ts:15:5 › A · verified lot, SKU quote, bookmark, follow and public Q&A
 [22/24] [mobile] › tests\e2e\phase-7.spec.ts:6:5 › checkout separates orders and reconciles a common payment; concurrent API checkout cannot oversell
 [23/24] [mobile] › tests\e2e\phase-9.spec.ts:7:5 › finance exports Excel/PDF and denies downloads under unrelated roles
 [24/24] [mobile] › tests\e2e\product-cooperation.spec.ts:8:5 › HTX and Producer approve each product and agree before withdrawal
-  24 passed (48.8s)
+  24 passed (50.9s)

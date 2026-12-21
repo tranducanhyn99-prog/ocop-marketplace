@@ -1,3 +1,4 @@
+import {preparationHours} from './delivery';
 import { and, asc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { DB } from './account';
 import {
@@ -87,10 +88,11 @@ function variants(f: SearchFilters) {
  from ${checkoutHolds} join ${checkoutOrders} on ${checkoutOrders.id}=${checkoutHolds.order}
  where ${checkoutHolds.lot}=${inventoryLots.id} and ${inArray(checkoutOrders.status, reservedStatuses)})
  and (${inventoryLots.expiresAt} is null or ${inventoryLots.expiresAt}>now()+(${hours}+coalesce((${data}->>'remainingHours')::integer,0))*interval '1 hour'))`;
+  const prep=sql`case when coalesce(${data}->>'shippingClass',case when ${data}->>'category'='Nông sản' then 'fresh' else 'regular' end)='fresh' then ${preparationHours('fresh')}::int else ${preparationHours('regular')}::int end`;
   const route = deliveryRoutes;
   const eligible = f.destination
     ? sql`coalesce(${data}->>'transport','ambient')<>'cold' and exists(select 1 from ${route}
- where ${route.shop}=${products.shop} and ${route.province}=${f.destination} and ${route.hours}<=coalesce((${data}->>'maxDeliveryHours')::integer,48) and ${stock(sql`${route.hours}`)})`
+ where ${route.shop}=${products.shop} and ${route.province}=${f.destination} and ${route.hours}<=coalesce((${data}->>'maxDeliveryHours')::integer,48) and ${stock(sql`${route.hours}+${prep}`)})`
     : f.inStock
       ? stock(sql`0`)
       : sql`true`;

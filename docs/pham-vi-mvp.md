@@ -346,6 +346,10 @@ Trong P1, người mua có thể gộp các đơn dùng cùng một phương th�
 
 ### Vận chuyển theo gian hàng
 
+Ngay khi báo giá, sàn cộng thời gian chuẩn bị của nhóm hàng với thời gian vận chuyển một lần cho mỗi đơn. Hàng tươi có 12 giờ chuẩn bị, các nhóm còn lại 48 giờ. Ví dụ, trên tuyến 4 giờ, người mua thấy 16 giờ cho đơn dâu và 52 giờ cho đơn cà phê cùng mật ong. Hạn xác nhận 6 hoặc 24 giờ được theo dõi riêng. Giới hạn thời gian trên tuyến vẫn tính từ điểm lấy hàng. Khi kiểm tra hạn dùng của lô, sàn dùng thời điểm giao dự kiến đã gồm chuẩn bị.
+
+Khi khách xác nhận đặt hàng, sàn chốt thời điểm giao theo thời lượng đã báo cho từng đơn. Đổi địa chỉ chỉ tính lại chặng vận chuyển, không cấp thêm một khoảng chuẩn bị. Đơn đã đặt trước thay đổi giữ nguyên mốc đã chốt.
+
 Tính từ lúc người bán xác nhận đơn, thời hạn mặc định để bàn giao cho bên vận chuyển là 12 giờ với hàng tươi và 48 giờ với hàng thông thường. Quản trị viên có thể thay đổi các mốc này. Nếu thời gian vận chuyển dự kiến đòi hỏi bàn giao sớm hơn để kịp cam kết với khách, sàn áp dụng mốc sớm hơn. Đây là căn cứ tính tỷ lệ bàn giao đúng hạn.
 
 Trong P0, sàn mô phỏng quá trình vận chuyển riêng cho từng đơn theo gian hàng.
