@@ -62,13 +62,17 @@ test('Producer, HTX drafts, simultaneous approvals and public approved snapshot'
     await submit(a.view,'Gửi bản nháp');
     await expect(a.view.getByRole('status')).toContainText('Thiếu quyền nhập hộ');
     await submit(page,'Cho phép nhập hộ');
+    await expect(page.getByText(/Quyền nhập hộ · Đã cho phép/)).toBeVisible();
     await draft.getByLabel('Mã Producer').fill(producer);
     await draft.getByLabel('Tỉnh/thành sản xuất').selectOption('46');
     await draft.getByLabel('Địa chỉ sản xuất').fill('Vườn mẫu Phú Xuân');
     await submit(a.view,'Gửi bản nháp');
+    await expect(a.view.getByRole('status')).toHaveText('Đã cập nhật.');
+    await expect(a.view.getByText('Vườn mẫu Phú Xuân · Huế')).toBeVisible();
     await expect(a.view.getByRole('button',{name:'Xác nhận bản nháp'})).toHaveCount(0);
     await page.reload();
     await expect(page.getByText('Chưa có nơi sản xuất đã xác nhận.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Xác nhận bản nháp' })).toBeVisible();
     await submit(page,'Xác nhận bản nháp');
     await expect(page.getByText('Nơi sản xuất: Vườn mẫu Phú Xuân · Huế')).toBeVisible();
     for (const htx of [a,b]) {

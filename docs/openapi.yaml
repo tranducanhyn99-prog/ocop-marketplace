@@ -31,6 +31,33 @@ paths:
                   hasNext: { type: boolean }
                   suggestions: { type: array, items: { $ref: '#/components/schemas/SearchItem' } }
         '400': { description: Nhóm hoặc số trang không hợp lệ }
+  /api/gian-hang/{id}/quyen:
+    get:
+      summary: Xem các quyền của vai trò đang dùng tại một gian hàng
+      description: Phải có phiên đăng nhập. Vai trò và phạm vi lấy từ phiên phía máy chủ; không nhận vai trò từ query. Chỉ trả quyền tại gian hàng được cấp, không tiết lộ gian hàng ngoài phạm vi.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Quyền hiệu lực; Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shop, actions]
+                properties:
+                  shop:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                  actions:
+                    type: array
+                    items: { type: string, enum: ['shop:manage', 'inventory:manage', 'orders:fulfill', 'revenue:read'] }
+        '401': { description: Thiếu phiên hoặc phiên không còn hiệu lực }
+        '404': { description: Gian hàng không tồn tại, ID không hợp lệ hoặc vai trò hiện tại không có quyền }
   /api/documents:
     get:
       summary: Tải tệp riêng theo quyền của phiên hiện tại
@@ -88,6 +115,8 @@ paths:
                 $ref: '#/components/schemas/Readiness'
               example: { ready: false, message: 'Dữ liệu kiểm tra chưa sẵn sàng.' }
 components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: mv-session }
   schemas:
     SearchItem:
       type: object
