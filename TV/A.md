@@ -24,7 +24,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 04 | [T24 · #25](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/25) | Xác minh, gia hạn và gỡ huy hiệu OCOP | Chờ review | `feature/t24-ho-so-ocop` |
 | 05 | [T26 · #27](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/27) | Cấu hình vùng giao và mô phỏng phí vận chuyển | Chờ review | `feature/t26-cuoc-giao-hang` |
 | 05 | [T27 · #28](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/28) | Ghi và xác nhận nhật ký sản xuất theo lô | Chờ review | `feature/t27-nhat-ky-lo` |
-| 05 | [T29 · #30](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/30) | Quét mã QR công khai theo lô | Chờ phụ thuộc | — |
+| 05 | [T29 · #30](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/30) | Quét mã QR công khai theo lô | Chờ review | `feature/t29-truy-xuat-lo` |
 | 06 | [T31 · #32](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/32) | Xem chi tiết sản phẩm và chọn quy cách | Chờ phụ thuộc | — |
 | 06 | [T33 · #34](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/34) | Lọc, sắp xếp và khám phá theo vùng miền | Chờ phụ thuộc | — |
 | 06 | [T35 · #36](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/36) | Yêu thích, theo dõi và hỏi đáp công khai | Chờ phụ thuộc | — |
@@ -80,6 +80,7 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-21 | T24 · Bản nháp | Kiểm thử mốc 90/30/7 ngày, hết hạn và thu hồi trong tests/t24.test.ts. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
 | 2026-12-21 | T26 · Bản nháp | Đồng nhất cước xem trước, đặt và đổi địa chỉ. tests/t26.test.ts kiểm tra tuyến 36 giờ. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
 | 2026-12-21 | T27 · Bản nháp | Nhật ký theo lô và xác nhận nhập hộ. tests/t27.test.ts kiểm tra quyền và tách ảnh riêng. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
+| 2026-12-21 | T29 · Bản nháp | QR chỉ hiển thị nội dung xác nhận, ghi lượt xem bằng PostgreSQL. tests/t29.test.ts. | Nền #92 tạm theo yêu cầu, phụ thuộc mở. | Đồng bộ sau khi B sửa và review chéo. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

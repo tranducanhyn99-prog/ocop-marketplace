@@ -1,0 +1,1 @@
+ALTER TABLE "inventory_lot" ADD COLUMN "scans" integer DEFAULT 0 NOT NULL;

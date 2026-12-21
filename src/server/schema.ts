@@ -157,6 +157,7 @@ export const inventoryLots = pgTable('inventory_lot', {
   sku: uuid().notNull().references(() => productSkus.id),
   code: text().notNull(),
   producer: uuid().references(() => users.id),
+  scans:integer().default(0).notNull(),
   receivedQuantity: integer(),
   quantity: integer().notNull(),
   receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

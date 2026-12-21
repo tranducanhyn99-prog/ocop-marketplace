@@ -67,7 +67,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         <input name="sku" type="hidden" value={selected.id}/><input name="id" type="hidden" value={lot.id}/>
         <p>{lot.code} · {lot.isolated ? 'Đang cách ly' : 'Có thể xét xuất kho'}</p>
         {nearExpiry.has(lot.id) && <p>Cận hạn · {selected.price.toLocaleString('vi-VN')} đ · hết hạn {lot.expiresAt?.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>}
-        <Link href={`/truy-xuat/${lot.id}`}>Trang truy xuất {lot.code}</Link>
+        <span>{lot.scans} lượt xem QR</span><Link prefetch={false} href={`/truy-xuat/${lot.id}`}>Trang truy xuất {lot.code}</Link>
         {lot.reserved > 0 && <p>Đang giữ: {lot.reserved - lot.allocated} · Đã phân bổ: {lot.allocated} · Còn khả dụng tại lô: {lot.quantity}</p>}
         <label>Số lượng<input name="quantity" type="number" min="0" defaultValue={lot.physical}/></label><label>Lý do<input name="reason" required/></label>
         <button name="action" value="adjust">Điều chỉnh tồn</button>{!lot.isolated && <button name="action" value="isolate">Cách ly lô</button>} <button name="action" value="recall">Thu hồi theo lô</button>
