@@ -39,7 +39,7 @@ async function queueRefund(db:DB,order:Order,key:string,goods:number,shipping:nu
     'Khoản hoàn vượt phần tiền hàng, phí giao hoặc số tiền đã thu của đơn.');
   await db.insert(refunds).values({order:order.id,key,method:order.snapshot.method,goods,shipping,reason,case:caseId});
 }
-async function cancelLocked(db:DB,order:Order,reason:string) {
+export async function cancelLocked(db:DB,order:Order,reason:string) {
   if (order.status === 'cancelled') return;
   requireThat(beforeHandover.includes(order.status),'Chỉ được tự hủy trước bàn giao.');
   await db.update(orders).set({status:'cancelled'}).where(eq(orders.id,order.id));
@@ -229,9 +229,9 @@ export async function recallLot(db:DB,shop:string,id:string,reason:string) {
   return db.select().from(cases).where(eq(cases.lot,id));
 }
 
-async function completeLocked(db:DB,order:Order,now:Date) {
+export async function completeLocked(db:DB,order:Order,now:Date) {
   if (order.status === 'completed') return true;
-  if (order.status !== 'delivered' || !order.deliveredAt) return false;
+  if (order.ocopStage==='admin'||order.status !== 'delivered' || !order.deliveredAt) return false;
   const [pending] = await db.select({id:cases.id}).from(cases).where(and(eq(cases.order,order.id),inArray(cases.status,activeCase))).limit(1);
   if (pending) return false;
   await db.update(orders).set({status:'completed',completedAt:now}).where(eq(orders.id,order.id));

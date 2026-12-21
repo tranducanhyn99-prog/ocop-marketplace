@@ -16,6 +16,7 @@
     "checkout:expire": "tsx scripts/expire-checkout.ts",
     "ocop:notify": "tsx scripts/notify-ocop.ts",
     "orders:ocop": "tsx scripts/review-ocop-orders.ts",
+    "orders:tick": "tsx scripts/order-tick.ts",
     "orders:complete": "tsx scripts/settle-orders.ts complete",
     "finance:settle": "tsx scripts/settle-orders.ts",
     "demo:phase789": "tsx scripts/seed-phase789-review.ts",

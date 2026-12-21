@@ -47,7 +47,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     <Link href="/ho-so-san-xuat">Hồ sơ sản xuất và liên kết HTX</Link>
     {active.scope.kind === 'cooperative' && <Link href={`/htx/${active.scope.id}`}>Trang HTX công khai</Link>}
     {shop && <Link href={`/gian-hang/${shop.id}`}>Trang gian hàng công khai</Link>}
-    {shop && canAccess(active, { action: 'orders:fulfill', target: { kind: 'shop', id: shop.id } }) && <Link href="/don-ban">Đơn bán và bàn giao</Link>}
+    {shop && (canAccess(active,{action:'inventory:manage',target:{kind:'shop',id:shop.id}})||canAccess(active,{action:'orders:fulfill',target:{kind:'shop',id:shop.id}})) && <Link href="/don-ban">Đơn bán và bàn giao</Link>}
     {shop && canAccess(active, { action: 'settlement:manage', target: { kind: 'shop', id: shop.id } }) && <Link href="/tra-soat">Thanh toán cần tra soát</Link>}
     {reportPermissions(active).kinds.length > 0 && <Link href="/bao-cao">Báo cáo Phase 9</Link>}
     {shop && canAccess(active,{action:'revenue:read',target:{kind:'shop',id:shop.id}}) && <Link href="/tai-chinh">Tài chính gian hàng</Link>}

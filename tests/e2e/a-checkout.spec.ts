@@ -62,18 +62,16 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
         .values({ owner: u.id, application: app.id, registration: crypto.randomUUID() })
         .returning();
       stores.push(shop);
-      await db
-        .insert(deliveryRoutes)
-        .values(
-          ['46', '48'].map((province) => ({
-            shop: shop.id,
-            province,
-            service: 'standard',
-            hours: province === '46' ? 4 : 36,
-            baseFee: 0,
-            feePerKg: 0,
-          })),
-        );
+      await db.insert(deliveryRoutes).values(
+        ['46', '48'].map((province) => ({
+          shop: shop.id,
+          province,
+          service: 'standard',
+          hours: province === '46' ? 4 : 36,
+          baseFee: 0,
+          feePerKg: 0,
+        })),
+      );
     }
     const items = [];
     for (const [i, name] of ['Dâu tươi', 'Cà phê', 'Mật ong', 'Trà sen'].entries()) {
@@ -175,6 +173,29 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     expect(orders.find((o) => o.status === 'held_online')?.total).toBe(71000);
     await expect(page.getByText(/COD cần thu/)).toHaveCount(2);
     await page.screenshot({ path: info.outputPath('cod.png'), fullPage: true });
+    const id = orders.find((o) => o.total === 320000)!.id;
+    await login(a.id, 'Seller:shop:' + stores[0].id);
+    await page.goto('/don-ban');
+    const form = page.getByRole('form', { name: 'Đơn ' + id });
+    const click = (name: string) => form.getByRole('button', { name, exact: true }).click();
+    await click('Xác nhận đơn');
+    await click('Tạo mã vận đơn');
+    await expect(form).toContainText('Vận đơn MV');
+    await click('Xác nhận đã bàn giao');
+    await expect(form).toContainText('Lô thực xuất');
+    await click('Giao thiếu');
+    await expect(form).toContainText('Chờ giao lại');
+    await click('Xác nhận giao đủ mẫu');
+    await form.getByLabel('Tiền thực thu').fill('320000');
+    await click('Đối chiếu COD');
+    await expect(form).toContainText('Đã đối chiếu COD');
+    await page.screenshot({ path: info.outputPath('dispatch.png'), fullPage: true });
+    await login(buyer.id, 'Customer:self:' + buyer.id);
+    await page.goto('/don-hang');
+    await expect(page.getByText('Giao đủ lần 2')).toBeVisible();
+    await page.getByText('Mua lại theo giá hiện tại').click();
+    await expect(page).toHaveURL(/dat-hang/);
+    await expect(page.getByText(/Cà phê/).first()).toBeVisible();
   } finally {
     await close();
   }

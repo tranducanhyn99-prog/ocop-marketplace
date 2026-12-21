@@ -354,3 +354,30 @@ export function CheckoutCart({
     </>
   );
 }
+export function Repurchase({ lines }: { lines: Item[] }) {
+  const router = useRouter();
+  const [error, setError] = useState('');
+  async function add() {
+    const current = await cartCatalog(lines.map((l) => l.sku));
+    const list = read();
+    for (const line of lines) {
+      const row = current.find((r) => r.sku === line.sku);
+      const item = list.find((x) => x.sku === line.sku);
+      const quantity = (item?.quantity ?? 0) + line.quantity;
+      if (!row || quantity > Math.min(1000, row.available) || (!item && list.length >= 30)) {
+        setError('Chưa thêm vào giỏ. Kiểm tra tồn và sức chứa giỏ cho ' + line.name);
+        return;
+      }
+      if (item) item.quantity = quantity;
+      else list.push({ ...line, name: row.name });
+    }
+    save(list);
+    router.push('/dat-hang');
+  }
+  return (
+    <>
+      <button onClick={add}>Mua lại theo giá hiện tại</button>
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
+}

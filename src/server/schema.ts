@@ -286,3 +286,7 @@ export const productQuestions=pgTable('product_question',{
  owner:uuid().notNull().references(()=>users.id),body:text().notNull(),askedAt:timestamp({withTimezone:true}).defaultNow().notNull(),
  responder:uuid().references(()=>users.id),answer:text(),answeredAt:timestamp({withTimezone:true})
 });
+export const dispatchEvents=pgTable('dispatch_event',{
+ id:serial().primaryKey(),order:uuid().notNull().references(()=>checkoutOrders.id),key:text().notNull(),
+ kind:text().notNull(),at:timestamp({withTimezone:true}).notNull(),message:text().notNull()
+},t=>[uniqueIndex('dispatch_once').on(t.order,t.key)]);

@@ -1,3 +1,5 @@
+import {Repurchase} from '../dat-hang/cart';
+import {timeline} from '../../server/dispatch';
 import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -10,7 +12,7 @@ import { viewer } from '../../server/session';
 import '../tai-khoan/style.css';
 
 const vnd = (amount:number) => `${amount.toLocaleString('vi-VN')} đ`;
-const status:Record<string,string> = {held_cod:'COD chưa thu · chờ xác nhận',held_online:'Chờ thanh toán trực tuyến',allocated:'Đã phân bổ hàng',expired:'Đã hết hạn hoặc không thể giao',cancelled:'Đã hủy',shipped:'Đã bàn giao',delivered:'Đã giao đủ',completed:'Đã hoàn thành'};
+const status:Record<string,string> = {returning:'Đang chuyển hoàn',returned:'Đã hoàn kiện',held_cod:'COD chưa thu · chờ xác nhận',held_online:'Chờ thanh toán trực tuyến',allocated:'Đã phân bổ hàng',expired:'Đã hết hạn hoặc không thể giao',cancelled:'Đã hủy',shipped:'Đã bàn giao',delivered:'Đã giao đủ',completed:'Đã hoàn thành'};
 async function demo(form:FormData) {
   'use server';
   const user = await viewer();
@@ -58,11 +60,13 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
   return <main className="account"><Link href="/dat-hang">Quay lại giỏ</Link><h1>Đơn của tôi</h1>{msg && <p role="status">{msg}</p>}
     {!list.length && <p>Chưa có đơn đã đặt.</p>}
     {list.map(b => <section key={b.id}><h2>Lần đặt {b.id.slice(0,8)}</h2>
-      {b.orders.map(o => <article key={o.id}><h3>Đơn {o.id}</h3><p>{status[o.status]} · {vnd(o.total)} · {o.snapshot.address}</p>
+      {b.orders.map(async o => <article key={o.id}><h3>Đơn {o.id}</h3><p>{status[o.status]} · {vnd(o.total)} · {o.snapshot.address}</p>
         <ul>{o.snapshot.lines.map(l => <li key={l.sku}>{l.name} · {l.code} × {l.quantity} · {vnd(l.unitPrice)}{l.ocop && ` · OCOP ${l.ocop.stars} sao khi đặt`}</li>)}</ul>
-        {o.snapshot.method==='cod'?<p>{o.captured?'Đã thu COD':o.status==='cancelled'?'Đã hủy · Không thu COD':'COD cần thu'} · {vnd(o.status==='cancelled'?0:o.total)}</p>:<p>{o.snapshot.method==='vietqr'?'VietQR':'VNPAY'} mô phỏng · Tham chiếu {o.payment}</p>}
+        {o.snapshot.method==='cod'?<p>{o.captured?'Đã thu COD':['cancelled','returning','returned'].includes(o.status)?'Không thu COD':'COD cần thu'} · {vnd(['cancelled','returning','returned'].includes(o.status)?0:o.total)}</p>:<p>{o.snapshot.method==='vietqr'?'VietQR':'VNPAY'} mô phỏng · Tham chiếu {o.payment}</p>}
         <p>Tiền hàng {vnd(o.snapshot.goods)} · Phí giao {vnd(o.snapshot.fee)} · Đã thu {vnd(o.captured)}</p>
-        {o.tracking && <p>Vận đơn {o.tracking}</p>}
+        <ol>{(await timeline(db,o.id)).map(e=><li key={e.id}>{e.message}</li>)}</ol>
+ {['completed','delivered'].includes(o.status)&&<Repurchase lines={o.snapshot.lines.map(({sku,quantity,name})=>({sku,quantity,name}))}/>}
+ {o.tracking && <p>Vận đơn {o.tracking}</p>}
         {['held_online','held_cod','allocated'].includes(o.status) && <form action={update}><input type="hidden" name="id" value={o.id}/><button name="action" value="cancel">Hủy riêng đơn này</button></form>}
         {!o.sellerConfirmedAt && ['held_online','held_cod','allocated'].includes(o.status) && <form action={update}><input type="hidden" name="id" value={o.id}/>
           <label>Địa chỉ mới<select name="address" required>{addresses.filter(a=>a.province).map(a => <option key={a.id} value={a.id}>{a.address} · {provinces[a.province!]}</option>)}</select></label>

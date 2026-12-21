@@ -1,0 +1,202 @@
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { z } from 'zod';
+import { type DB, requireThat } from './account';
+import {
+  checkoutOrders as orders,
+  checkoutBatches as batches,
+  checkoutPayments as payments,
+  dispatchEvents as log,
+  orderCases,
+  checkoutHolds,
+  inventoryLots,
+  shippedLots,
+} from './schema';
+import {
+  cancelLocked,
+  completeLocked,
+  confirmSellerOrder,
+  createTracking,
+  deliverOrder,
+  fulfillOrder,
+} from './after-sales';
+const hour = 3600000;
+type Order = typeof orders.$inferSelect;
+export function timeline(db: DB, id: string) {
+  return db.select().from(log).where(eq(log.order, id)).orderBy(asc(log.id));
+}
+async function record(db: DB, order: string, key: string, kind: string, at: Date, message: string) {
+  await db.insert(log).values({ order, key, kind, at, message }).onConflictDoNothing();
+}
+async function locked(db: DB, id: string) {
+  requireThat(z.uuid().safeParse(id).success);
+  const [o] = await db.select().from(orders).where(eq(orders.id, id)).for('update');
+  requireThat(o, 'Không tìm thấy đơn.');
+  return o;
+}
+async function waitingSince(db: DB, o: Order) {
+  if (o.payment) {
+    const [receipt] = await db.select().from(payments).where(eq(payments.id, o.payment));
+    requireThat(receipt?.receivedAt, 'Chưa nhận tiền.');
+    return receipt.receivedAt;
+  }
+  const [batch] = await db.select().from(batches).where(eq(batches.id, o.batch));
+  return batch.createdAt;
+}
+async function checkTime(db: DB, o: Order, now: Date) {
+  if (o.ocopStage && ['admin', 'waiting', 'reminder', 'support'].includes(o.ocopStage)) return;
+  const fresh = o.snapshot.deliveryClass === 'fresh';
+  if (!o.sellerConfirmedAt && ['held_cod', 'allocated'].includes(o.status)) {
+    const elapsed = (+now - +(await waitingSince(db, o))) / hour;
+    const [early, last, limit] = fresh ? [2, 5, 6] : [12, 22, 24];
+    if (elapsed >= limit) {
+      await cancelLocked(db, o, 'Quá hạn xác nhận của người bán');
+      await record(
+        db,
+        o.id,
+        'timeout',
+        'timeout',
+        now,
+        'Hủy vì quá hạn xác nhận. Đã giải phóng tồn.' + (o.captured ? ' Đã yêu cầu hoàn phần đã thu.' : ''),
+      );
+      return 'expired';
+    }
+    if (elapsed >= early) {
+      const phase = elapsed >= last ? 'reminder2' : 'reminder1';
+      await record(
+        db,
+        o.id,
+        phase,
+        phase,
+        now,
+        'Cần xác nhận đơn trong ' + limit + ' giờ. Đã qua ' + (elapsed >= last ? last : early) + ' giờ.',
+      );
+    }
+  }
+  if (o.status === 'delivered' && o.deliveredAt) {
+    const [active] = await db
+      .select()
+      .from(orderCases)
+      .where(and(eq(orderCases.order, o.id), inArray(orderCases.status, ['open', 'support', 'admin'])));
+    if (active) return;
+    const elapsed = (+now - +o.deliveredAt) / hour;
+    if (elapsed >= 72) {
+      if (await completeLocked(db, o, now))
+        await record(db, o.id, 'auto', 'auto', now, 'Tự hoàn thành sau 72 giờ.');
+    } else if (elapsed >= 24) await record(db, o.id, 'received', 'received', now, 'Bạn đã nhận đủ hàng chưa?');
+  }
+}
+export async function orderTick(db: DB, id: string, now = new Date()) {
+  return db.transaction(async (tx) => checkTime(tx, await locked(tx, id), now));
+}
+export async function sweepOrders(db: DB, now = new Date()) {
+  const rows = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(inArray(orders.status, ['held_cod', 'allocated', 'delivered']));
+  for (const row of rows) await orderTick(db, row.id, now);
+  return rows.length;
+}
+export function shipBy(o: Order) {
+  if (!o.sellerConfirmedAt) return;
+  const latest = +o.sellerConfirmedAt + (o.snapshot.deliveryClass === 'fresh' ? 12 : 48) * hour;
+  return new Date(Math.min(latest, +new Date(o.snapshot.eta) - (o.snapshot.deliveryHours ?? 0) * hour));
+}
+export async function dispatch(
+  db: DB,
+  shop: string,
+  id: string,
+  action: string,
+  key: string,
+  now = new Date(),
+  amount?: number,
+) {
+  requireThat(key && key.length <= 100);
+  return db.transaction(async (tx) => {
+    const o = await locked(tx, id);
+    requireThat(o.shop === shop, 'Sai gian hàng.');
+    const events = await timeline(tx, id);
+    const replay = events.find((e) => e.key === 'event/' + key);
+    if (replay) {
+      requireThat(replay.kind === action && (action !== 'cod' || amount === o.total));
+      return;
+    }
+    requireThat(o.ocopStage !== 'admin', 'Chờ quản trị kiểm tra OCOP.');
+    const note = (message: string) => record(tx, id, 'event/' + key, action, now, message);
+    if (action === 'confirm') {
+      if (o.sellerConfirmedAt) return;
+      requireThat(!o.ocopStage || o.ocopStage === 'accepted', 'Chờ phản hồi OCOP.');
+      if ((await checkTime(tx, o, now)) === 'expired') return;
+      await confirmSellerOrder(tx, shop, id);
+      return note('Đã xác nhận đúng hạn.');
+    }
+    if (action === 'tracking') {
+      if (o.tracking) return;
+      await createTracking(tx, shop, id);
+      return note('Đã tạo vận đơn, chưa bàn giao.');
+    }
+    if (action === 'ship') {
+      await fulfillOrder(tx, shop, id, now);
+      const deadline = shipBy(o)!;
+      return note(
+        'Bàn giao ' +
+          (+now <= +deadline ? 'đúng hạn' : 'trễ') +
+          ' · hạn ' +
+          deadline.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }),
+      );
+    }
+    if (action === 'cod') {
+      requireThat(
+        ['delivered', 'completed'].includes(o.status) && o.snapshot.method === 'cod' && amount === o.total,
+        'Chỉ ghi nhận đủ COD sau khi giao đủ.',
+      );
+      if (o.captured === amount) return;
+      requireThat(o.captured === 0);
+      await tx.update(orders).set({ captured: amount }).where(eq(orders.id, id));
+      return note('Đã đối chiếu COD mô phỏng ' + amount + ' đ.');
+    }
+    if (action === 'returned') {
+      requireThat(o.status === 'returning');
+      await tx.update(orders).set({ status: 'returned' }).where(eq(orders.id, id));
+      return note('Người bán đã nhận kiện hoàn. Chờ kiểm tra hàng.');
+    }
+    requireThat(o.status === 'shipped', 'Chưa bàn giao hoặc đã kết thúc giao.');
+    const shipped = await tx
+      .select({ lot: inventoryLots })
+      .from(shippedLots)
+      .innerJoin(inventoryLots, eq(inventoryLots.id, shippedLots.lot))
+      .where(eq(shippedLots.order, id))
+      .for('share');
+    const fresh = o.snapshot.deliveryClass === 'fresh';
+    const unsafe = shipped.some(({ lot }) => lot.isolated || (lot.expiresAt && +lot.expiresAt <= +now));
+    const prior = events.filter((e) => e.kind === 'failed' || e.kind === 'short').length;
+    if (action === 'deliver') {
+      requireThat(
+        !unsafe && (!prior || !fresh || +now <= +new Date(o.snapshot.eta)),
+        'Hàng không đủ điều kiện giao lại, ghi nhận thất bại.',
+      );
+      await deliverOrder(tx, shop, id, now, amount);
+      return note('Giao đủ lần ' + (prior + 1) + (amount ? ' · Đã thu COD mô phỏng' : ''));
+    }
+    requireThat(action === 'short' || action === 'failed');
+    const returning = unsafe || prior >= (fresh ? 1 : 2) || (fresh && +now >= +new Date(o.snapshot.eta));
+    if (returning) await tx.update(orders).set({ status: 'returning' }).where(eq(orders.id, id));
+    await note(
+      (action === 'short' ? 'Giao thiếu' : 'Giao thất bại') +
+        ' lần ' +
+        (prior + 1) +
+        (returning ? ' · Chuyển hoàn' : ' · Chờ giao lại'),
+    );
+  });
+}
+export async function parcelLots(db: DB, id: string) {
+  const rows = [];
+  for (const table of [checkoutHolds, shippedLots]) {
+    const lots = await db
+      .select({ id: inventoryLots.id, code: inventoryLots.code, quantity: table.quantity })
+      .from(table)
+      .innerJoin(inventoryLots, eq(table.lot, inventoryLots.id))
+      .where(eq(table.order, id));
+    rows.push(...lots.map((r) => ({ ...r, label: table === checkoutHolds ? 'Đang giữ' : 'Lô thực xuất' })));
+  }
+  return rows;
+}
