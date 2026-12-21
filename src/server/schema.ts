@@ -298,3 +298,15 @@ export const ratings=pgTable('purchase_rating',{
  created:timestamp({withTimezone:true}).defaultNow().notNull(),edited:timestamp({withTimezone:true}),
  original:jsonb().$type<{stars:number;body:string;images:RatingImage[]}>(),reply:text(),report:text(),hidden:text(),photosApproved:boolean().notNull().default(false)
 },t=>[uniqueIndex('rating_per_purchase').on(t.order,t.sku)]);
+export const moderationRules=pgTable('moderation_rule',{
+ id:uuid().defaultRandom().primaryKey(),kind:text().notNull(),value:text().notNull(),active:boolean().notNull().default(true)
+});
+export const sanctions=pgTable('sanction',{
+ id:uuid().defaultRandom().primaryKey(),shop:uuid().notNull().references(()=>shops.id),product:uuid().notNull().references(()=>products.id),
+ severity:text().notNull(),measure:text().notNull(),reason:text().notNull(),evidence:text().notNull(),file:jsonb().$type<RatingImage>(),
+ state:text().notNull().default('open'),explanation:text(),attachment:jsonb().$type<RatingImage>(),decision:text(),
+ created:timestamp({withTimezone:true}).defaultNow().notNull()
+});
+export const sanctionOrders=pgTable('sanction_order',{
+ sanction:uuid().notNull().references(()=>sanctions.id),order:uuid().notNull().references(()=>checkoutOrders.id),note:text()
+},t=>[uniqueIndex('sanction_order_once').on(t.sanction,t.order)]);

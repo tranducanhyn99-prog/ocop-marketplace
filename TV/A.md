@@ -37,7 +37,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 08 | [T49 · #50](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/50) | Theo dõi vận chuyển, giao lại và thu hộ | Đang làm | Nhánh cục bộ `feature/a-phase-7-9-tich-hop` |
 | 08 | [T51 · #52](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/52) | Xác nhận nhận đủ, tự hoàn thành và mua lại | Đang làm | Nhánh cục bộ `feature/a-phase-7-9-tich-hop` |
 | 08 | [T53 · #54](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/54) | Đánh giá sau mua và công khai uy tín | Đang làm | Nhánh cục bộ `feature/a-phase-7-9-tich-hop` |
-| 09 | [T55 · #56](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/56) | Xử lý vi phạm và yêu cầu xem xét lại | Chờ phụ thuộc | — |
+| 09 | [T55 · #56](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/56) | Xử lý vi phạm và yêu cầu xem xét lại | Đang làm | Nhánh cục bộ `feature/a-phase-7-9-tich-hop` |
 | 09 | [T57 · #58](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/58) | Tập trung thông báo và cấu hình vận hành | Chờ phụ thuộc | — |
 | 09 | [T59 · #60](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/60) | Dashboard theo vai trò và so sánh kỳ | Chờ phụ thuộc | — |
 | 09 | [T61 · #62](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/62) | Xuất tám báo cáo vận hành và kiểm duyệt | Chờ phụ thuộc | — |
@@ -90,6 +90,10 @@ Ghi cả việc thực hiện và việc review cho B. Dùng ngày theo giờ Vi
 | 2026-12-21 | T45, T47, T49, T51 | Tái dùng cầu nối B và lô thực xuất. 5/5 kiểm thử dispatch, build và 2/2 Playwright a-checkout qua trên PostgreSQL riêng. Ảnh dispatch tại tests/evidence/TV_A/Phase-7-8-9. | Chưa có lịch quét ngoài web. ETA hiện bằng lúc đặt cộng thời gian tuyến, cần đối chiếu hạn bàn giao. | Chạy npm run orders:tick khi demo, xác minh lại cùng B trước review. |
 | 2026-12-21 | T53 | Đánh giá theo SKU đã giao, sửa một lần, ảnh riêng chờ duyệt, phản hồi và lọc điểm. Lint, build, ratings + t33 và 2 lượt a-checkout đạt. | Hủy do người bán mới có nguồn quá hạn xác nhận. Ảnh dùng kho cục bộ. | Rà nguồn chỉ số, quyền duyệt ảnh và hạn bàn giao. |
 | 2026-12-21 | T49 | 6/6 Vitest dispatch. Giao 2/3 ghi số thực giao, từ chối thu giảm COD, hàng hoàn không tự tăng tồn. | Còn chờ B nối kết quả tra soát tiền hàng và phí giao #55. | Xác minh quyết định hoàn và nhập kho phần còn lại. |
+| 2026-12-21 | T55 | Quy tắc kiểm duyệt, khóa theo quyền, cách ly, rà đơn, giải trình và xét lại từ chối. Seller khác nhận 404 khi tải bằng chứng, đúng chủ nhận 200 trên desktop và mobile. | Chờ B review và phụ thuộc #16/#23/#25. Kết quả trả về trang vụ việc. | Xác minh lại khi ghép với B. |
+| 2026-12-21 | T37–T55 của A | [Nền ghép, nhật ký chạy và 8 ảnh](../tests/evidence/TV_A/Phase-7-8-9/README.md). DB PostgreSQL 17 mới đến 0030, seed, lint, tsc và build đạt. 75/75 Vitest mặc định, 24/24 Playwright. Hai lần orders:tick quét 21 đơn mỗi lượt. | Ngoài bộ mặc định, ca #92 thu hồi 1/2 trước bàn giao rồi đổi trả hộp thực giao thất bại. Chưa chốt cách tính mốc bàn giao khi ETA chỉ gồm thời gian chạy tuyến. | Đợi B chỉnh và chạy lại ca độc lập trước review. Chưa push hoặc merge. |
+| 2026-12-21 | T57, T59, T61 | Đã đối chiếu 8 báo cáo A với 6 loại của B và nguồn sự kiện trong [minh chứng](../tests/evidence/TV_A/Phase-7-8-9/README.md). | Thiếu lịch sử liên hệ OCOP và kết quả hậu mãi, hoàn tiền sau thu hồi. | Chờ xác minh giao nhận, đối soát và hợp đồng B. |
+| 2026-12-21 | T64, T66 | Đã chuẩn bị kịch bản chính, bộ dữ liệu và 5 ngoại lệ trong cùng tài liệu. | Chưa đủ phụ thuộc để nghiệm thu xuyên suốt. | Chạy lại cùng B sau Phase 9. T68 và P0 chưa nghiệm thu. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |

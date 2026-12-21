@@ -1,3 +1,4 @@
+import {checkPublishing,restricted} from './publishing-policy';
 import {requireCategory} from './categories';
 import { and, eq, gt,isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -5,7 +6,7 @@ import { Invalid, requireThat, type DB } from './account';
 import { canAccess, type Grant } from './authorization';
 import { hasActiveProductCooperation } from './product-cooperation';
 import { enforceDuplicateGate, lockProducer } from './product-duplicates';
-import { productCertificates,cooperativeRecords, events, productSkus, products, shops, users } from './schema';
+import { sanctions,productCertificates,cooperativeRecords, events, productSkus, products, shops, users } from './schema';
 
 export const seasons = ['Đang vào mùa', 'Trái mùa', 'Sắp thu hoạch'] as const;
 const line = z.string().trim().min(1).max(500);
@@ -36,6 +37,7 @@ export async function saveDraft(db: DB, active: Grant, userId: string, input: Re
   }
   try {
     return await db.transaction(async (tx) => {
+      await checkPublishing(tx,shop);
       await requireCategory(tx,draft.data.category);
       const [owner] = await tx.select({ producer: users.producer }).from(users).where(eq(users.id, producer)).for('update');
       requireThat(owner?.producer, 'Tài khoản chưa bật Producer.');
@@ -86,15 +88,22 @@ export async function confirmDraft(db: DB, active: Grant, id: string) {
   requireThat(row, 'Không có bản nháp đang chờ của bạn.');
 }
 
-export async function publishDraft(db: DB, active: Grant, actor: string, id: string) {
-  requireThat(canAccess(active, { action: 'moderation:review', target: { kind: 'platform' } }) && z.uuid().safeParse(id).success);
+export async function publishDraft(db: DB, active: Grant, actor: string, id: string, appeal?:string) {
+  requireThat(canAccess(active, { action: appeal?'marketplace:administer':'moderation:review', target: { kind: 'platform' } }) && z.uuid().safeParse(id).success);
   await db.transaction(async (tx) => {
     const [record] = await tx.select({ producer: products.producer }).from(products).where(eq(products.id, id));
     requireThat(record, 'Không tìm thấy sản phẩm.');
     await lockProducer(tx, record.producer);
     const [candidate] = await tx.select().from(products).where(eq(products.id, id)).for('update');
     requireThat(candidate, 'Không tìm thấy sản phẩm.');
-    requireThat(candidate.reviewState==='pending','Hồ sơ không còn chờ duyệt.');
+    if(appeal){
+      const [decision]=await tx.select().from(sanctions).where(and(eq(sanctions.id,appeal),eq(sanctions.product,id),eq(sanctions.state,'lifted'),eq(sanctions.measure,'reject')));
+      requireThat(decision&&candidate.producer!==actor);
+    }
+    const expected=appeal?'reject':'pending';
+    requireThat(candidate.reviewState===expected,'Hồ sơ không còn chờ duyệt.');
+    await checkPublishing(tx,candidate.shop);
+    requireThat(!(await restricted(tx,candidate.draft)).some(r=>r.kind==='ban'),'Nội dung thuộc danh sách cấm.');
     await requireCategory(tx,candidate.draft.category);
     await enforceDuplicateGate(tx, {...candidate,published:null});
     const [shop] = await tx.select({ owner: shops.owner }).from(shops).where(eq(shops.id, candidate.shop));
@@ -105,7 +114,7 @@ export async function publishDraft(db: DB, active: Grant, actor: string, id: str
       await tx.update(productCertificates).set({superseded:true}).where(and(eq(productCertificates.product,id),eq(productCertificates.revoked,false),gt(productCertificates.expiresAt,new Date())));
     }
     const [row] = await tx.update(products).set({ reviewState:"approved",reviewedAt:new Date(),feedback:null,published: sql`${products.draft}` })
-      .where(and(eq(products.id, id), eq(products.confirmed, true),eq(products.reviewState,"pending"))).returning();
+      .where(and(eq(products.id, id), eq(products.confirmed, true),eq(products.reviewState,expected))).returning();
     requireThat(row, 'Sản phẩm chưa được xác nhận hoặc đã công bố.');
     await tx.insert(events).values({ actor, role: active.role, target: 'product/' + id, before: 'draft', after: 'published', reason: 'Duyệt sản phẩm địa phương' });
   });

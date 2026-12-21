@@ -194,18 +194,60 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await page.screenshot({ path: info.outputPath('dispatch.png'), fullPage: true });
     await login(buyer.id, 'Customer:self:' + buyer.id);
     await page.goto('/don-hang');
-    await expect(page.getByText('Giao đủ lần 2')).toBeVisible();
-    const rating=page.locator('form').filter({hasText:'Cà phê'}).filter({hasText:'Gửi đánh giá'});
+    await expect(page.getByText(/Giao đủ lần 2/)).toBeVisible();
+    const rating = page.locator('form').filter({ hasText: 'Cà phê' }).filter({ hasText: 'Gửi đánh giá' });
     await rating.getByLabel('Điểm từ 1 đến 5').fill('5');
     await rating.getByLabel('Nhận xét công khai').fill('Đúng sản phẩm mẫu');
     await rating.getByText('Gửi đánh giá').click();
     await expect(page.getByText('Sửa một lần trong 7 ngày')).toBeVisible();
-    await page.goto('/san-pham/'+items[1].product);
+    await page.goto('/san-pham/' + items[1].product);
     await expect(page.getByText(/Đúng sản phẩm mẫu/)).toBeVisible();
     await page.goto('/don-hang');
     await page.getByText('Mua lại theo giá hiện tại').click();
     await expect(page).toHaveURL(/dat-hang/);
     await expect(page.getByText(/Cà phê/).first()).toBeVisible();
+    const [admin] = await db
+      .insert(users)
+      .values({ email: crypto.randomUUID() + '@example.org', verified: true, platform: 'Admin' })
+      .returning();
+    await login(admin.id, 'Admin:platform:');
+    await page.goto('/vi-pham');
+    await page.getByRole('combobox', { name: 'Sản phẩm', exact: true }).selectOption(items[1].product);
+    await page.getByLabel('Mức độ').selectOption('serious');
+    await page.getByRole('combobox', { name: 'Biện pháp', exact: true }).selectOption('suspend');
+    const formCase = page.locator('form').filter({ hasText: 'Ghi quyết định' });
+    await formCase.getByLabel('Lý do hoặc giải trình').fill('Kiểm tra ' + id);
+    await formCase.getByLabel('Mô tả bằng chứng').fill('Ảnh thử nghiệm');
+    await formCase.getByLabel(/Ảnh riêng/).setInputFiles({
+      name: 'demo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jW9sAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    });
+    await formCase.getByText('Ghi quyết định').click();
+    const record = page.locator('article').filter({ hasText: 'Kiểm tra ' + id });
+    await expect(record).toContainText('Chờ rà soát');
+    const urlEvidence = (await record.getByText('Tải bằng chứng').getAttribute('href'))!;
+    await login(b.id, 'Seller:shop:' + stores[1].id);
+    expect((await page.request.get(urlEvidence)).status()).toBe(404);
+    await login(a.id, 'Seller:shop:' + stores[0].id);
+    await page.goto('/vi-pham');
+    expect((await page.request.get(urlEvidence)).status()).toBe(200);
+    await record.getByLabel('Lý do hoặc giải trình').fill('Đã bổ sung nguồn gốc');
+    await record.getByText('Yêu cầu xem xét lại').click();
+    await expect(record).toContainText('Đã bổ sung nguồn gốc');
+    await login(admin.id, 'Admin:platform:');
+    await page.goto('/vi-pham');
+    const verdict = record.locator('form').filter({ hasText: 'Gỡ biện pháp' });
+    await verdict.getByLabel('Lý do hoặc giải trình').fill('Đã kiểm chứng');
+    await verdict.getByText('Gỡ biện pháp').click();
+    await expect(record).toContainText('Gỡ biện pháp · Đã kiểm chứng');
+    await login(a.id, 'Seller:shop:' + stores[0].id);
+    await page.goto('/vi-pham');
+    await expect(record).toContainText('Gỡ biện pháp · Đã kiểm chứng');
+    await page.screenshot({ path: info.outputPath('appeal.png'), fullPage: true });
   } finally {
     await close();
   }

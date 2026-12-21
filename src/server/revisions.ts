@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Grant } from './authorization';
 import { requireThat, type DB } from './account';
 import {
-  events,
+  sanctions,events,
   products,
   productSkus,
   productDuplicateDecisions as decisions,
@@ -29,6 +29,7 @@ export async function revise(db: DB, g: Grant, actor: string, input: Record<stri
       .where(and(eq(products.shop, shop), eq(products.id, id.data)))
       .for('update');
     requireThat(p);
+    await tx.update(sanctions).set({state:'superseded',decision:'Đã thay bằng hồ sơ mới.'}).where(and(eq(sanctions.product,p.id),eq(sanctions.measure,'reject'),or(eq(sanctions.state,'open'),eq(sanctions.state,'appeal'))));
     if (p.producer !== actor) {
       const [consent] = await tx
         .select()
@@ -71,6 +72,10 @@ export async function decide(db: DB, g: Grant, actor: string, id: string, action
       .where(and(eq(products.id, id), eq(products.reviewState, 'pending'), eq(products.confirmed, true)))
       .returning();
     requireThat(p, 'Hồ sơ không còn chờ duyệt.');
+    if(action==='reject'){
+      const [c]=await tx.insert(sanctions).values({shop:p.shop,product:id,measure:'reject',severity:'Hồ sơ sản phẩm',reason,evidence:'Bản nộp '+p.submittedAt.toISOString()}).returning();
+      await tx.insert(events).values({actor,role:g.role,target:'sanction/'+c.id,before:'pending',after:'reject',reason});
+    }
     await tx
       .insert(events)
       .values({ actor, role: g.role, target: 'product/' + id, before: 'pending', after: action, reason });

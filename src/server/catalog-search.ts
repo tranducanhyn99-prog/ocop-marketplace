@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { DB } from './account';
 import {
-  ratings,shippedLots,deliveryRoutes,
+  sanctions,ratings,shippedLots,deliveryRoutes,
   applications,
   checkoutHolds,
   checkoutOrders,
@@ -187,6 +187,7 @@ export function publicProductPredicate() {
     eq(applications.state, 'approved'),
     isNotNull(products.published),
     eq(products.salesPaused, false),
+    sql`not exists(select 1 from ${sanctions} where ${sanctions.shop}=${products.shop} and ${sanctions.state}<>'lifted' and (${sanctions.measure} in ('suspend','lock') or (${sanctions.product}=${products.id} and ${sanctions.measure}='hide')))`,
     sellerEligible,
     noExpiredOnly,
   );

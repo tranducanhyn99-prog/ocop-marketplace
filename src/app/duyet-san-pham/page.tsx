@@ -1,3 +1,4 @@
+import {restricted} from '../../server/publishing-policy';
 import Link from 'next/link';
 import { and, eq } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
@@ -36,13 +37,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const rows = await database().select({ product: products, sku: productSkus }).from(products)
     .innerJoin(productSkus, eq(products.id, productSkus.product)).where(and(eq(products.confirmed, true), eq(products.reviewState,'pending')));
   const pending = await Promise.all([...new Map(rows.map(({ product }) => [product.id, product])).values()]
-    .map(async (product) => ({ product, candidates: await duplicateCandidates(database(), {...product,published:null}) })));
+    .map(async (product) => ({ product,flags:await restricted(database(),product.draft), candidates: await duplicateCandidates(database(), {...product,published:null}) })));
   const { failed } = await searchParams;
   return <main className="account"><Link href="/khong-gian">Không gian làm việc</Link><h1>Duyệt sản phẩm</h1>
     {failed && <p role="alert">{failed}</p>}
     {!rows.length && <p>Không có sản phẩm chờ duyệt.</p>}
-    {pending.map(({ product, candidates }) => <article key={product.id} aria-label={product.draft.name}>
-      <h2>{product.draft.name}</h2><p>{new Date().getTime()-product.submittedAt.getTime()>86400000?'Quá hạn duyệt 24 giờ':'Chờ duyệt'} · {product.submittedAt.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
+    {pending.map(({ product, flags,candidates }) => <article key={product.id} aria-label={product.draft.name}>
+      <h2>{product.draft.name}</h2>{flags.map(f=><p key={f.id}>Cần rà soát · {f.value}</p>)}<p>{new Date().getTime()-product.submittedAt.getTime()>86400000?'Quá hạn duyệt 24 giờ':'Chờ duyệt'} · {product.submittedAt.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
       <form action={publish}><input type="hidden" name="id" value={product.id}/><label>Lý do xử lý<input name="reason" required maxLength={500}/></label><button name="decision" value="more">Yêu cầu bổ sung</button><button name="decision" value="reject">Từ chối</button></form><p>{Object.values(product.draft).filter(Boolean).join(' · ')}</p>
       <ul>{rows.filter((row) => row.product.id === product.id).map(({ sku }) => <li key={sku.id}>{sku.code} · {sku.package} · {sku.grams} g · {sku.price.toLocaleString('vi-VN')} đ</li>)}</ul>
       {candidates.map(({ item, equivalent }) => <form action={publish} key={item.id} aria-label={`Phân xử ${item.draft.name}`}>
