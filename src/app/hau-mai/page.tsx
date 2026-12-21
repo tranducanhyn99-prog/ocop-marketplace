@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { database, Invalid, requireThat } from '../../server/account';
-import { caseFeed, findCase, ocopIncidents, releaseDeliveredOcopHold, resolveCase, sellerCaseResponse } from '../../server/after-sales';
+import { caseFeed, findCase, ocopIncidents, releaseOrderOcopHold, resolveCase, sellerCaseResponse } from '../../server/after-sales';
 import { canAccess } from '../../server/authorization';
 import { workspace } from '../../server/session';
 import '../tai-khoan/style.css';
@@ -20,9 +20,11 @@ async function agent() {
 async function releaseOcop(form:FormData) {
   'use server';
   const {active,actor} = await agent();
-  let msg = 'Đã bỏ tạm giữ OCOP cho đơn đã giao.';
+  const decision = form.get('decision');
+  let msg = decision === 'continue_delivery' ? 'Đã cho phép tiếp tục giao đơn đang vận chuyển.' : 'Đã bỏ tạm giữ OCOP cho đơn đã giao.';
   try {
-    await releaseDeliveredOcopHold(database(),active,actor,String(form.get('id')),String(form.get('reason') ?? ''));
+    requireThat(decision === 'continue_delivery' || decision === 'released');
+    await releaseOrderOcopHold(database(),active,actor,String(form.get('id')),decision,String(form.get('reason') ?? ''));
   } catch (error) { if (!(error instanceof Invalid)) throw error; msg = error.message; }
   redirect('/hau-mai?' + new URLSearchParams({msg}));
 }
@@ -51,10 +53,11 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
     {msg && <p role="status">{msg}</p>}
     {(admin || support) && ocop.length > 0 && <section><h2>Đơn OCOP cần theo dõi</h2><ul>{ocop.filter(o => admin || o.stage === 'support').map(o => <li key={o.id}>
       Đơn {o.id} · {o.stage === 'admin' ? 'Thu hồi chứng nhận, chuyển quản trị viên' : 'Quá 24 giờ, CSKH cần liên hệ'}
-      {admin && o.stage === 'admin' && ['delivered','completed'].includes(o.status) && <form action={releaseOcop}>
+      {admin && o.stage === 'admin' && ['shipped','delivered','completed'].includes(o.status) && <form action={releaseOcop}>
         <input type="hidden" name="id" value={o.id}/>
-        <label>Lý do bỏ tạm giữ OCOP<input name="reason" maxLength={500} required/></label>
-        <button>Bỏ tạm giữ đơn đã giao (không hoàn tiền)</button>
+        <label>Lý do xử lý thu hồi OCOP<input name="reason" maxLength={500} required/></label>
+        {o.status === 'shipped' ? <button name="decision" value="continue_delivery">Cho phép tiếp tục giao đơn đang vận chuyển</button>
+          : <button name="decision" value="released">Bỏ tạm giữ đơn đã giao (không hoàn tiền)</button>}
       </form>}
     </li>)}</ul></section>}
     {!rows.length && <p>Chưa có hồ sơ.</p>}

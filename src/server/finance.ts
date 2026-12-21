@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { requireThat, type DB } from './account';
 import { ordersWithUnreviewedOcopRevocation } from './after-sales';
 import { checkoutOrders as orders, checkoutPayments as payments, inventoryLots, orderCases as cases, productSkus, products, refunds, settlementItems as entries, settlementPayouts as payouts, settlementPeriods as periods, shippedLots } from './schema';
@@ -29,12 +29,16 @@ async function financeRows(db:DB,list:(typeof orders.$inferSelect)[],cutoff?:Dat
   if (!list.length) return [];
   const ids = list.map(o => o.id), payIds = list.flatMap(o => o.payment ? [o.payment] : []);
   const ocopPending = await ordersWithUnreviewedOcopRevocation(db,list.filter(o => o.snapshot.lines.some(line => line.ocop)).map(o => o.id),lockOcop);
-  const replies = await db.select({order:cases.order}).from(cases).where(and(inArray(cases.order,ids),inArray(cases.status,disputeStates)));
+  const codIds = list.filter(order => order.snapshot.method === 'cod').map(order => order.id);
+  const unresolvedCases = await db.select({order:cases.order}).from(cases)
+    .leftJoin(refunds,and(eq(refunds.order,cases.order),eq(refunds.case,cases.id)))
+    .where(and(inArray(cases.order,ids),or(inArray(cases.status,disputeStates),
+      and(inArray(cases.order,codIds),eq(cases.status,'approved'),isNull(refunds.id)))));
   const refundsData = await db.select().from(refunds).where(inArray(refunds.order,ids)).orderBy(asc(refunds.completedAt),asc(refunds.id));
   const payData = payIds.length ? await db.select().from(payments).where(inArray(payments.id,payIds)) : [];
   const payTotals = payIds.length ? await db.select({id:orders.payment, captured:sql<number>`sum(${orders.captured}+${orders.reviewAmount})`.mapWith(Number)})
     .from(orders).where(inArray(orders.payment,payIds)).groupBy(orders.payment) : [];
-  const open = new Set(replies.map(c => c.order));
+  const caseHolds = new Set(unresolvedCases.map(c => c.order));
   const refundByOrder = new Map<string,typeof refundsData>();
   for (const r of refundsData) {
     const rows = refundByOrder.get(r.order) ?? [];
@@ -46,13 +50,14 @@ async function financeRows(db:DB,list:(typeof orders.$inferSelect)[],cutoff?:Dat
     const completed = history.filter(r => r.status === 'completed' && r.completedAt && (!cutoff || +r.completedAt < +cutoff));
     const goodsReturned = completed.reduce((sum,r) => sum+r.goods,0);
     const shippingReturned = completed.reduce((sum,r) => sum+r.shipping,0);
-    const pending = history.some(r => r.status === 'pending');
+    const cod = order.snapshot.method === 'cod';
+    // An approved COD return still holds payout if its refund cannot be credited in this period.
+    const pending = history.some(r => r.status === 'pending' || (cod && r.case && (!r.completedAt || cutoff && +r.completedAt >= +cutoff)));
     const payment = order.payment ? payById.get(order.payment) : undefined;
-    // COD has no capture timestamp; settlement uses the confirmed amount at job time, not at cutoff.
-    const reconciled = order.snapshot.method === 'cod' ? !!order.deliveredAt && !!order.codCapturedAt && order.captured === order.total && (!cutoff || +order.codCapturedAt < +cutoff)
+    const reconciled = cod ? !!order.deliveredAt && !!order.codCapturedAt && order.captured === order.total && (!cutoff || +order.codCapturedAt < +cutoff)
       : !!payment?.receivedAt && (!cutoff || +payment.receivedAt < +cutoff) && order.captured === order.total && totalById.get(payment.id) === payment.amount;
     const heldForOcop = order.ocopStage === 'admin' || ocopPending.has(order.id);
-    const blocked = heldForOcop || open.has(order.id) || pending;
+    const blocked = heldForOcop || caseHolds.has(order.id) || pending;
     const readiness = heldForOcop ? 'Tạm giữ OCOP' : blocked ? 'Tạm giữ hậu mãi' : order.status !== 'completed' ? 'Chưa hoàn thành'
       : !reconciled ? (order.captured ? 'Lệch số tiền' : 'Chưa xác nhận thu') : 'Đủ điều kiện';
     return {order, completed, goodsReturned, shippingReturned, readiness, blocked, ...financeAmounts(order,goodsReturned)};

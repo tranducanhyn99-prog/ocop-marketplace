@@ -3,9 +3,9 @@ import { desc,eq,sql } from 'drizzle-orm';
 import { buyer,db,email } from './fixture';
 import type { DB } from '../src/server/account';
 import { checkoutPreview,confirmCheckout,listCheckouts,receiveDemoPayment } from '../src/server/checkout';
-import { applications,customerAddresses,deliveryRoutes,events,inventoryLots,phoneChecks,productCertificates,products,productSkus,settlementItems,settlementPeriods,shops } from '../src/server/schema';
-import { cancelOrder,changeOrderAddress,completeDeliveredOrders,completeRefund,confirmReceived,confirmSellerOrder,deliverOrder,fulfillOrder,listRefunds,openCase,recallLot,resolveCase,releaseDeliveredOcopHold,reviewOcopOrders,replyToOcopReview,sellerCaseResponse } from '../src/server/after-sales';
-import { closeSettlement,orderFinance } from '../src/server/finance';
+import { applications,customerAddresses,deliveryRoutes,events,inventoryLots,phoneChecks,productCertificates,products,productSkus,refunds,settlementItems,settlementPeriods,shops } from '../src/server/schema';
+import { cancelOrder,changeOrderAddress,completeDeliveredOrders,completeRefund,confirmReceived,confirmSellerOrder,deliverOrder,fulfillOrder,listRefunds,openCase,recallLot,resolveCase,releaseOrderOcopHold,reviewOcopOrders,replyToOcopReview,sellerCaseResponse } from '../src/server/after-sales';
+import { closeSettlement,monday,orderFinance,vietnamMidnight } from '../src/server/finance';
 
 const hour = 3_600_000;
 async function sample(two = false, expiry = false, method:'vietqr'|'cod' = 'vietqr', connection:DB = db) {
@@ -155,7 +155,7 @@ it('holds completed revoked OCOP out of settlement until Admin releases it',asyn
 
     await reviewOcopOrders(tx);
     expect((await listCheckouts(tx,s.customer.id))[0].orders.find(o => o.id === s.order.id)).toMatchObject({status:'completed',ocopStage:'admin'});
-    await releaseDeliveredOcopHold(tx,{role:'Admin',scope:{kind:'platform'}},actor.id,s.order.id,'Đã xem xét đơn đã giao');
+    await releaseOrderOcopHold(tx,{role:'Admin',scope:{kind:'platform'}},actor.id,s.order.id,'released','Đã xem xét đơn đã giao');
     const nextPayouts = await closeSettlement(tx,new Date(+now+7*24*hour));
     expect(nextPayouts.find(row => row.shop === s.shop.id)).toMatchObject({paid:223100});
     expect(await tx.select().from(settlementItems).where(eq(settlementItems.order,s.order.id))).toMatchObject([{net:223100}]);
@@ -184,10 +184,10 @@ it('lets only Admin release the reviewed delivered order, with an audit reason a
   const actor = await buyer(email(),'Admin');
   const platform = {kind:'platform'} as const, grant = {role:'Admin',scope:platform} as const;
   const reason = 'Đã đối chiếu hàng giao trước thời điểm thu hồi';
-  await expect(releaseDeliveredOcopHold(db,{role:'SupportStaff',scope:platform},s.stranger.id,s.order.id,reason)).rejects.toThrow();
-  await expect(releaseDeliveredOcopHold(db,grant,actor.id,s.order.id,' ')).rejects.toThrow(/lý do/i);
-  await expect(releaseDeliveredOcopHold(db,grant,actor.id,other.id,reason)).rejects.toThrow(/đã giao/);
-  const release = () => releaseDeliveredOcopHold(db,grant,actor.id,s.order.id,reason);
+  await expect(releaseOrderOcopHold(db,{role:'SupportStaff',scope:platform},s.stranger.id,s.order.id,'released',reason)).rejects.toThrow();
+  await expect(releaseOrderOcopHold(db,grant,actor.id,s.order.id,'released',' ')).rejects.toThrow(/lý do/i);
+  await expect(releaseOrderOcopHold(db,grant,actor.id,other.id,'released',reason)).rejects.toThrow(/trạng thái/);
+  const release = () => releaseOrderOcopHold(db,grant,actor.id,s.order.id,'released',reason);
   await Promise.all([release(),release()]);
   await confirmReceived(db,s.customer.id,s.order.id);
   await expect(deliverOrder(db,s.shop.id,other.id)).rejects.toThrow(/OCOP/);
@@ -196,6 +196,41 @@ it('lets only Admin release the reviewed delivered order, with an audit reason a
   expect(finance.find(row => row.order.id === other.id)).toMatchObject({blocked:true});
   expect(await db.select().from(events).where(eq(events.target,`order/${s.order.id}/ocop/${cert.id}`)))
     .toMatchObject([{actor:actor.id,role:'Admin',before:'admin',after:'released',reason}]);
+  expect(await listRefunds(db,s.order.id)).toEqual([]);
+});
+
+it('resumes a shipped OCOP order only after an audited Admin decision to continue delivery',async () => {
+  const s = await sample(false,true), notShipped = await sample(false,true);
+  const actor = await buyer(email(),'Admin');
+  const platform = {kind:'platform'} as const, grant = {role:'Admin',scope:platform} as const;
+  const reason = 'Đã kiểm tra lý do thu hồi; cho phép tiếp tục giao';
+  await confirmSellerOrder(db,s.shop.id,s.order.id);
+  await fulfillOrder(db,s.shop.id,s.order.id);
+  await confirmSellerOrder(db,notShipped.shop.id,notShipped.order.id);
+  const [cert] = await db.update(productCertificates).set({revoked:true}).where(eq(productCertificates.product,s.items[0].product.id)).returning();
+  await db.update(productCertificates).set({revoked:true}).where(eq(productCertificates.product,notShipped.items[0].product.id));
+  await reviewOcopOrders(db);
+  const order = async () => (await listCheckouts(db,s.customer.id))[0].orders[0];
+  expect(await order()).toMatchObject({status:'shipped',ocopStage:'admin'});
+  await expect(deliverOrder(db,s.shop.id,s.order.id)).rejects.toThrow(/OCOP/);
+  expect((await orderFinance(db,s.shop.id))[0]).toMatchObject({blocked:true,readiness:'Tạm giữ OCOP'});
+  await expect(releaseOrderOcopHold(db,{role:'SupportStaff',scope:platform},s.stranger.id,s.order.id,'continue_delivery',reason)).rejects.toThrow(/quản trị viên/);
+  await expect(releaseOrderOcopHold(db,grant,actor.id,s.order.id,'continue_delivery',' ')).rejects.toThrow(/lý do/i);
+  await expect(releaseOrderOcopHold(db,grant,actor.id,notShipped.order.id,'continue_delivery',reason)).rejects.toThrow(/trạng thái/);
+  await expect(fulfillOrder(db,notShipped.shop.id,notShipped.order.id)).rejects.toThrow(/OCOP/);
+
+  const release = () => releaseOrderOcopHold(db,grant,actor.id,s.order.id,'continue_delivery',reason);
+  await Promise.all([release(),release()]);
+  await reviewOcopOrders(db);
+  expect(await order()).toMatchObject({status:'shipped',ocopStage:null});
+  expect((await orderFinance(db,s.shop.id))[0]).toMatchObject({readiness:'Chưa hoàn thành'});
+  const deliveredAt = new Date();
+  await deliverOrder(db,s.shop.id,s.order.id,deliveredAt);
+  await completeDeliveredOrders(db,new Date(+deliveredAt+73*hour));
+  expect(await order()).toMatchObject({status:'completed',ocopStage:null});
+  expect((await orderFinance(db,s.shop.id))[0]).toMatchObject({blocked:false,readiness:'Đủ điều kiện'});
+  expect(await db.select().from(events).where(eq(events.target,`order/${s.order.id}/ocop/${cert.id}`)))
+    .toMatchObject([{actor:actor.id,role:'Admin',before:'admin',after:'continue_delivery',reason}]);
   expect(await listRefunds(db,s.order.id)).toEqual([]);
 });
 
@@ -239,4 +274,44 @@ it.each(['delivered','completed'] as const)('records late COD on a %s order once
     expect((await orderFinance(db,s.shop.id,new Date(+at+1)))[0].readiness).toBe('Đủ điều kiện');
   }
   expect(await listRefunds(db,s.order.id)).toEqual([]);
+});
+
+it('settles late COD only after the one approved partial refund completes',async () => {
+  const rollback = new Error('Do not persist global settlement periods from this test');
+  await expect(db.transaction(async tx => {
+    await tx.execute(sql`lock table ${settlementPeriods} in share row exclusive mode`);
+    const s = await sample(false,false,'cod',tx);
+    await confirmSellerOrder(tx,s.shop.id,s.order.id);
+    await fulfillOrder(tx,s.shop.id,s.order.id);
+    await deliverOrder(tx,s.shop.id,s.order.id);
+    const entry = await openCase(tx,s.customer.id,s.order.id,s.items[0].sku.id,1,'Trả lại một hộp',false);
+    const reason = 'Đã duyệt hoàn một hộp';
+    await sellerCaseResponse(tx,s.shop.id,entry.id,'Đồng ý tiếp nhận');
+    await resolveCase(tx,entry.id,'approve',reason,0);
+    await confirmReceived(tx,s.customer.id,s.order.id);
+    expect(await listRefunds(tx,s.order.id)).toEqual([]);
+    expect((await orderFinance(tx,s.shop.id))[0]).toMatchObject({blocked:true,readiness:'Tạm giữ hậu mãi'});
+
+    const capturedAt = new Date();
+    await deliverOrder(tx,s.shop.id,s.order.id,capturedAt,230000);
+    await deliverOrder(tx,s.shop.id,s.order.id,new Date(+capturedAt+hour),230000);
+    const queued = await listRefunds(tx,s.order.id);
+    expect(queued).toMatchObject([{case:entry.id,method:'cod',goods:115000,shipping:0,status:'pending',reason}]);
+    expect((await orderFinance(tx,s.shop.id))[0]).toMatchObject({blocked:true,readiness:'Tạm giữ hậu mãi',order:{status:'completed',codCapturedAt:capturedAt}});
+    const [last] = await tx.select().from(settlementPeriods).orderBy(desc(settlementPeriods.cutoff)).limit(1);
+    const firstRun = new Date(Math.max(+capturedAt,last ? +new Date(last.cutoff) : 0)+8*24*hour);
+    expect((await closeSettlement(tx,firstRun)).find(row => row.shop === s.shop.id)).toBeUndefined();
+    expect(await tx.select().from(settlementItems).where(eq(settlementItems.order,s.order.id))).toEqual([]);
+
+    await completeRefund(tx,s.shop.id,queued[0].id,undefined,'DEMO-COD-REFUND');
+    const cutoff = vietnamMidnight(monday(firstRun));
+    // Simulate the refund posting after the first period's cutoff.
+    await tx.update(refunds).set({completedAt:new Date(+cutoff+hour)}).where(eq(refunds.id,queued[0].id));
+    expect((await orderFinance(tx,s.shop.id,cutoff))[0]).toMatchObject({blocked:true,readiness:'Tạm giữ hậu mãi'});
+    expect((await orderFinance(tx,s.shop.id))[0]).toMatchObject({blocked:false,sold:115000,commission:3450,net:111550,readiness:'Đủ điều kiện'});
+    const nextRun = new Date(+firstRun+7*24*hour);
+    for (let i=0;i<2;i++) expect((await closeSettlement(tx,nextRun)).find(row => row.shop === s.shop.id)).toMatchObject({paid:111550});
+    expect(await tx.select().from(settlementItems).where(eq(settlementItems.order,s.order.id))).toMatchObject([{goods:115000,commission:3450,net:111550}]);
+    throw rollback;
+  })).rejects.toBe(rollback);
 });

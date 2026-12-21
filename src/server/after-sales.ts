@@ -11,7 +11,8 @@ import { checkoutBatches as batches, checkoutHolds as holds, checkoutOrders as o
 const hour = 3_600_000;
 const beforeHandover = ['held_cod','held_online','allocated'];
 const afterDelivery = ['delivered','completed'];
-const ocopReviewStatuses = [...beforeHandover,'shipped',...afterDelivery];
+const afterHandover = ['shipped',...afterDelivery];
+const ocopReviewStatuses = [...beforeHandover,...afterHandover];
 const terminal = ['cancelled','expired'];
 const activeCase = ['open','support','admin'];
 const ids = (...values:string[]) => requireThat(values.every(id => z.uuid().safeParse(id).success),'Mã không hợp lệ.');
@@ -40,6 +41,15 @@ async function queueRefund(db:DB,order:Order,key:string,goods:number,shipping:nu
     used.shipping + shipping <= order.snapshot.fee && used.goods + used.shipping + goods + shipping <= order.captured + order.reviewAmount,
     'Khoản hoàn vượt phần tiền hàng, phí giao hoặc số tiền đã thu của đơn.');
   await db.insert(refunds).values({order:order.id,key,method:order.snapshot.method,goods,shipping,reason,case:caseId});
+}
+async function queueApprovedCodRefunds(db:DB,order:Order) {
+  const approved = await db.select().from(cases).where(and(eq(cases.order,order.id),eq(cases.status,'approved')));
+  for (const entry of approved) {
+    const line = order.snapshot.lines.find(l => l.sku === entry.sku);
+    requireThat(line,'Không tìm thấy SKU trong ảnh chụp đơn.');
+    // For unpaid COD, approval only allows goods, not shipping.
+    await queueRefund(db,order,`case:${entry.id}`,line.unitPrice*entry.quantity,0,entry.resolution ?? entry.reason,entry.id);
+  }
 }
 async function cancelLocked(db:DB,order:Order,reason:string) {
   if (order.status === 'cancelled') return;
@@ -129,12 +139,13 @@ async function orderCertificates(db:DB,orderIds:string[],lock:boolean) {
 }
 type OrderCertificate = Awaited<ReturnType<typeof orderCertificates>>[number];
 const ocopAuditTarget = ({order,certificate}:OrderCertificate) => `order/${order}/ocop/${certificate}`;
+const ocopClearanceDecisions = ['continue_delivery','released'] as const;
 async function unreviewedRevocations(db:DB,certificates:OrderCertificate[]) {
   const revoked = certificates.filter(cert => cert.revoked);
   if (!revoked.length) return [];
   // Release applies only to the exact order and certificate the Admin reviewed.
   const reviews = await db.select({target:events.target}).from(events)
-    .where(and(eq(events.role,'Admin'),eq(events.after,'released'),eq(events.result,'success'),inArray(events.target,revoked.map(ocopAuditTarget))));
+    .where(and(eq(events.role,'Admin'),inArray(events.after,ocopClearanceDecisions),eq(events.result,'success'),inArray(events.target,revoked.map(ocopAuditTarget))));
   const released = new Set(reviews.map(review => review.target));
   return revoked.filter(cert => !released.has(ocopAuditTarget(cert)));
 }
@@ -145,7 +156,7 @@ export async function ordersWithUnreviewedOcopRevocation(db:DB,orderIds:string[]
 async function ocopIssue(db:DB,order:Order,now:Date) {
   if (!order.snapshot.lines.some(line => line.ocop)) return null;
   const certificates = await orderCertificates(db,[order.id],true);
-  const revoked = afterDelivery.includes(order.status) ? (await unreviewedRevocations(db,certificates)).length : certificates.some(cert => cert.revoked);
+  const revoked = afterHandover.includes(order.status) ? (await unreviewedRevocations(db,certificates)).length : certificates.some(cert => cert.revoked);
   if (revoked) return 'revoked';
   const expired = certificates.some(cert => cert.expiresAt <= now) || order.snapshot.lines.some(line => line.ocop && new Date(line.ocop.expiresAt) <= now);
   return expired ? 'expired' : null;
@@ -176,12 +187,13 @@ export async function deliverOrder(db:DB,shop:string,id:string,now=new Date(),co
     requireThat(order.status === 'shipped' || (afterDelivery.includes(order.status) && order.deliveredAt),'Chưa bàn giao vận đơn.');
     requireThat(order.ocopStage !== 'admin' && await ocopIssue(tx,order,now) !== 'revoked','Tạm dừng xử lý do OCOP bị thu hồi; chờ quản trị kiểm tra.');
     if (codCollected !== undefined) requireThat(order.snapshot.method === 'cod' && codCollected === order.total,'COD thu đủ mới được ghi nhận.');
+    const capture = codCollected !== undefined && !order.codCapturedAt ? {captured:codCollected,codCapturedAt:now} : undefined;
     if (order.status === 'shipped') {
-      await tx.update(orders).set({status:'delivered',deliveredAt:order.deliveredAt ?? now,captured:codCollected ?? order.captured,
-        codCapturedAt:codCollected !== undefined ? order.codCapturedAt ?? now : order.codCapturedAt}).where(eq(orders.id,id));
-    } else if (codCollected !== undefined && !order.codCapturedAt) {
-      await tx.update(orders).set({captured:codCollected,codCapturedAt:now}).where(eq(orders.id,id));
+      await tx.update(orders).set({status:'delivered',deliveredAt:order.deliveredAt ?? now,...capture}).where(eq(orders.id,id));
+    } else if (capture) {
+      await tx.update(orders).set(capture).where(eq(orders.id,id));
     }
+    if (codCollected !== undefined) await queueApprovedCodRefunds(tx,{...order,...capture});
   });
 }
 
@@ -222,19 +234,21 @@ export async function reviewOcopOrders(db:DB,now=new Date()) {
   });
   return candidates.length;
 }
-export async function releaseDeliveredOcopHold(db:DB,grant:Grant,actor:string,id:string,reason:string) {
+export async function releaseOrderOcopHold(db:DB,grant:Grant,actor:string,id:string,decision:typeof ocopClearanceDecisions[number],reason:string) {
   requireThat(canAccess(grant,{action:'dispute:arbitrate',target:{kind:'platform'}}),'Chỉ quản trị viên được xử lý thu hồi OCOP.');
   ids(id);
   const why = reason.trim();
   requireThat(why && why.length <= 500,'Cần ghi lý do xử lý OCOP.');
   await db.transaction(async tx => {
     const [order] = await tx.select().from(orders).where(eq(orders.id,id)).for('update');
-    requireThat(order?.deliveredAt && afterDelivery.includes(order.status),'Chỉ xử lý giữ OCOP cho đơn đã giao.');
+    requireThat(order && (decision === 'continue_delivery'
+      ? order.status === 'shipped' && order.shippedAt
+      : decision === 'released' && afterDelivery.includes(order.status) && order.deliveredAt),'Quyết định OCOP không phù hợp trạng thái bàn giao của đơn.');
     const certificates = await orderCertificates(tx,[id],true);
     requireThat(certificates.some(cert => cert.revoked),'Đơn không có chứng nhận OCOP bị thu hồi.');
     const pending = await unreviewedRevocations(tx,certificates);
     if (!pending.length) return;
-    await tx.insert(events).values(pending.map(cert => ({actor,role:grant.role,target:ocopAuditTarget(cert),before:'admin',after:'released',reason:why})));
+    await tx.insert(events).values(pending.map(cert => ({actor,role:grant.role,target:ocopAuditTarget(cert),before:'admin',after:decision,reason:why})));
     await tx.update(orders).set({ocopStage:null,ocopSince:null}).where(eq(orders.id,id));
   });
 }
