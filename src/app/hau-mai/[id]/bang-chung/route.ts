@@ -9,7 +9,7 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
   if (!ctx) return new Response(null,{status:401});
   const row = await findCase(database(),(await params).id);
   const evidence = row?.entry.evidence;
-  if (!row || !evidence || !(ctx.user.id === row.owner || canAccess(ctx.active,{action:'orders:fulfill',target:{kind:'shop',id:row.shop}}) ||
+  if (!row || !evidence || !(canAccess(ctx.active,{action:'complaint:own',target:{kind:'self',id:row.owner}}) || canAccess(ctx.active,{action:'orders:fulfill',target:{kind:'shop',id:row.shop}}) ||
     canAccess(ctx.active,{action:'support:resolve',target:{kind:'platform'}}) || canAccess(ctx.active,{action:'dispute:arbitrate',target:{kind:'platform'}}))) return new Response(null,{status:404});
   const content = await readCaseEvidence(evidence.key);
   if (!content) return new Response(null,{status:404});

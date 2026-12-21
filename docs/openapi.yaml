@@ -6,6 +6,7 @@ paths:
   /api/checkout:
     post:
       summary: Dự kiến, xác nhận đơn hoặc ghi nhận thanh toán giả lập bằng phiên người mua
+      security: [{ sessionCookie: [] }]
       description: |
         preview nhận address (UUID), province, service (standard/express) và lines gồm sku (UUID), quantity.
         confirm nhận cùng dữ liệu, key (UUID chống lặp), accepted (revision từ preview) và đúng một
@@ -28,6 +29,35 @@ paths:
         '403': { description: Vai trò đang dùng không phải Customer }
         '409': { description: Điều kiện thay đổi; hiển thị dự kiến mới }
         '415': { description: Yêu cầu không ở dạng JSON }
+  /don-hang/{id}/qr:
+    get:
+      summary: Tải QR VietQR mô phỏng của giao dịch thuộc người mua
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: SVG riêng tư, không lưu đệm
+          content:
+            image/svg+xml: { schema: { type: string } }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Vai trò hiện tại không phải Customer }
+        '404': { description: Không có giao dịch VietQR mô phỏng thuộc phiên }
+  /hau-mai/{id}/bang-chung:
+    get:
+      summary: Tải bằng chứng của hồ sơ hậu mãi
+      description: Chủ đơn phải dùng vai trò Customer. Nhân viên xử lý đơn đúng gian hàng, CSKH và quản trị có quyền theo phạm vi.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Ảnh đính kèm riêng tư, không lưu đệm
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        '401': { description: Chưa đăng nhập }
+        '404': { description: Không tìm thấy bằng chứng hoặc không có quyền }
   /api/checkout/vnpay/{id}/start:
     get:
       summary: Chuyển người mua sở hữu giao dịch tới VNPAY Sandbox nếu đã bật

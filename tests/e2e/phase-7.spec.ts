@@ -118,6 +118,11 @@ test('checkout separates orders and reconciles a common payment; concurrent API 
     const privateUrl = (await delivered.getByRole('link',{name:'Tải bằng chứng riêng'}).getAttribute('href'))!;
     expect((await context.request.get(privateUrl)).headers()['content-disposition']).toBe('attachment');
     expect((await request.get(privateUrl)).status()).toBe(401);
+    await page.goto('/khong-gian');
+    await switchRole('Producer');
+    expect((await context.request.get(privateUrl)).status()).toBe(404);
+    await switchRole('Customer');
+    expect((await context.request.get(privateUrl)).status()).toBe(200);
     await page.screenshot({path:info.outputPath('ho-so-hau-mai.png'),fullPage:true});
   } finally { await close(); }
 });
