@@ -2,10 +2,11 @@ import { it, expect } from 'vitest';
 import { db } from './fixture';
 import { placed } from './placed';
 import { orderTick, dispatch, timeline } from '../src/server/dispatch';
-import { cancelOrder, confirmReceived, createTracking, listRefunds, openCase } from '../src/server/after-sales';
+import { cancelOrder, caseFeed, completeDeliveredOrders, completeRefund, confirmReceived, createTracking, listRefunds, openCase, resolveCase, returnableQuantities, sellerCaseResponse } from '../src/server/after-sales';
 import { checkoutLotBalances } from '../src/server/checkout';
-import { eq } from 'drizzle-orm';
-import { shippedLots } from '../src/server/schema';
+import { closeSettlement, contributions, orderFinance } from '../src/server/finance';
+import { desc, eq, sql } from 'drizzle-orm';
+import { settlementItems, settlementPeriods, shippedLots } from '../src/server/schema';
 it('reminds once at each boundary and cancels just the overdue order with only its captured amount', async () => {
   for (const fresh of [true, false]) {
     const s = await placed(fresh, !fresh);
@@ -84,18 +85,68 @@ it('auto completes once after 72 hours without a dispute', async () => {
   expect((await s.current()).status).toBe('completed');
   expect((await timeline(db, s.id)).filter((x) => x.kind === 'auto')).toHaveLength(1);
 });
-it('records 2 of 3 without COD and never restocks missing or rejected goods', async () => {
-  const s = await placed(true, false, 3);
-  for (const a of ['confirm', 'ship']) await dispatch(db, s.shop.id, s.id, a, a);
-  const actual = { [s.sku.id]: 2 };
-  await expect(dispatch(db, s.shop.id, s.id, 'short', 'short', new Date(), 20000, actual)).rejects.toThrow();
-  await dispatch(db, s.shop.id, s.id, 'short', 'short', new Date(), undefined, actual);
+it.each(['cod', 'vietqr'] as const)('opens a single final shortage case and returns only 2 of 3 on %s', async method => {
+  const paid = method === 'vietqr';
+  const s = await placed(true, paid, 3);
+  const sku = s.sku.id;
+  const send = (action: string, key = action, amount?: number, actual?: Record<string, number>) =>
+    dispatch(db, s.shop.id, s.id, action, key, s.at(1), amount, actual);
+  for (const a of ['confirm', 'ship']) await send(a);
+  expect(await db.select().from(shippedLots).where(eq(shippedLots.order, s.id))).toMatchObject([{ quantity: 3 }]);
+  const actual = { [sku]: 2 };
+  await expect(send('short', 'short', 20000, actual)).rejects.toThrow();
+  await send('short', 'short', undefined, actual);
   expect((await timeline(db, s.id)).at(-1)?.actual).toEqual(actual);
-  expect((await s.current()).captured).toBe(0);
-  for (const a of ['failed', 'returned']) await dispatch(db, s.shop.id, s.id, a, a);
-  await expect(dispatch(db, s.shop.id, s.id, 'restock', 'in')).rejects.toThrow();
-  await dispatch(db, s.shop.id, s.id, 'discard', 'out');
-  expect((await checkoutLotBalances(db, s.sku.id))[0].quantity).toBe(2);
+  expect(await caseFeed(db, { owner: s.customer.id })).toEqual([]);
+  expect(await s.current()).toMatchObject({ status: 'shipped', captured: paid ? 30000 : 0 });
+
+  await Promise.all([send('failed'), send('failed')]);
+  await expect(send('failed', 'another-key')).rejects.toThrow();
+  const cases = await caseFeed(db, { owner: s.customer.id });
+  expect(cases).toMatchObject([{ entry: { sku, quantity: 1, kind: 'short', status: 'support' } }]);
+  expect((await timeline(db, s.id)).filter(e => e.kind === 'failed')).toHaveLength(1);
+  expect(await s.current()).toMatchObject({ status: 'returning', deliveredAt: null });
+  expect(await listRefunds(db, s.id)).toEqual([]);
+  // Exercise the same limit both during parcel return and after it reaches the seller.
+  if (paid) await send('returned');
+  expect(await returnableQuantities(db, await s.current())).toEqual(new Map([[sku, 2]]));
+  await expect(openCase(db, s.customer.id, s.id, sku, 3, 'Đổi trả ba', false)).rejects.toThrow(/vượt/);
+  const returned = await openCase(db, s.customer.id, s.id, sku, 2, 'Đổi trả hai đơn vị đã nhận', false);
+  expect(await returnableQuantities(db, await s.current())).toEqual(new Map());
+  await expect(openCase(db, s.customer.id, s.id, sku, 1, 'Không còn hàng để đổi trả', false)).rejects.toThrow(/vượt/);
+  if (!paid) await send('returned');
+  await expect(send('cod', 'money', 30000)).rejects.toThrow();
+  await expect(confirmReceived(db, s.customer.id, s.id)).rejects.toThrow();
+  await orderTick(db, s.id, s.at(75));
+  await completeDeliveredOrders(db, s.at(75));
+  expect(await s.current()).toMatchObject({ status: 'returned', deliveredAt: null, completedAt: null });
+  await expect(send('restock', 'in')).rejects.toThrow();
+  await send('discard', 'out');
+  expect((await checkoutLotBalances(db, sku))[0].quantity).toBe(2);
+  expect((await orderFinance(db, s.shop.id))[0]).toMatchObject({ sold: 0, blocked: true });
+  expect((await contributions(db, s.shop.id, s.at(-1), s.at(75))).every(row => row.shipped === 0)).toBe(true);
+
+  await sellerCaseResponse(db, s.shop.id, returned.id, 'Đã tiếp nhận');
+  for (const entry of [returned, cases[0].entry]) await resolveCase(db, entry.id, 'approve', 'Đã xác minh', 0);
+  const refunds = await listRefunds(db, s.id);
+  if (paid) {
+    expect(refunds).toHaveLength(2);
+    expect(refunds.find(r => r.case === returned.id)).toMatchObject({ goods: 20000 });
+    expect(refunds.find(r => r.case === cases[0].entry.id)).toMatchObject({ goods: 10000 });
+    expect(refunds.reduce((sum, r) => sum + r.goods + r.shipping, 0)).toBe((await s.current()).captured);
+    for (const refund of refunds) await completeRefund(db, s.shop.id, refund.id);
+    expect((await orderFinance(db, s.shop.id))[0]).toMatchObject({ sold: 0, blocked: false, readiness: 'Chưa hoàn thành' });
+  } else expect(refunds).toEqual([]);
+
+  const rollback = new Error('Do not persist global settlement periods from this test');
+  await expect(db.transaction(async tx => {
+    await tx.execute(sql`lock table ${settlementPeriods} in share row exclusive mode`);
+    const [last] = await tx.select().from(settlementPeriods).orderBy(desc(settlementPeriods.cutoff)).limit(1);
+    const payout = await closeSettlement(tx, new Date(Math.max(+s.at(75), last ? +new Date(last.cutoff) : 0) + 8 * 86400_000));
+    expect(payout.find(row => row.shop === s.shop.id)).toBeUndefined();
+    expect(await tx.select().from(settlementItems).where(eq(settlementItems.order, s.id))).toEqual([]);
+    throw rollback;
+  })).rejects.toBe(rollback);
 });
 it('serializes the buyer cancellation and warehouse handover', async () => {
   const s = await placed();

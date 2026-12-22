@@ -1,5 +1,5 @@
 import {baseRate} from './delivery';
-import { and, asc, eq, inArray, isNotNull, ne, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, ne, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { Invalid, requireThat, type DB } from './account';
 import { canAccess, type Grant } from './authorization';
@@ -7,7 +7,7 @@ import { writeCaseEvidence } from './case-files';
 import { checkoutLotBalances } from './checkout';
 import { planLots, reservedStatuses } from './lot-planning';
 import { validProvince } from './provinces';
-import { checkoutBatches as batches, checkoutHolds as holds, checkoutOrders as orders, customerAddresses, deliveryRoutes, events, inventoryLots as lots, orderCases as cases, phoneChecks, productCertificates, products, productSkus, refunds, shippedLots } from './schema';
+import { checkoutBatches as batches, checkoutHolds as holds, checkoutOrders as orders, customerAddresses, deliveryRoutes, dispatchEvents, events, inventoryLots as lots, orderCases as cases, phoneChecks, productCertificates, products, productSkus, refunds, shippedLots } from './schema';
 
 const hour = 3_600_000;
 const beforeHandover = ['held_cod','held_online','allocated'];
@@ -38,8 +38,9 @@ async function queueRefund(db:DB,order:Order,key:string,goods:number,shipping:nu
   if (existing || goods + shipping === 0) return;
   const [used] = await db.select({goods:sql<number>`coalesce(sum(${refunds.goods}),0)`.mapWith(Number),shipping:sql<number>`coalesce(sum(${refunds.shipping}),0)`.mapWith(Number)})
     .from(refunds).where(eq(refunds.order,order.id));
+  const captured = key === 'late' ? order.reviewAmount : order.captured;
   requireThat([goods,shipping].every(n => Number.isSafeInteger(n) && n >= 0) && used.goods + goods <= order.snapshot.goods &&
-    used.shipping + shipping <= order.snapshot.fee && used.goods + used.shipping + goods + shipping <= order.captured + order.reviewAmount,
+    used.shipping + shipping <= order.snapshot.fee && used.goods + used.shipping + goods + shipping <= captured,
     'Khoản hoàn vượt phần tiền hàng, phí giao hoặc số tiền đã thu của đơn.');
   await db.insert(refunds).values({order:order.id,key,method:order.snapshot.method,goods,shipping,reason,case:caseId});
 }
@@ -320,23 +321,49 @@ export async function completeDeliveredOrders(db:DB,now=new Date()) {
   return count;
 }
 
+type ReturnOrder = Pick<Order,'id'|'status'|'deliveredAt'>;
+async function returnEligibility(db:DB,order:ReturnOrder) {
+  let receivedAt:Date, actual:Record<string,number>;
+  if (order.deliveredAt && afterDelivery.includes(order.status)) {
+    receivedAt = order.deliveredAt;
+    const shipped = await db.select({sku:shippedLots.sku,quantity:sql<number>`sum(${shippedLots.quantity})`.mapWith(Number)})
+      .from(shippedLots).where(eq(shippedLots.order,order.id)).groupBy(shippedLots.sku);
+    actual = Object.fromEntries(shipped.map(row => [row.sku,row.quantity]));
+  } else if (['returning','returned'].includes(order.status)) {
+    const [short] = await db.select({actual:dispatchEvents.actual,at:dispatchEvents.at}).from(dispatchEvents)
+      .where(and(eq(dispatchEvents.order,order.id),eq(dispatchEvents.kind,'short'),isNotNull(dispatchEvents.actual)))
+      .orderBy(desc(dispatchEvents.id)).limit(1);
+    if (!short?.actual) return;
+    receivedAt = short.at;
+    actual = short.actual;
+  } else return;
+
+  // Only cases involving received goods consume the return cap; missing and pre-handover removed units do not.
+  const used = await db.select({sku:cases.sku,quantity:sql<number>`sum(${cases.quantity})`.mapWith(Number)}).from(cases)
+    .where(and(eq(cases.order,order.id),ne(cases.kind,'short'),notInArray(cases.status,['declined','replaced','removed'])))
+    .groupBy(cases.sku);
+  const usedBySku = new Map(used.map(row => [row.sku,row.quantity]));
+  const quantities = new Map(Object.entries(actual).map(([sku,n]) => [sku,n - (usedBySku.get(sku) ?? 0)] as const).filter(([,n]) => n > 0));
+  return {receivedAt,quantities};
+}
+
+export async function returnableQuantities(db:DB,order:ReturnOrder):Promise<Map<string,number>> {
+  return (await returnEligibility(db,order))?.quantities ?? new Map();
+}
+
 export async function openCase(db:DB,owner:string,id:string,sku:string,quantity:number,reason:string,safety:boolean,file?:File,now=new Date()) {
   ids(sku);
   requireThat(Number.isSafeInteger(quantity) && quantity > 0 && reason.trim() && reason.length <= 500,'Nội dung khiếu nại không hợp lệ.');
   return db.transaction(async tx => {
     const order = await buyerOrder(tx,owner,id);
-    requireThat(order.deliveredAt && afterDelivery.includes(order.status),'Chỉ gửi yêu cầu khi hàng đã giao.');
-    const delivered = await tx.select({sum:sql<number>`coalesce(sum(${shippedLots.quantity}),0)`.mapWith(Number)}).from(shippedLots)
-      .where(and(eq(shippedLots.order,id),eq(shippedLots.sku,sku)));
-    // A pre-handover removal was never included in the shipped quantity.
-    const [used] = await tx.select({sum:sql<number>`coalesce(sum(${cases.quantity}),0)`.mapWith(Number)}).from(cases)
-      .where(and(eq(cases.order,id),eq(cases.sku,sku),notInArray(cases.status,['declined','replaced','removed'])));
-    requireThat(quantity + used.sum <= delivered[0].sum,'Số lượng vượt phần còn có thể đổi trả.');
+    const eligible = await returnEligibility(tx,order);
+    requireThat(eligible,'Chỉ gửi yêu cầu khi hàng đã giao.');
+    requireThat(quantity <= (eligible.quantities.get(sku) ?? 0),'Số lượng vượt phần còn có thể đổi trả.');
     const group = order.snapshot.deliveryClass ?? 'regular';
     const defaults = {fresh:24,fragile:72,regular:168};
     const window = Number(process.env[`MV_RETURN_${group.toUpperCase()}_HOURS`] ?? defaults[group]);
     requireThat(Number.isFinite(window) && window > 0,'Cấu hình hạn đổi trả không hợp lệ.');
-    const status = safety || +now >= +order.deliveredAt + window*hour ? 'support' : 'open';
+    const status = safety || +now >= +eligible.receivedAt + window*hour ? 'support' : 'open';
     const evidence = file?.size ? await writeCaseEvidence(file) : undefined;
     return (await tx.insert(cases).values({order:id,sku,quantity,reason,evidence,kind:safety ? 'safety':'return',status}).returning())[0];
   });

@@ -218,27 +218,45 @@ export async function dispatch(
     requireThat(amount === undefined, 'Không điều chỉnh COD tại chỗ.');
     const quantities: Record<string, number> = {};
     for (const { lot, qty } of shipped) quantities[lot.sku] = (quantities[lot.sku] ?? 0) + qty;
+    const lastActual = events.findLast((e) => e.kind === 'short')?.actual;
     let detail = '';
     if (action === 'short') {
-      const last = events.filter((e) => e.kind === 'short').at(-1)?.actual;
       requireThat(
         actual &&
           Object.keys(actual).length === Object.keys(quantities).length &&
           Object.entries(quantities).every(
             ([sku, n]) =>
-              Number.isSafeInteger(actual[sku]) && actual[sku] >= (last?.[sku] ?? 0) && actual[sku] <= n,
+              Number.isSafeInteger(actual[sku]) && actual[sku] >= (lastActual?.[sku] ?? 0) && actual[sku] <= n,
           ) &&
           Object.entries(quantities).some(([sku, n]) => actual[sku] < n),
         'Nhập số lượng lũy kế thực giao của từng dòng.',
       );
       detail =
-        ' · Mở tra soát ' +
+        ' · Lũy kế thực giao ' +
         Object.entries(quantities)
           .map(([sku, n]) => o.snapshot.lines.find((l) => l.sku === sku)?.code + ' ' + actual[sku] + '/' + n)
           .join(', ');
     }
     const returning = unsafe || prior >= (fresh ? 1 : 2) || (fresh && +now >= +new Date(o.snapshot.eta));
-    if (returning) await tx.update(orders).set({ status: 'returning' }).where(eq(orders.id, id));
+    if (returning) {
+      // This transition runs only once under the order lock, even if the carrier replays the event.
+      await tx.update(orders).set({ status: 'returning' }).where(eq(orders.id, id));
+      const received = action === 'short' ? actual : lastActual;
+      if (received) {
+        const missing = Object.entries(quantities).filter(([sku, quantity]) => quantity > received[sku]);
+        if (missing.length) {
+          await tx.insert(orderCases).values(missing.map(([sku, quantity]) => ({
+            order: id,
+            sku,
+            quantity: quantity - received[sku],
+            kind: 'short',
+            status: 'support',
+            reason: `Giao thiếu: đã nhận ${received[sku]}/${quantity} đơn vị của kiện.`,
+          })));
+          detail += ' · Đã gửi CSKH xử lý giao thiếu';
+        }
+      }
+    }
     await tx.insert(log).values({
       order: id,
       key: 'event/' + key,

@@ -21,7 +21,7 @@ import {timeline} from '../../server/dispatch';
 import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { cancelOrder, caseFeed, changeOrderAddress, confirmReceived, openCase, replyToOcopReview } from '../../server/after-sales';
+import { cancelOrder, caseFeed, changeOrderAddress, confirmReceived, openCase, replyToOcopReview, returnableQuantities } from '../../server/after-sales';
 import { listAddresses } from '../../server/customer';
 import { provinces } from '../../server/provinces';
 import { database, Invalid } from '../../server/account';
@@ -81,6 +81,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
   const user = await customer();
   const db = database();
   const [list,{msg},addresses,caseRows] = await Promise.all([listCheckouts(db,user.id),searchParams,listAddresses(db,user.id),caseFeed(db,{owner:user.id})]);
+  const partial = new Map(await Promise.all(list.flatMap(b => b.orders).filter(o => ['returning','returned'].includes(o.status))
+    .map(async o => [o.id, await returnableQuantities(db,o)] as const)));
   return <main className="account"><Link href="/dat-hang">Quay lại giỏ</Link><h1>Đơn của tôi</h1>{msg && <p role="status">{msg}</p>}
     {!list.length && <p>Chưa có đơn đã đặt.</p>}
     {list.map(b => <section key={b.id}><h2>Lần đặt {b.id.slice(0,8)}</h2>
@@ -101,12 +103,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
         {o.ocopStage && <p>Thông báo OCOP: {({waiting:'Đang chờ bạn xác nhận lại',reminder:'Nhắc xác nhận lại',support:'CSKH cần hỗ trợ',accepted:'Đã xác nhận tiếp tục',admin:'Tạm dừng để quản trị kiểm tra',shipping_notice:'Chứng nhận hết hạn; đơn đang vận chuyển'} as Record<string,string>)[o.ocopStage]}</p>}
         {['waiting','reminder','support'].includes(o.ocopStage ?? '') && ['held_online','held_cod','allocated'].includes(o.status) && <form action={update}><input type="hidden" name="id" value={o.id}/><button name="action" value="ocop-continue">Tiếp tục nếu còn giao được</button><button name="action" value="ocop-cancel">Hủy do OCOP</button></form>}
         {o.status === 'delivered' && <form action={update}><input type="hidden" name="id" value={o.id}/><button name="action" value="received">Đã nhận đủ hàng</button></form>}
-        {['delivered','completed'].includes(o.status) && <form action={update}><input type="hidden" name="id" value={o.id}/>
-          <label>Mặt hàng đổi trả<select name="sku" required>{o.snapshot.lines.map(l => <option key={l.sku} value={l.sku}>{l.name} · {l.code}</option>)}</select></label>
+        {(['delivered','completed'].includes(o.status) || !!partial.get(o.id)?.size) && <form action={update}><input type="hidden" name="id" value={o.id}/>
+          <label>Mặt hàng đổi trả<select name="sku" required>{o.snapshot.lines.filter(l => !partial.has(o.id) || partial.get(o.id)?.has(l.sku)).map(l => <option key={l.sku} value={l.sku}>{l.name} · {l.code}</option>)}</select></label>
           <label>Số lượng đổi trả<input name="quantity" type="number" min={1} required/></label><label>Lý do đổi trả<input name="reason" maxLength={500} required/></label>
           <label>Bằng chứng riêng (PNG/JPEG, tối đa 500 KB)<input name="evidence" type="file" accept="image/png,image/jpeg"/></label>
           <label><input name="safety" type="checkbox"/> Phản ánh an toàn</label><button name="action" value="complaint">Gửi hồ sơ hậu mãi</button></form>}
-        {caseRows.filter(c => c.order.id === o.id).map(({entry}) => <p key={entry.id}>{entry.kind === 'recall' ? 'Thông báo thu hồi theo lô' : 'Hồ sơ hậu mãi'}: {entry.quantity} đơn vị · {entry.reason} · {entry.status} {entry.evidence && <Link href={`/hau-mai/${entry.id}/bang-chung`}>Tải bằng chứng riêng</Link>}</p>)}
+        {caseRows.filter(c => c.order.id === o.id).map(({entry}) => <p key={entry.id}>{entry.kind === 'recall' ? 'Thông báo thu hồi theo lô' : entry.kind === 'short' ? 'Tra soát giao thiếu' : 'Hồ sơ hậu mãi'}: {entry.quantity} đơn vị · {entry.reason} · {entry.status} {entry.evidence && <Link href={`/hau-mai/${entry.id}/bang-chung`}>Tải bằng chứng riêng</Link>}</p>)}
         {b.refunds?.filter(r => r.order === o.id).map(r => <p key={r.id}>Hoàn tiền: {vnd(r.goods + r.shipping)} · {r.status === 'completed' ? 'Đã hoàn mô phỏng' : 'Chờ hoàn mô phỏng'}</p>)}
         {o.reviewAmount > 0 && <p>Đang tra soát phần tiền thu không thể tiếp tục xử lý: {vnd(o.reviewAmount)}</p>}
       </article>)}
