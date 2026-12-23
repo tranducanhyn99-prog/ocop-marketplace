@@ -1,4 +1,4 @@
-import {preparationHours} from './delivery';
+import { settings, type Rules } from './settings';
 import { and, asc, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type { DB } from './account';
 import {
@@ -80,7 +80,7 @@ function ranking(filters: SearchFilters, query: string) {
     threshold: filters.rating ? sql`${rating}>=${filters.rating}` : undefined,
   };
 }
-function variants(f: SearchFilters) {
+function variants(f: SearchFilters,rules:Rules) {
   if (f.minPrice === undefined && f.maxPrice === undefined && !f.inStock && !f.destination) return;
   const data = products.published;
   const stock = (
@@ -90,11 +90,11 @@ function variants(f: SearchFilters) {
  from ${checkoutHolds} join ${checkoutOrders} on ${checkoutOrders.id}=${checkoutHolds.order}
  where ${checkoutHolds.lot}=${inventoryLots.id} and ${inArray(checkoutOrders.status, reservedStatuses)})
  and (${inventoryLots.expiresAt} is null or ${inventoryLots.expiresAt}>now()+(${hours}+coalesce((${data}->>'remainingHours')::integer,0))*interval '1 hour'))`;
-  const prep=sql`case when coalesce(${data}->>'shippingClass',case when ${data}->>'category'='Nông sản' then 'fresh' else 'regular' end)='fresh' then ${preparationHours('fresh')}::int else ${preparationHours('regular')}::int end`;
+  const prep=sql`case when coalesce(${data}->>'shippingClass',case when ${data}->>'category'='Nông sản' then 'fresh' else 'regular' end)='fresh' then ${rules.prepareFresh}::int else ${rules.prepareOther}::int end`;
   const route = deliveryRoutes;
   const eligible = f.destination
     ? sql`coalesce(${data}->>'transport','ambient')<>'cold' and exists(select 1 from ${route}
- where ${route.shop}=${products.shop} and ${route.province}=${f.destination} and ${route.hours}<=coalesce((${data}->>'maxDeliveryHours')::integer,48) and ${stock(sql`${route.hours}+${prep}`)})`
+ where ${route.shop}=${products.shop} and ${route.province}=${f.destination} and ${route.hours}<=${rules.maxHours} and ${route.hours}<=coalesce((${data}->>'maxDeliveryHours')::integer,48) and ${stock(sql`${route.hours}+${prep}`)})`
     : f.inStock
       ? stock(sql`0`)
       : sql`true`;
@@ -121,7 +121,7 @@ export async function searchCatalog(
     filters.season ? sql`${products.published}->>'season' = ${filters.season}` : undefined,
     filters.province ? sql`${applications.profile}->>'province' = ${filters.province}` : undefined,
     rank.threshold,
-    variants(filters),
+    variants(filters,await settings(db)),
   );
   const publicProduct = and(filteredCatalog, filters.category ? sql`${category} = ${filters.category}` : undefined);
   const size = 12,

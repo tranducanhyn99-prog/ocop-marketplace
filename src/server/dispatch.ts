@@ -43,7 +43,11 @@ async function waitingSince(db: DB, o: Order) {
   const [batch] = await db.select().from(batches).where(eq(batches.id, o.batch));
   return batch.createdAt;
 }
-const confirmationSchedule = (o: Order) => (o.snapshot.deliveryClass === 'fresh' ? [2, 5, 6] : [12, 22, 24]);
+function confirmationSchedule(o:Order) {
+  const [first,last,standard] = o.snapshot.deliveryClass === 'fresh' ? [2,5,6] : [12,22,24];
+  const limit=o.snapshot.confirmHours ?? standard;
+  return [Math.min(first,limit),Math.min(last,limit),limit];
+}
 export async function confirmBy(db: DB, o: Order) {
   return new Date(+(await waitingSince(db, o)) + confirmationSchedule(o)[2] * hour);
 }

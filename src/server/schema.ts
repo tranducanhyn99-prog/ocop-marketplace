@@ -19,6 +19,7 @@ export const readinessChecks = pgTable('readiness_check', {
 
 export const users = pgTable('mv_user', {
   id: uuid().defaultRandom().primaryKey(),
+  registeredAt: timestamp({withTimezone:true}),
   email: text().unique().notNull(),
   password: text(),
   verified: boolean().default(false).notNull(),
@@ -310,3 +311,23 @@ export const sanctions=pgTable('sanction',{
 export const sanctionOrders=pgTable('sanction_order',{
  sanction:uuid().notNull().references(()=>sanctions.id),order:uuid().notNull().references(()=>checkoutOrders.id),note:text()
 },t=>[uniqueIndex('sanction_order_once').on(t.sanction,t.order)]);
+
+export const noticeReads = pgTable('notice_read', {
+  owner: uuid().notNull().references(() => users.id),
+  key: text().notNull(),
+  readAt: timestamp({withTimezone:true}).notNull().defaultNow(),
+}, t => [uniqueIndex('notice_read_once').on(t.owner,t.key)]);
+
+export const activity = pgTable('dashboard_activity', {
+  id: serial().primaryKey(),
+  user: uuid().references(()=>users.id),
+  lot: uuid().references(()=>inventoryLots.id),
+  at: timestamp({withTimezone:true}).notNull().defaultNow(),
+});
+
+export const productViews = pgTable('product_view', {
+  id: uuid().primaryKey(),
+  product: uuid().notNull().references(()=>products.id),
+  shop: uuid().notNull().references(()=>shops.id),
+  at: timestamp({withTimezone:true}).notNull().defaultNow(),
+});

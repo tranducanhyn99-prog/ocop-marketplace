@@ -1,11 +1,14 @@
 import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import type { DB } from './account';
 import { canAccess, type Grant } from './authorization';
-import { contributions, orderFinance, settlementDetails, settlementHistory, vietnamMidnight } from './finance';
+import { contributions, orderFinance, settlementDetails, settlementHistory } from './finance';
 import { applications, checkoutOrders, inventoryLots, orderCases, productSkus, refunds, shops } from './schema';
+import type { ReportPeriod } from './report-period';
+import { operationalTitles, operationalKinds, readOperational } from './operational-reports';
 import { reservedStatuses } from './lot-planning';
 
 export const reportTitles = {
+  ...operationalTitles,
   revenue:'Doanh thu và hoa hồng', settlement:'Đối soát và chi trả', inventory:'Tồn kho và hạn dùng',
   cooperative:'Hiệu quả HTX', members:'Sản lượng và doanh thu thành viên', aftersales:'Khiếu nại, đổi trả và hoàn tiền',
 } as const;
@@ -18,18 +21,10 @@ export function reportPermissions(active:Grant) {
   const support = canAccess(active,{action:'support:resolve',target:{kind:'platform'}}) || canAccess(active,{action:'dispute:arbitrate',target:{kind:'platform'}});
   const kinds:Kind[] = [...(finance ? ['revenue','settlement','cooperative','members'] as const : []),...(inventory ? ['inventory'] as const : []),
     ...(coop ? ['cooperative','members'] as const : []),...(support ? ['aftersales'] as const : [])];
+  kinds.push(...operationalKinds(active));
   return {kinds,shop,coop,finance};
 }
-export function reportPeriod(from?:string,to?:string,now=new Date()) {
-  const local = new Date(+now+7*3_600_000);
-  const first = from ?? new Date(+local-29*86_400_000).toISOString().slice(0,10), last=to ?? local.toISOString().slice(0,10);
-  const valid = (d:string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(+vietnamMidnight(d)) && new Date(+vietnamMidnight(d)+7*3_600_000).toISOString().slice(0,10) === d;
-  if (!valid(first) || !valid(last)) return;
-  const start=vietnamMidnight(first), end=new Date(+vietnamMidnight(last)+86_400_000);
-  if (+end <= +start || +end - +start > 366*86_400_000) return;
-  return {first,last,start,end};
-}
-export type ReportPeriod = NonNullable<ReturnType<typeof reportPeriod>>;
+export {reportPeriod,type ReportPeriod} from './report-period';
 type Cell = string|number;
 export type Report = {title:string;caption:string;headers:string[];rows:Cell[][]};
 const localStamp = (date:Date|null) => date?.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}) ?? '—';
@@ -39,6 +34,7 @@ export async function readReport(db:DB,active:Grant,kind:Kind,period:ReportPerio
   if (!permission.kinds.includes(kind)) return;
   const {start,end,first,last}=period, shop=permission.shop ?? permission.coop;
   const title=reportTitles[kind], caption=`${first} đến ${last} · giờ Việt Nam · dữ liệu P0`;
+  if (Object.hasOwn(operationalTitles,kind)) return readOperational(db,active,kind as keyof typeof operationalTitles,period);
   if (kind==='revenue') {
     const rows=(await orderFinance(db,shop,end)).filter(r => r.order.deliveredAt && +r.order.deliveredAt >= +start && +r.order.deliveredAt < +end);
     return {title,caption,headers:['Đơn','Giao lúc','Đã thu','Hoàn hàng','Hoàn phí','Thực bán','Hoa hồng','Phần người bán','Đối soát'],

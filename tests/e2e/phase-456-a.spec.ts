@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { test, expect } from '@playwright/test';
 import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
@@ -6,6 +7,7 @@ import {
   shops,
   applications,
   products,
+  productViews,
   productSkus,
   inventoryLots,
   deliveryRoutes,
@@ -165,7 +167,10 @@ test('A · verified lot, SKU quote, bookmark, follow and public Q&A', async ({
     await expect(page.getByRole('link', { name: data.name }).first()).toBeVisible();
     await shot(33);
     const path = '/san-pham/' + p.id;
+    const views=()=>db.$count(productViews,eq(productViews.product,p.id));
+    const before=await views();
     await page.goto(path + '?sku=' + skus[0].id);
+    await expect.poll(views).toBe(before+1);
     await page.getByRole('link', { name: 'Hộp · 500 g' }).click();
     await expect(page.getByText('90.000 đ', { exact: true })).toBeVisible();
     await page.getByLabel('Giao đến').selectOption('68');

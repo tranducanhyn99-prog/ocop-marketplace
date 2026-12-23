@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { settings } from '../../server/settings';
 import { database, Invalid } from '../../server/account';
 import { canAccess } from '../../server/authorization';
 import { recallLot } from '../../server/after-sales';
@@ -34,6 +35,7 @@ async function submit(form: FormData) {
 export default async function Page({ searchParams }: { searchParams: Promise<{ sku?: string; msg?: string; eta?: string; quantity?: string; route?: string }> }) {
   const { shop } = await warehouse();
   const q = await searchParams;
+  const rules=await settings(database());
   const variants = await stockSkus(database(), shop);
   const selected = variants.find((sku) => sku.id === q.sku) ?? variants[0];
   const [routes,producers] = await Promise.all([listDeliveryRoutes(database(),shop),activeLotProducers(database(),shop)]);
@@ -56,7 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         <label>Giao dự kiến kiểm tra kho (giờ Việt Nam)<input type="datetime-local" name="eta" defaultValue={q.eta}/></label>
         <label>Số lượng đề xuất<input type="number" name="quantity" min="1" defaultValue={q.quantity ?? '1'}/></label><button>Tính đề xuất</button></form>
       {quote && (quote.ok ? <p>Phí giao mô phỏng: {quote.fee.toLocaleString('vi-VN')} đ · Dự kiến {quote.eta.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p> : <p role="alert">{quote.reason}</p>)}
-      {proposal && proposal.available < 10 && <p>Cảnh báo tồn thấp (dưới 10 đơn vị đủ điều kiện).</p>}
+      {proposal && proposal.available < rules.lowStock && <p>Cảnh báo tồn thấp (dưới {rules.lowStock} đơn vị đủ điều kiện).</p>}
       {proposal && <p>Tồn đủ điều kiện: {proposal.available} · Thiếu: {proposal.missing} · Đề xuất: {proposal.proposal.map(({ id, quantity }) => `${rows.find(({ lot }) => lot.id === id)?.lot.code} × ${quantity}`).join(', ') || 'Không có'}</p>}
       <form action={submit} aria-label="Nhập lô"><input type="hidden" name="sku" value={selected.id}/>
         <label>Mã lô<input name="code" required/></label><label>Số lượng<input name="quantity" type="number" min="1" required/></label>

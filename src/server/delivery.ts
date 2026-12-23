@@ -1,3 +1,4 @@
+import { settings } from './settings';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { requireThat, type DB } from './account';
@@ -9,9 +10,9 @@ import { planLots, type Lot } from './lot-planning';
 export function preparationHours(kind?:string) {
   return kind==='fresh'?12:48;
 }
-export function deliveryTiming(product:{shippingClass?:'fresh'|'regular'|'fragile';category:string},hours:number) {
+export function deliveryTiming(product:{shippingClass?:'fresh'|'regular'|'fragile';category:string},hours:number,rules?:Awaited<ReturnType<typeof settings>>) {
   const deliveryClass=product.shippingClass??(product.category==='Nông sản'?'fresh':'regular');
-  const prep=preparationHours(deliveryClass);
+  const prep=rules ? (deliveryClass==='fresh'?rules.prepareFresh:rules.prepareOther) : preparationHours(deliveryClass);
   return {deliveryClass,hours,preparationHours:prep,etaHours:prep+hours};
 }
 
@@ -38,11 +39,12 @@ export async function quoteDelivery(db: DB, shop: string, sku: string, province:
   if (variant.product.transport === 'cold') return fail('P0 chưa hỗ trợ tuyến cần chuỗi lạnh.');
   const [route] = await db.select().from(deliveryRoutes).where(and(eq(deliveryRoutes.shop, shop), eq(deliveryRoutes.province, province), eq(deliveryRoutes.service, service)));
   if (!route) return fail('Gian hàng chưa hỗ trợ dịch vụ giao đến tỉnh/thành này.');
-  if (route.hours > (variant.product.maxDeliveryHours ?? 48)) return fail('Tuyến vượt thời gian giao tối đa của sản phẩm.');
-  const timing=deliveryTiming(variant.product,route.hours);
+  const rules=await settings(db);
+  if (route.hours > rules.maxHours || route.hours > (variant.product.maxDeliveryHours ?? 48)) return fail('Tuyến vượt thời gian giao tối đa của sản phẩm.');
+  const timing=deliveryTiming(variant.product,route.hours,rules);
   const eta = new Date(now.getTime() + timing.etaHours * 3_600_000);
   const proposal = planLots(lots, quantity, eta, (variant.product.remainingHours ?? 0) * 3_600_000);
-  return { ok: true as const, eta, ...timing, fee: baseRate(route,timing.deliveryClass) + Math.ceil(variant.grams * quantity / 1000) * route.feePerKg, proposal };
+  return { ok: true as const, eta, ...timing, fee: rules.extraFee + baseRate(route,timing.deliveryClass) + Math.ceil(variant.grams * quantity / 1000) * route.feePerKg, proposal };
 }
 export function baseRate(route:typeof deliveryRoutes.$inferSelect,kind?:string){
  return route.baseFee+(kind==='fresh'?route.freshFee:kind==='fragile'?route.fragileFee:0);

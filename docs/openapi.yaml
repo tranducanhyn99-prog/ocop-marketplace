@@ -112,13 +112,26 @@ paths:
       responses:
         '200': { description: Trả RspCode và Message theo giao thức VNPAY }
         '404': { description: Sandbox chưa bật hoặc cấu hình không hợp lệ }
+  /api/tong-quan:
+    get:
+      summary: So sánh dashboard với kỳ liền trước theo quyền của phiên
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: query, name: range, schema: { type: string, enum: [today, week, recent, month, quarter, year, custom] } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Chỉ số hiện tại và kỳ trước theo giờ Việt Nam }
+        '400': { description: Kỳ sai hoặc tự chỉ định phạm vi }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Vai trò không có dashboard }
   /api/bao-cao/{kind}:
     get:
       summary: Tải báo cáo P0 theo vai trò và phạm vi của phiên
       description: Tài chính và chủ gian hàng xem số liệu tài chính của gian hàng được cấp. Nhân viên kho chỉ xem tồn. Quản lý HTX xem số lượng, không thấy tiền khi không có quyền tài chính. CSKH/quản trị xem hậu mãi. Kỳ tính theo giờ Việt Nam; báo cáo tồn là ảnh chụp hiện tại.
       security: [{ sessionCookie: [] }]
       parameters:
-        - { in: path, name: kind, required: true, schema: { type: string, enum: [revenue, settlement, inventory, cooperative, members, aftersales] } }
+        - { in: path, name: kind, required: true, schema: { type: string, enum: [revenue, settlement, inventory, cooperative, members, aftersales, overview, orders, ocop, regions, trace, shipping, violations, audit] } }
         - { in: query, name: format, required: true, schema: { type: string, enum: [xlsx, pdf] } }
         - { in: query, name: from, schema: { type: string, format: date } }
         - { in: query, name: to, schema: { type: string, format: date } }
