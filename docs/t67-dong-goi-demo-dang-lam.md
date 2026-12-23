@@ -47,3 +47,21 @@ Chưa triển khai hoặc kiểm chứng VPS. Nếu cần bản trình diễn t�
 Trên bản ghép thử T67 `ea94d8a` với T65 `2d27a12` (chưa tích hợp vào PR), PostgreSQL test riêng 55448 và ứng dụng 35448: build đạt, 25 Vitest và 16 lượt Playwright desktop/mobile đạt. Các ca gồm tranh tồn và phản hồi thanh toán lặp qua HTTP, thu hồi quyền tài chính và giới hạn gian hàng, ba cách trả, thu hồi OCOP, hoàn tiền và xuất báo cáo. Fixture của các test được tạo riêng, không chứng minh seed T63 đủ luồng chính hay năm ngoại lệ.
 
 Compose riêng trên cổng DB 55449 và app 35449: migrate, reset hai lần, readiness 200; kiểm đếm lần cuối 15 gian hàng, 90 sản phẩm, 200 đơn, tổng thu 10.000.000 đồng. Sao lưu, sửa một tệp riêng giả lập và xóa readiness, rồi phục hồi cả hai: nội dung tệp trở lại và readiness 200. Reset hiện không tự khôi phục tệp riêng. T65 chưa ghép chính thức; chưa đủ dữ liệu cho năm ngoại lệ, đo trước/sau hiệu năng hoặc kiểm chứng VPS.
+
+### Kiểm tra lại ngày 2026-12-23
+
+- T67 trước ghi bằng chứng `f61a9d4`, bao gồm T63 #117 `0ce148310998975f6286ab91e62e290e1be1b48f`; ghép tạm T65 #116 `ff9197213ec7ffae0e4bd27a100568fa3347333b` thành `b6e1b96d9063677c4154483c3af33cbc25bf1d77`. T65 chỉ nằm trong nhánh ghép thử, không nằm trong PR T67. Các nhánh có thể đã tiến thêm sau thời điểm này.
+- Compose project mới, volume mới, Docker 29/PostgreSQL 17, cổng DB `38967`, web `45853` (chọn cổng trống): build và migrate đạt; trước migrate readiness 503, sau reset hai lần 200; dừng DB 503, bật lại 200. Vitest guard/cổng 4/4, test HTTP Compose 1/1, test reset với `MV_TEST_P0_RESET=1` 1/1; Playwright cấu hình demo trên app Compose 28/28 desktop/mobile, bao gồm giỏ 230.000 + 320.000 đồng. Lint đạt.
+- Dừng app, sao lưu `pg_dump -Fc` và tar `.mv-private`, xóa readiness và sửa tệp giả lập, phục hồi cả hai theo lệnh trên: nội dung tệp khôi phục đúng và readiness 200. Test này không chứng minh reset tự khôi phục tệp.
+- Bản ghép tạm: build đạt; PostgreSQL test riêng `mienviet_test`, Playwright web cổng `40553`: `npx vitest run tests/production-t65.test.ts tests/restart-t65.test.ts tests/after-sales.test.ts tests/finance.test.ts` đạt 26/26 trên DB test tạo mới; `npx playwright test tests/e2e/access-t65.spec.ts tests/e2e/concurrency-t65.spec.ts tests/e2e/refund-t54.spec.ts tests/e2e/session-t65.spec.ts` đạt 10/10. Lượt Vitest trước bị gián đoạn khi cố ý dừng DB; DB được tạo lại trước lượt đạt.
+
+#### Đo hiệu năng lặp lại
+
+Sau reset, dùng browser Chrome cục bộ, ứng dụng build Compose và dữ liệu demo; mỗi đường dẫn có một lượt làm nóng rồi 10 lượt điều hướng tuần tự, p50 là mẫu thứ 5, p95 là mẫu thứ 10. Giỏ có ba SKU kịch bản. Chạy lại bằng cách đặt `MV_P0_APP_PORT`, `DATABASE_URL` trỏ DB demo loopback và `PLAYWRIGHT_CHROMIUM_EXECUTABLE`, rồi `node scripts/benchmark-p0.mjs`. Ví dụ DB URL dùng đúng cổng Compose đã chọn; chỉ dùng dữ liệu giả lập.
+
+| Lượt | Tìm kiếm p50/p95 ms | Giỏ rỗng | Giỏ 3 sản phẩm | Báo cáo doanh thu |
+| --- | --- | --- | --- | --- |
+| 1 | 66,6 / 70,3 | 41,2 / 49,0 | 51,0 / 55,5 | 41,9 / 51,5 |
+| 2 | 93,5 / 184,5 | 50,4 / 91,2 | 48,2 / 91,0 | 70,5 / 80,2 |
+
+Lượt 2 chạy đồng thời với build/test ghép T65 nên không phải so sánh trước/sau tối ưu. Đây là phép đo điều hướng cục bộ, mẫu nhỏ, không phải tải đồng thời hay đo toàn bộ thao tác tính giỏ/báo cáo. Chưa xác định điểm chậm thực tế cần sửa; không có thay đổi tối ưu và chưa đáp ứng tiêu chí chứng minh cải thiện trước/sau của #68. Cần đo tải đại diện, xác định nút thắt, cải thiện và so sánh trong cùng điều kiện trước nghiệm thu. Các phụ thuộc #64 và #66 còn mở, VPS/HTTPS chưa được kiểm chứng; giữ PR nháp và issue mở.
