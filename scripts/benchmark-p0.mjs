@@ -2,7 +2,7 @@ import { chromium } from '@playwright/test';
 
 // Local, simulated data only. This is a baseline, not a load test.
 const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
-const base = 'http://127.0.0.1:35444';
+const base = `http://127.0.0.1:${process.env.MV_P0_APP_PORT || '35444'}`;
 async function login(page, email) {
   await page.goto(`${base}/tai-khoan`);
   await page.getByLabel('Email', {exact: true}).first().fill(email);
@@ -29,6 +29,18 @@ try {
   await login(buyer, 'demo-buyer@example.org');
   await measure(buyer, 'Tìm kiếm', '/tim-kiem?q=com', '[MÔ PHỎNG] Cốm Hà Nội 1');
   await measure(buyer, 'Giỏ rỗng', '/dat-hang', 'Đặt hàng');
+  const { Client } = await import('pg');
+  const client = new Client({connectionString: process.env.DATABASE_URL});
+  await client.connect();
+  const ids = (await client.query("select product from catalog_sku where code = any($1::text[]) order by code", [['KICH-BAN-DAU','KICH-BAN-CA-PHE','KICH-BAN-MAT-ONG']])).rows.map(row => row.product);
+  await client.end();
+  if (ids.length !== 3) throw new Error('Thiếu dữ liệu giỏ T63.');
+  for (const id of ids) {
+    await buyer.goto(`${base}/san-pham/${id}`);
+    await buyer.getByRole('button', {name:'Thêm vào giỏ đã công bố'}).click();
+    await buyer.getByRole('link', {name:/Đã thêm/}).waitFor();
+  }
+  await measure(buyer, 'Giỏ 3 sản phẩm', '/dat-hang', 'Đặt hàng');
   const finance = await browser.newPage();
   await login(finance, 'demo-finance@example.org');
   await finance.goto(base+'/khong-gian');
