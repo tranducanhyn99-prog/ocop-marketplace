@@ -41,16 +41,18 @@ async function main() {
           await tx.insert(cooperativeRecords).values([{producer:members[i].id,cooperative:shop.id,kind:'membership',status:'active',sender:'cooperative',province,address:'Địa chỉ mô phỏng'}, {producer:members[i].id,cooperative:shop.id,kind:'consent',status:'allow',sender:'producer',province}]);
         }
         await tx.insert(deliveryRoutes).values({shop:shop.id,province,service:'standard',hours:24,baseFee:0,feePerKg:0});
+        if (i===0) await tx.insert(deliveryRoutes).values([{shop:shop.id,province:'46',service:'standard',hours:6,baseFee:0,feePerKg:0},{shop:shop.id,province:'48',service:'standard',hours:36,baseFee:0,feePerKg:0}]);
         if (i===0) await tx.insert(invitations).values(['WarehouseStaff','OrderStaff','FinanceStaff'].map((role,j)=>({shop:shop.id,member:accounts[16+j].id,status:'active',role})));
         for (let j=0;j<6;j++) {
-          const name=`[MÔ PHỎNG] ${specialty} ${place} ${j+1}`;
-          const content={name,category:'Thực phẩm chế biến' as const,tags:'demo',origin:place,storage:'Khô',ingredients:'Mẫu giả lập',process:'Mẫu giả lập',season:'Đang vào mùa' as const,photo:'' as const};
+          const scenarioNames = ['Dâu tây', 'Cà phê', 'Mật ong', 'Dâu tranh tồn'];
+          const name=i===0 && j<4 ? `[MÔ PHỎNG] ${scenarioNames[j]}` : `[MÔ PHỎNG] ${specialty} ${place} ${j+1}`;
+          const content={name,category:i===0 && (j===0 || j===3) ? 'Nông sản' as const : 'Thực phẩm chế biến' as const,tags:'demo',origin:place,storage:'Khô',ingredients:'Mẫu giả lập',process:'Mẫu giả lập',season:'Đang vào mùa' as const,photo:'' as const,...(i===0 && (j===0 || j===3) ? {maxDeliveryHours:24} : {})};
           const producer=i<10?members[i].id:owner.id;
           const [product]=await tx.insert(products).values({shop:shop.id,producer,draft:content,published:content,confirmed:true,reviewState:'approved',localApproval:new Date('2026-01-01T00:00:00Z')}).returning();
           if (i<10) await tx.insert(productCooperations).values({product:product.id,cooperative:shop.id,sender:'producer',status:'active',originEvidence:'Nguồn gốc mô phỏng'});
-          const code=`DEMO-${i+1}-${j+1}`;
-          const [sku]=await tx.insert(productSkus).values({shop:shop.id,product:product.id,code,price:50000,package:'Hộp',grams:500}).returning();
-          const [lot]=await tx.insert(inventoryLots).values({sku:sku.id,producer,code:`LO-${i+1}-${j+1}`,quantity:100-(Math.floor(200/90)+(i*6+j<200%90?1:0)),receivedQuantity:100,isolated:i===0&&j===5}).returning();
+          const code=i===0 && j<4 ? ['KICH-BAN-DAU','KICH-BAN-CA-PHE','KICH-BAN-MAT-ONG','KICH-BAN-TRANH-TON'][j] : `DEMO-${i+1}-${j+1}`;
+          const [sku]=await tx.insert(productSkus).values({shop:shop.id,product:product.id,code,price:i===0 && j<4 ? [230000,120000,200000,230000][j] : 50000,package:'Hộp',grams:500}).returning();
+          const [lot]=await tx.insert(inventoryLots).values({sku:sku.id,producer,code:`LO-${i+1}-${j+1}`,quantity:i===0 && j===3 ? 5 : 100-(Math.floor(200/90)+(i*6+j<200%90?1:0)),receivedQuantity:i===0 && j===3 ? 5 + Math.floor(200/90)+(i*6+j<200%90?1:0) : 100,isolated:i===0&&j===5}).returning();
           if(j===0) await tx.insert(productCertificates).values({product:product.id,certificate:`[MÔ PHỎNG] OCOP-${i+1}`,stars:3,startsAt:new Date('2025-01-01T00:00:00Z'),expiresAt:new Date('2030-01-01T00:00:00Z')});
           listings.push({shop:shop.id,sku:sku.id,product:product.id,name,code,lot:lot.id,producer});
         }

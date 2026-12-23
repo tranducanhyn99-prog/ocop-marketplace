@@ -3,8 +3,8 @@ export function demoDatabaseUrl(env: Record<string, string | undefined>): string
   const value = env.DATABASE_URL;
   if (env.APP_ENV !== 'demo' || env.POSTGRES_DB !== 'mienviet_p0_demo' || !value) throw new Error('Cần cấu hình DB demo P0 riêng.');
   const url = new URL(value);
-  if (!['postgres:', 'postgresql:'].includes(url.protocol) || url.hostname !== '127.0.0.1' || url.port !== '55444' || url.pathname !== '/mienviet_p0_demo' || url.search || url.hash) {
-    throw new Error('Chỉ dùng PostgreSQL demo P0 tại 127.0.0.1:55444/mienviet_p0_demo.');
+  if (!['postgres:', 'postgresql:'].includes(url.protocol) || url.hostname !== '127.0.0.1' || !env.POSTGRES_PORT || !/^[1-9][0-9]{0,4}$/.test(env.POSTGRES_PORT) || Number(env.POSTGRES_PORT) > 65535 || url.port !== env.POSTGRES_PORT || url.pathname !== '/mienviet_p0_demo' || url.search || url.hash) {
+    throw new Error('Chỉ dùng PostgreSQL demo P0 tại 127.0.0.1:<POSTGRES_PORT>/mienviet_p0_demo.');
   }
   return value;
 }

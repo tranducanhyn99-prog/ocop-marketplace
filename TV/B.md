@@ -93,3 +93,7 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-23 | T63 · Vai trò demo | Playwright 24/24 desktop/mobile: khách và 11 vai trò tài khoản, thêm ca người mua bị từ chối báo cáo tài chính. | Chưa kiểm tra đủ vượt quyền theo từng phạm vi; còn thiếu kịch bản P0 và tệp. | Bổ sung fixture ngoại lệ, kiểm tra phạm vi và tệp; chờ A review T60. |
 
 | 2026-12-23 | T63 · Kiểm tra tiếp | Guard cục bộ `tests/demo-p0-guard.test.ts` đạt 1/1. | Cổng 55444 đang do container `mienviet-t36-navigation-db` sử dụng; không chạy reset vào DB này. Luồng chính, năm ngoại lệ, quyền theo phạm vi và phục hồi tệp chưa được xác minh. | Khi cổng được giải phóng, dùng DB demo riêng và tiếp tục kiểm thử; chưa gửi review hoặc đóng #64. |
+
+| 2026-12-23 | T63 · Bổ sung dữ liệu đầu vào | Seed thêm dâu 230.000đ, cà phê 120.000đ, mật ong 200.000đ, SKU tranh tồn 5 hộp và tuyến 6/36 giờ; migration và test reset hai lần trên Compose PostgreSQL riêng với cổng động đạt 3/3. | Chưa có kiểm thử luồng chính/năm ngoại lệ bằng dữ liệu seed, reset tệp riêng và T65; chưa đủ điều kiện review hoặc hoàn tất. | Hoàn thiện kịch bản và kiểm thử trước khi tiếp tục T67. |
+
+| 2026-12-23 | T63 · Kiểm tra giỏ từ seed | Build, lint đạt; Vitest reset/guard 3/3 và Playwright 2/2 desktop/mobile cho giỏ tách 230.000đ + 320.000đ trên PostgreSQL riêng, ảnh trong `tests/evidence/TV_B/T63/scenario/`. | Chưa xác minh thanh toán, năm ngoại lệ hoặc tệp riêng. | Tiếp tục hoàn thiện T63 trước T67. |
