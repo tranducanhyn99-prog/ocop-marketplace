@@ -173,7 +173,7 @@ export async function reputation(db: DB, id: string) {
   return [
     ratingText(scores),
     'Xác nhận đúng hạn · ' + ratio(count('confirm'), required.length),
-    'Hủy do quá hạn xác nhận · ' + ratio(count('timeout'), orders.length),
+    'Hủy do quá hạn xác nhận · ' + ratio(count('timeout'), required.length),
     'Bàn giao đúng hạn · ' +
       ratio(due.filter((x) => x.shippedAt && +x.shippedAt <= +shipBy(x)!).length, due.length),
     'Phản hồi · ' + ratio(questions.filter((x) => x.answer).length, questions.length),

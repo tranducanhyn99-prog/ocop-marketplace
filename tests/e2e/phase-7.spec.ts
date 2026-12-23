@@ -124,5 +124,20 @@ test('checkout separates orders and reconciles a common payment; concurrent API 
     await switchRole('Customer');
     expect((await context.request.get(privateUrl)).status()).toBe(200);
     await page.screenshot({path:info.outputPath('ho-so-hau-mai.png'),fullPage:true});
+    await page.goto('/thong-bao?person='+seller.id);
+    await expect(page.getByText('Không có thông báo phù hợp.')).toBeVisible();
+    await expect(page.getByLabel('Người phụ trách')).not.toContainText(seller.id.slice(0,8));
+    const [support]=await db.insert(users).values({email:crypto.randomUUID()+'@example.org',verified:true,platform:'SupportStaff'}).returning();
+    await context.addCookies([
+      {name:'mv-session',value:await issue(db,support.id,'session'),url:baseURL!},
+      {name:'mv-active-role',value:'SupportStaff:platform:',url:baseURL!}
+    ]);
+    await page.goto('/thong-bao');
+    await page.getByLabel('Bộ phận').selectOption('CSKH');
+    await page.getByLabel('Người phụ trách').selectOption(seller.id);
+    await page.getByRole('button',{name:'Lọc thông báo'}).click();
+    await expect(page.getByRole('article')).toHaveCount(1);
+    await expect(page.getByRole('article')).toContainText(seller.id.slice(0,8));
+    await page.screenshot({path:info.outputPath('loc-ca-nhan.png'),fullPage:true});
   } finally { await close(); }
 });
