@@ -84,6 +84,8 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-23 | [Rà Phase 1–9](../tests/evidence/TV_A/Review-P0/README.md) | A bàn giao kết quả kiểm tra 20 Issue B đã đóng. #43 đạt phạm vi VietQR và mô phỏng theo Q1, chưa thử qua nhà cung cấp VNPAY. | Còn #35, #37, #49, #53, #55, #61, #63 trước Phase 10. | B ưu tiên #35, #49, #53, #61 rồi chuyển A kiểm tra lại. |
 | 2026-12-23 | T60 · Nhận #61 và sửa biểu đồ đóng góp HTX | Đã kiểm tra 6/2 theo lô, 5/3 theo phân bổ kế toán, đổi kỳ và giữ lịch sử khi ngừng liên kết. PostgreSQL migrate/seed, 120 Vitest, lint, build và 4 lượt Playwright local đạt · [desktop](../tests/evidence/TV_B/T60/desktop.png) · [mobile](../tests/evidence/TV_B/T60/mobile.png) | Chờ CI và A review. | A kiểm tra #61 trước khi hợp nhất vào dev. |
 
+| 2026-12-23 | T67 · Kiểm tra ghép tạm T65 | PostgreSQL riêng: build, 25 Vitest và 16 Playwright đạt; Compose reset hai lần và phục hồi DB/tệp giả lập đạt. Chi tiết `docs/t67-dong-goi-demo-dang-lam.md`. | T63 còn thiếu kịch bản và reset tệp; T65 chưa ghép chính thức; chưa đủ nghiệm thu. | Hoàn thiện fixture, kiểm tra năm ngoại lệ và tích hợp chính thức khi đủ điều kiện. |
+
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->

@@ -4,7 +4,7 @@ Bản này dùng dữ liệu giả lập và chỉ mở cổng trên loopback. T
 
 ## Khởi động lại từ đầu
 
-Cần Docker và Compose; tên dự án phải dành riêng cho bản demo. Cổng PostgreSQL 55444 và ứng dụng 35444 phải còn trống. Các lệnh reset sẽ xóa dữ liệu trong DB demo này.
+Cần Docker và Compose; tên dự án phải dành riêng cho bản demo. Mặc định PostgreSQL dùng cổng 55444 và ứng dụng dùng 35444; chọn cổng loopback trống khác với `MV_P0_DB_PORT` và `MV_P0_APP_PORT` khi cần. Giữ cùng các biến cho mọi lệnh Compose trong phiên. Các lệnh reset sẽ xóa dữ liệu trong DB demo này.
 
 ```bash
 docker compose -p mienviet-p0 -f compose.p0.yaml up -d --build --wait
@@ -41,3 +41,9 @@ Bản sao chứa thông tin demo và phiên đăng nhập, không commit hoặc 
 ## Linux VPS, Nginx và HTTPS
 
 Chưa triển khai hoặc kiểm chứng VPS. Nếu cần bản trình diễn từ xa, trước tiên thay toàn bộ thông tin đăng nhập giả lập cố định, giới hạn truy cập tới người được phép và xem xét cấu hình bảo mật theo môi trường. Giữ PostgreSQL và ứng dụng chỉ nghe loopback; cấu hình Nginx trên máy Linux làm reverse proxy tới `127.0.0.1:35444`, dùng tên miền và chứng chỉ HTTPS hợp lệ của môi trường đó. Không công khai cấu hình demo hiện tại hoặc ghi khóa/chứng chỉ vào repository. Cần kiểm chứng HTTPS, truy cập, sao lưu và phục hồi trên VPS trước khi coi hạng mục này hoàn thành.
+
+### Kiểm tra ghép tạm T65 ngày 2026-12-23
+
+Trên bản ghép thử T67 `ea94d8a` với T65 `2d27a12` (chưa tích hợp vào PR), PostgreSQL test riêng 55448 và ứng dụng 35448: build đạt, 25 Vitest và 16 lượt Playwright desktop/mobile đạt. Các ca gồm tranh tồn và phản hồi thanh toán lặp qua HTTP, thu hồi quyền tài chính và giới hạn gian hàng, ba cách trả, thu hồi OCOP, hoàn tiền và xuất báo cáo. Fixture của các test được tạo riêng, không chứng minh seed T63 đủ luồng chính hay năm ngoại lệ.
+
+Compose riêng trên cổng DB 55449 và app 35449: migrate, reset hai lần, readiness 200; kiểm đếm lần cuối 15 gian hàng, 90 sản phẩm, 200 đơn, tổng thu 10.000.000 đồng. Sao lưu, sửa một tệp riêng giả lập và xóa readiness, rồi phục hồi cả hai: nội dung tệp trở lại và readiness 200. Reset hiện không tự khôi phục tệp riêng. T65 chưa ghép chính thức; chưa đủ dữ liệu cho năm ngoại lệ, đo trước/sau hiệu năng hoặc kiểm chứng VPS.

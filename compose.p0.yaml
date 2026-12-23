@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: mienviet
       POSTGRES_PASSWORD: mienviet_local
     ports:
-      - "127.0.0.1:55444:5432"
+      - "127.0.0.1:${MV_P0_DB_PORT:-55444}:5432"
     volumes:
       - p0-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -29,7 +29,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:35444:3000"
+      - "127.0.0.1:${MV_P0_APP_PORT:-35444}:3000"
     volumes:
       - p0-private:/app/.mv-private
 volumes:
