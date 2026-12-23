@@ -49,11 +49,28 @@ PostgreSQL 17 cô lập trên cổng 32769, DB `mienviet_test`; thời gian củ
 | Xác nhận trước/tại/sau hạn | Cùng tệp, `scripts/order-tick.ts` | Đạt: hủy đúng hạn và chạy lại không đổi. |
 | Tự hoàn thành trước/tại/sau hạn | Cùng tệp, `scripts/settle-orders.ts complete` | Đạt: hoàn thành đúng hạn, mốc không đổi khi chạy lại. |
 | OCOP trước/tại/sau hết hiệu lực | Cùng tệp, `scripts/review-ocop-orders.ts` | Đạt: chưa xử lý trước hạn, chuyển `waiting` tại hạn và giữ nguyên sau hạn. |
-| Bàn giao trước/tại/sau hạn | Chưa có kiểm thử mốc qua Server Action | Chưa đạt; kiểm thử cạnh tranh hủy/bàn giao trước đó không thay thế. |
+| Bàn giao trước/tại/sau hạn | `tests/e2e/residual-t65.spec.ts` | Đạt qua Server Action; đối chiếu sự kiện và lô xuất. |
 | Phiên email qua HTTP | `tests/e2e/session-t65.spec.ts` | Đạt 2/2 desktop/mobile: đăng nhập hai trình duyệt và thu hồi cả hai phiên qua ứng dụng; tài khoản xác minh tạo qua fixture DB. |
-| Phiên Google qua HTTP với provider giả | Chưa có kiểm thử callback thành công qua HTTP | Chưa đạt; không dùng bí mật hay provider thật. |
+| Phiên Google qua HTTP với provider giả | `tests/e2e/residual-t65.spec.ts` | Đạt callback, phiên và từ chối callback lặp; dùng thông tin giả. |
 | Hoàn tiền và chi trả chạy lại | `tests/restart-t65.test.ts` | Đạt ở mức hàm nghiệp vụ qua tiến trình độc lập, theo log trước. |
 
 Lệnh đã chạy: `DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test npm run db:migrate` — đạt; `TEST_DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test npm test -- tests/production-t65.test.ts` — 3/3 đạt. Môi trường test này chỉ chứa dữ liệu giả. Không đánh dấu T65 hoàn tất khi còn các tiêu chí chưa đạt.
 
 `npm run lint` — đạt; `DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test npm run build` — đạt. `DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test TEST_DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test PLAYWRIGHT_PORT=35991 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npm run test:e2e -- tests/e2e/session-t65.spec.ts --workers=1` — 2/2 đạt; lần đầu desktop thất bại do test chưa đợi phản hồi đăng xuất, sau khi chờ thông báo máy chủ cả hai đạt.
+
+### Hai kiểm thử còn lại ngày 2026-12-23
+
+PostgreSQL 17 cô lập `mienviet_test`, migrate và seed; lint và build thông thường đạt. `tests/e2e/residual-t65.spec.ts` đạt **4/4** trên desktop và mobile ([log](residual-playwright.log)). Mỗi project tạo ba đơn riêng, gửi biểu mẫu bàn giao qua Server Action ở 1 ms trước, đúng và 1 ms sau hạn; xác nhận trạng thái, lô xuất, thời gian và nội dung sự kiện. Đúng hạn gồm cả mốc chính xác; sau mốc ghi trễ. Callback Google dùng state/cookie thật qua HTTP, kiểm tra phiên HttpOnly, tài khoản đã xác minh, trang tài khoản và từ chối callback lặp. Không gọi Google thật; danh tính và thông tin client đều giả.
+
+Để tái hiện, chọn DB test riêng, migrate và seed theo hướng dẫn trước, đặt cả `DATABASE_URL` và `TEST_DATABASE_URL` vào DB đó, sau đó:
+
+```sh
+npm run lint
+npm run build
+sh tests/support/t65-build.sh
+export T65_NOW=$(node -p 'Date.now()')
+export PLAYWRIGHT_PORT=45839 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome
+npm run test:e2e -- --config=playwright.t65.config.ts tests/e2e/residual-t65.spec.ts --workers=1
+```
+
+Script build kiểm thử tạm cấu hình Next để tải `google-auth-library` bên ngoài bundle, khôi phục cấu hình ngay khi kết thúc; preload trong `tests/support` thay thế bước đổi mã/xác minh token và cố định đồng hồ chỉ trong máy chủ Playwright. Không thêm nhánh xác thực vào mã sản xuất. Không chạy hai build đồng thời trong cùng checkout. Kết quả chưa phải review độc lập; PR vẫn nháp và Issue còn mở.

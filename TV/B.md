@@ -102,3 +102,7 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 ### 2026-12-23 · T65 — bổ sung kiểm thử lối vào sản xuất
 
 PR #116: kiểm thử script hết giữ hàng, quét xác nhận, tự hoàn thành và rà OCOP ở trước/tại/sau hạn trên PostgreSQL riêng đạt 3/3; xem ma trận và lệnh tại `tests/evidence/TV_B/T65/README.md`. Còn thiếu mốc bàn giao qua Server Action và callback phiên Google qua HTTP; tiếp tục giữ trạng thái Chờ review, chưa coi nghiệm thu hoàn tất.
+
+### 2026-12-23 · T65 — hai kiểm thử còn lại
+
+Bàn giao trước/tại/sau qua Server Action và callback Google thành công qua HTTP: 4/4 Playwright desktop/mobile trên PostgreSQL 17 riêng; lint và build đạt. [Cách chạy và bằng chứng](../tests/evidence/TV_B/T65/README.md). Provider và client giả; PR nháp, chưa có review độc lập, Issue #66 và phụ thuộc #55 còn mở. Chờ A chạy lại và review; giữ trạng thái Chờ phụ thuộc đến khi #55 đóng.
