@@ -89,3 +89,4 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 -->
 
 | 2026-12-23 | T62 · Kiểm tra #63 sau T60 | PostgreSQL riêng 55443: migrate/seed, lint, build, 6 Vitest và 2 Playwright desktop/mobile đạt; tải 12 tệp, kiểm tra hoàn một phần và hai thành viên. [Minh chứng](../tests/evidence/TV_B/T62/README.md). | T60 #61 và review A còn mở; chưa nghiệm thu đủ 14 báo cáo. | A kiểm tra PR nháp sau #108 và đối chiếu tám báo cáo vận hành. |
+| 2026-12-23 | T62 · #63 | Bổ sung Playwright đọc XLSX/PDF cho sáu báo cáo, hoàn một phần, hai thành viên, phạm vi và từ chối quyền; 2/2 desktop/mobile đạt, lint và build đạt. Chi tiết `tests/evidence/TV_B/T62/README.md`. | Chờ A review, ghép tám báo cáo vận hành và nhánh nền T60; PDF đối chiếu giá trị hiện diện, XLSX đối chiếu theo dòng. | A chạy lại và đối chiếu đủ 14 báo cáo trước khi hợp nhất. |

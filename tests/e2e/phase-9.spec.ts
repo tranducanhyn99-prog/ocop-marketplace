@@ -1,8 +1,10 @@
 import { writeFile } from 'node:fs/promises';
+import { readSheet } from 'read-excel-file/node';
+import { PDFParse } from 'pdf-parse';
 import { expect, test } from '@playwright/test';
 import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
-import { applications, checkoutBatches, checkoutOrders, invitations, inventoryLots, orderCases, products, productSkus, refunds, shippedLots, shops, users } from '../../src/server/schema';
+import { applications, checkoutBatches, checkoutOrders, invitations, inventoryLots, orderCases, products, productSkus, refunds, shippedLots, shops, users, settlementPeriods, settlementPayouts, settlementItems } from '../../src/server/schema';
 
 test('finance exports Excel/PDF and denies downloads under unrelated roles',async ({page,context,baseURL},info) => {
   const url=process.env.TEST_DATABASE_URL;
@@ -24,6 +26,15 @@ test('finance exports Excel/PDF and denies downloads under unrelated roles',asyn
     await db.insert(shippedLots).values([{order:order.id,sku:sku.id,lot:lotA.id,producer:memberA.id,quantity:6},{order:order.id,sku:sku.id,lot:lotB.id,producer:memberB.id,quantity:4}]);
     const [entry]=await db.insert(orderCases).values({order:order.id,sku:sku.id,lot:lotB.id,quantity:2,kind:'return',status:'approved',reason:'Mẫu'}).returning();
     await db.insert(refunds).values({order:order.id,case:entry.id,key:'partial',method:'cod',goods:100000,shipping:0,reason:'Mô phỏng',status:'completed',completedAt:new Date()});
+    const cutoff=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+    await db.insert(settlementPeriods).values({cutoff}).onConflictDoNothing();
+    await db.insert(settlementPayouts).values({cutoff,shop:shop.id,opening:0,net:388000,paid:388000,carry:0});
+    await db.insert(settlementItems).values({cutoff,shop:shop.id,order:order.id,key:crypto.randomUUID(),goods:400000,commission:12000,net:388000});
+    const [otherApp]=await db.insert(applications).values({owner:buyer.id,state:'approved',profile:{kind:'HTX',name:'HTX khác'},files:{}}).returning();
+    const [otherShop]=await db.insert(shops).values({application:otherApp.id,registration:crypto.randomUUID(),owner:buyer.id}).returning();
+    const [otherProduct]=await db.insert(products).values({shop:otherShop.id,producer:memberA.id,draft:content,published:content}).returning();
+    const [otherSku]=await db.insert(productSkus).values({product:otherProduct.id,shop:otherShop.id,code:'T62-FOREIGN',grams:50,package:'Hộp',price:50000}).returning();
+    await db.insert(inventoryLots).values({sku:otherSku.id,code:'T62-FOREIGN-LOT',quantity:99,producer:memberA.id});
     const token=await issue(db,employee.id,'session');
     const role=async (session:string,grant:string) => context.addCookies([{name:'mv-session',value:session,url:baseURL!,httpOnly:true},{name:'mv-active-role',value:grant,url:baseURL!,httpOnly:true}]);
     await role(token,`FinanceStaff:shop:${shop.id}`);
@@ -43,6 +54,14 @@ test('finance exports Excel/PDF and denies downloads under unrelated roles',asyn
     await writeFile(info.outputPath('doanh-thu-mau.xlsx'),await workbook.body());
     await writeFile(info.outputPath('doanh-thu-mau.pdf'),await pdfFile.body());
     await page.screenshot({path:info.outputPath('xuat-bao-cao.png'),fullPage:true});
+    const expected:Record<string,(string|number)[][]>={
+      revenue:[[order.id,530000,100000,0,400000,12000,388000]],
+      settlement:[[cutoff,'Tổng kỳ',388000,388000,0],[cutoff,'Ghi nhận',order.id,388000]],
+      inventory:[['T62-SKU','T62-A',0],['T62-SKU','T62-B',0]],
+      cooperative:[[2,10,10,2,400000]],
+      members:[[memberA.id,6,6,0,300000,0,300000],[memberB.id,4,4,2,200000,100000,100000]],
+      aftersales:[[order.id,'return',2,'approved'],[order.id,'Hoàn tiền',100000,0,'completed']],
+    };
     const checkExports=async(kinds:string[])=>{
       for(const kind of kinds) for(const format of ['xlsx','pdf']){
         await page.goto('/bao-cao?kind='+kind);
@@ -51,9 +70,24 @@ test('finance exports Excel/PDF and denies downloads under unrelated roles',asyn
         const body=await (await import('node:fs/promises')).readFile((await download.path())!);
         const signature=format==='xlsx'?'PK':'%PDF-';
         expect(body.subarray(0,signature.length).toString()).toBe(signature);
+        if(format==='xlsx') {
+          const rows=await readSheet(body);
+          for(const expectedRow of expected[kind]) expect(rows.some(row=>expectedRow.every(value=>row.includes(value)))).toBe(true);
+          if(kind==='inventory') expect(JSON.stringify(rows)).not.toContain('T62-FOREIGN');
+        } else {
+          const parser=new PDFParse({data:body});
+          try {
+            const text=(await parser.getText()).text.replace(/\s/g,'');
+            for(const expectedRow of expected[kind]) for(const value of expectedRow) expect(text).toContain(String(value).replace(/\s/g,''));
+            if(kind==='inventory') expect(text).not.toContain('T62-FOREIGN');
+          } finally { await parser.destroy(); }
+        }
       }
     };
     await checkExports(['revenue','settlement','cooperative','members']);
+    const outside=await context.request.get('/api/bao-cao/revenue?format=xlsx&from=2000-01-01&to=2000-01-02');
+    expect(outside.status()).toBe(200);
+    expect(JSON.stringify(await readSheet(await outside.body()))).not.toContain(order.id);
     await page.goto('/bao-cao?kind=members');
     await expect(page.getByRole('cell',{name:memberA.id})).toBeVisible();
     await expect(page.getByRole('cell',{name:memberB.id})).toBeVisible();
@@ -70,7 +104,12 @@ test('finance exports Excel/PDF and denies downloads under unrelated roles',asyn
     expect((await context.request.get('/api/bao-cao/inventory?format=xlsx')).status()).toBe(200);
     await role(await issue(db,seller.id,'session'),`CooperativeManager:cooperative:${shop.id}`);
     expect((await context.request.get(excel)).status()).toBe(404);
-    expect((await context.request.get('/api/bao-cao/members?format=xlsx')).status()).toBe(200);
+    const coopWorkbook=await context.request.get('/api/bao-cao/members?format=xlsx');
+    expect(coopWorkbook.status()).toBe(200);
+    expect(JSON.stringify(await readSheet(await coopWorkbook.body()))).not.toContain('Tiền hàng ròng');
+    const coopPdf=await context.request.get('/api/bao-cao/members?format=pdf');
+    const coopParser=new PDFParse({data:await coopPdf.body()});
+    try { expect((await coopParser.getText()).text.replace(/\s/g,'')).not.toContain('Tiềnhàngròng'); } finally { await coopParser.destroy(); }
     await page.goto('/bao-cao?kind=members');
     await expect(page.getByRole('columnheader',{name:'Tiền hàng ròng'})).toHaveCount(0);
     await expect(page.getByRole('cell',{name:memberA.id})).toBeVisible();
