@@ -92,3 +92,5 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 
 | 2026-12-23 | T67 · Compose và phục hồi ban đầu | Compose, reset hai lần, lỗi DB, sao lưu/khôi phục DB và tệp giả lập, Playwright 2/2; số đo cơ sở tại `docs/t67-dong-goi-demo-dang-lam.md`. | T63 chưa đủ kịch bản/tệp; chưa ghép T65, chưa có đo trước/sau cải thiện hoặc kiểm tra VPS. | Hoàn thiện T63, tích hợp T65 và đo lại trước khi gửi A review. |
 | 2026-12-23 | T63 · Vai trò demo | Playwright 24/24 desktop/mobile: khách và 11 vai trò tài khoản, thêm ca người mua bị từ chối báo cáo tài chính. | Chưa kiểm tra đủ vượt quyền theo từng phạm vi; còn thiếu kịch bản P0 và tệp. | Bổ sung fixture ngoại lệ, kiểm tra phạm vi và tệp; chờ A review T60. |
+
+| 2026-12-23 | T67 · Kiểm tra vai trò trên Compose | Playwright 26/26 desktop/mobile trên app Compose sau khi ghép test T63; gồm chọn vai trò và từ chối người mua xem báo cáo. | Chưa tích hợp T65 hoặc đủ kịch bản T63. | Bổ sung kiểm thử còn thiếu trước khi gửi A review. |

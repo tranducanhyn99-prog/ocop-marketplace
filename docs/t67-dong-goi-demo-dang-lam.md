@@ -34,7 +34,7 @@ Bản sao chứa thông tin demo và phiên đăng nhập, không commit hoặc 
 ## Kết quả 2026-12-23
 
 - Trên Docker Engine 29/PostgreSQL 17: trước migration readiness HTTP 503; sau migration và reset HTTP 200. Dừng DB trả 503; khởi động DB lại trả 200.
-- Reset hai lần trong container: 15 gian hàng, 90 sản phẩm, 200 đơn, tổng thu 10.000.000 đồng. Test `MV_TEST_P0_COMPOSE=1 npx vitest run tests/demo-compose.integration.test.ts` đạt. Playwright T63 tìm kiếm/đăng nhập trên desktop và mobile đạt 2/2 với app Compose.
+- Reset hai lần trong container: 15 gian hàng, 90 sản phẩm, 200 đơn, tổng thu 10.000.000 đồng. Test `MV_TEST_P0_COMPOSE=1 npx vitest run tests/demo-compose.integration.test.ts` đạt. Playwright T63 trên app Compose đạt 26/26: tìm kiếm, đăng nhập, chọn vai trò và một ca từ chối truy cập báo cáo trên desktop/mobile.
 - Đã sao lưu DB và tệp riêng giả lập, xóa bản ghi readiness và sửa tệp, rồi khôi phục; readiness và tìm kiếm đạt, nội dung tệp trở lại như bản sao. Đây là thử nghiệm cục bộ, chưa bao gồm dữ liệu hoặc tệp của T65.
 - Đo cơ sở bằng `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome node scripts/benchmark-p0.mjs`: 10 lần đã làm nóng, trình duyệt cục bộ, tìm kiếm p50 64,5 ms/p95 75,3 ms; giỏ **rỗng** 36,4/43,5 ms; trang báo cáo doanh thu 44,7/54,9 ms. Chưa đo giỏ có hàng, tải đồng thời hoặc trước/sau cải thiện; không dùng số này để kết luận tối ưu hiệu năng.
 
