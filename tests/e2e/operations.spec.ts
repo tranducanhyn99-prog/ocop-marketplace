@@ -24,7 +24,7 @@ test('moderator filters and reads one alert, only system administrator sees sett
     await page.getByLabel('Nghiệp vụ').selectOption('Kiểm duyệt');
     await page.getByRole('button',{name:'Lọc thông báo'}).click();
     const entry=page.getByRole('article').filter({hasText:'Hồ sơ #'+app.id+' chờ duyệt'});
-    await entry.getByRole('button').click();
+    await entry.getByRole('button',{name:'Đánh dấu đã đọc'}).click();
     await expect(entry.getByText(/Đã đọc/)).toBeVisible();
     await enter(admin);
     await expect(page.getByLabel('Giữ tồn (phút)')).toBeVisible();
@@ -128,4 +128,63 @@ test('shared platform queue separates moderators and outstanding work',async({pa
       for(const i of [0,1,2]) await expect(row(i)).toHaveCount(1);
     }
   } finally {await close();}
+});
+
+test('T57 two sessions race to claim, only holder releases and colleague can claim next',async({browser,page,baseURL},info)=>{
+  const url=process.env.TEST_DATABASE_URL;
+  if(!url || url!==process.env.DATABASE_URL || !['/mienviet_test','/mienviet_ci'].includes(new URL(url).pathname)) throw Error('Dedicated database required');
+  const {db,close}=connectDb(url);
+  const second=await browser.newPage({baseURL,viewport:page.viewportSize(),isMobile:info.project.use.isMobile,hasTouch:info.project.use.hasTouch});
+  const pages=[page,second];
+  try {
+    const staff=await db.insert(users).values([1,2].map(()=>({
+      email:crypto.randomUUID()+'@example.org',verified:true,platform:'Moderator'
+    }))).returning();
+    const [app]=await db.insert(applications).values({owner:staff[0].id,state:'pending',profile:{},files:{}}).returning();
+    const tokens=await Promise.all(staff.map(u=>issue(db,u.id,'session')));
+    const login=(i:number,as:number)=>pages[i].context().addCookies([
+      {name:'mv-session',value:tokens[as],url:baseURL!,httpOnly:true},
+      {name:'mv-active-role',value:'Moderator:platform:',url:baseURL!}
+    ]);
+    const row=(i:number)=>pages[i].getByRole('article').filter({hasText:'Hồ sơ #'+app.id+' chờ duyệt'});
+    const button=(i:number,name:string)=>row(i).getByRole('button',{name,exact:true});
+    await Promise.all(pages.map(async(p,i)=>{
+      await login(i,i);
+      await p.goto('/thong-bao');
+      await expect(button(i,'Nhận việc')).toBeVisible();
+    }));
+    await Promise.all([0,1].map(i=>button(i,'Nhận việc').click()));
+    await Promise.all(pages.map(p=>expect(p).toHaveURL(u=>u.searchParams.has('work'))));
+    const results=pages.map(p=>new URL(p.url()).searchParams.get('work'));
+    expect([...results].sort()).toEqual(['claimed','conflict']);
+    const winner=results.indexOf('claimed'),other=1-winner;
+    for(const i of [winner,other]){
+      await pages[i].reload();
+      await expect(row(i)).toContainText(staff[winner].id.slice(0,8));
+      await expect(row(i)).toContainText('Chưa đọc');
+      await expect(button(i,'Trả việc')).toHaveCount(i===winner?1:0);
+    }
+    await row(winner).screenshot({path:info.outputPath('holder.png')});
+    // Replay a previously rendered release form with the other session.
+    await login(winner,other);
+    await button(winner,'Trả việc').click();
+    await expect(pages[winner]).toHaveURL(/work=conflict/);
+    await expect(row(winner)).toContainText(staff[winner].id.slice(0,8));
+    await login(winner,winner);
+    await pages[winner].goto('/thong-bao');
+    await button(winner,'Đánh dấu đã đọc').click();
+    await expect(row(winner)).toContainText('Đã đọc');
+    await button(winner,'Trả việc').click();
+    await expect(pages[winner]).toHaveURL(/work=released/);
+    for(const i of [winner,other]){
+      await pages[i].goto('/thong-bao?person=unclaimed');
+      await expect(button(i,'Nhận việc')).toBeVisible();
+      await expect(row(i)).toContainText(i===winner?'Đã đọc':'Chưa đọc');
+    }
+    await row(other).screenshot({path:info.outputPath('returned.png')});
+    await button(other,'Nhận việc').click();
+    await expect(pages[other]).toHaveURL(/work=claimed/);
+    await pages[winner].goto('/thong-bao?person='+staff[other].id);
+    await expect(row(winner)).toContainText(staff[other].id.slice(0,8));
+  } finally {await second.close();await close();}
 });

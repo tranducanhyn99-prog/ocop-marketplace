@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { requireThat, type DB } from './account';
-import { type Grant } from './authorization';
+import { canAccess, type Grant, type Request } from './authorization';
 import { applications, checkoutBatches, checkoutOrders, dispatchEvents,
   invitations, shops, noticeAssignments, users, noticeReads, orderCases, productCertificates, products, productSkus, sanctions } from './schema';
 
@@ -22,7 +22,7 @@ async function handlers(db:DB, ids:string[], role:'OrderStaff'|'WarehouseStaff')
   }
   return result;
 }
-type Alert = { queueKey?:string; people:Person[]; key:string; topic:string; priority:string; team:string; message:string; href:string };
+type Alert = { queueKey?:string; canHandle:boolean; people:Person[]; key:string; topic:string; priority:string; team:string; message:string; href:string };
 
 export async function inbox(db:DB, grant:Grant, owner:string, now=new Date()) {
   const rules=await settings(db);
@@ -41,8 +41,9 @@ export async function inbox(db:DB, grant:Grant, owner:string, now=new Date()) {
     lock:'Khóa gian hàng',suspend:'Tạm đình chỉ'
   };
   const label=(value:string)=>labels[value]??value;
-  function add(key:string,topic:string,team:string,message:string,href:string,urgent=false,people:Person[]=[],shared=false) {
-    alerts.push({queueKey:shared && scope.kind==='platform' ? key : undefined,people,key:role+'/'+key,topic,team,message,href,priority:urgent?'Cao':'Thường'});
+  const permits=(action:Request['action'])=>canAccess(grant,{action,target:{kind:'platform'}});
+  function add(key:string,topic:string,team:string,message:string,href:string,urgent=false,people:Person[]=[],shared=false,canHandle=false) {
+    alerts.push({canHandle,queueKey:shared && scope.kind==='platform' ? key : undefined,people,key:role+'/'+key,topic,team,message,href,priority:urgent?'Cao':'Thường'});
   }
   const orderTeam=seller ? (await handlers(db,[shop!],'OrderStaff')).get(shop!) : undefined;
   if (buyer || seller) {
@@ -66,7 +67,9 @@ export async function inbox(db:DB, grant:Grant, owner:string, now=new Date()) {
       if(role==='SupportStaff' && incident.stage!=='support') continue;
       const support=incident.stage==='support';
       add('ocop/'+incident.id+'/'+incident.stage,'OCOP',support?'CSKH':'Quản trị',
-        'Đơn '+incident.id+(support?' cần liên hệ người mua':' cần xử lý thu hồi'),'/hau-mai',true,[],true);
+        'Đơn '+incident.id+(support?' cần liên hệ người mua':' cần xử lý thu hồi'),'/hau-mai',true,[],true,
+        support ? permits('support:resolve') :
+          permits('dispute:arbitrate') && ['shipped','delivered','completed'].includes(incident.status));
     }
   }
   if (buyer || seller || role==='SupportStaff' || role==='Admin') {
@@ -79,7 +82,8 @@ export async function inbox(db:DB, grant:Grant, owner:string, now=new Date()) {
       await handlers(db,[...new Set(cases.filter(c=>c.entry.status==='open').map(c=>c.shopId))],'OrderStaff');
     for(const {entry,shopId} of cases) add('case/'+entry.id+'/'+entry.status,'Hậu mãi','CSKH',
       'Đơn '+entry.order+' · '+label(entry.kind)+' · '+label(entry.status),buyer?'/don-hang':seller?'/don-ban':'/hau-mai',!entry.resolvedAt,entry.status==='open'?teams.get(shopId):undefined,
-      !entry.resolvedAt && ['support','admin'].includes(entry.status));
+      !entry.resolvedAt && ['support','admin'].includes(entry.status),
+      permits('dispute:arbitrate') || (entry.status==='support' && permits('support:resolve')));
   }
   if (shop && ['Seller','WarehouseStaff'].includes(role)) {
     const warehouse=(await handlers(db,[shop],'WarehouseStaff')).get(shop);
@@ -103,16 +107,17 @@ export async function inbox(db:DB, grant:Grant, owner:string, now=new Date()) {
       const days=Math.ceil((+cert.expiresAt-+now)/86400000);
       if (days>30 && !cert.revoked) continue;
       const state=cert.revoked?'Đã thu hồi':days<=0?'Hết hạn':'Sắp hết hạn';
-      add('cert/'+cert.id+'/'+state,'OCOP','Kiểm duyệt',cert.certificate+' · '+state,'/khong-gian',days<=0||cert.revoked,[],moderator);
+      add('cert/'+cert.id+'/'+state,'OCOP','Kiểm duyệt',cert.certificate+' · '+state,'/khong-gian',days<=0||cert.revoked,[],moderator,permits('moderation:review'));
     }
     const violations=await db.select().from(sanctions).where(moderator?undefined:eq(sanctions.shop,shop!));
     for(const item of violations) add('sanction/'+item.id+'/'+item.state,'Kiểm duyệt','Kiểm duyệt',
-      label(item.measure)+' · '+label(item.state),'/vi-pham',true,[],moderator && item.state==='appeal');
+      label(item.measure)+' · '+label(item.state),'/vi-pham',true,[],moderator && item.state==='appeal',permits('marketplace:administer'));
   }
   if (moderator) {
     const queue=await db.select().from(applications).where(eq(applications.state,role==='Admin'?'appeal':'pending'));
     for(const item of queue) add('review/'+item.id+'/'+item.state,'Kiểm duyệt','Kiểm duyệt',
-      'Hồ sơ #'+item.id+' chờ duyệt','/kiem-duyet',+now-+item.created>=rules.review*3600000,[],true);
+      'Hồ sơ #'+item.id+' chờ duyệt','/kiem-duyet',+now-+item.created>=rules.review*3600000,[],true,
+      permits(item.state==='appeal'?'marketplace:administer':'moderation:review'));
   }
   // Only enrich visible platform alerts. Shop and customer views never see platform staff.
   const keys=alerts.flatMap(a=>a.queueKey?[a.queueKey]:[]);

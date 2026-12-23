@@ -45,10 +45,25 @@ it('shows a single OCOP escalation to support and keeps admin holds private',asy
   await db.update(checkoutOrders).set({ocopStage:'support'}).where(eq(checkoutOrders.id,s.id));
   const first=await alerts();
   expect(first).toHaveLength(1);
+  const {reserveNotice}=await import('../src/server/notice-reservations');
+  const admin=await buyer(email(),'Admin');
+  const key=first[0].queueKey!;
+  expect(await reserveNotice(db,key,admin.id,'Admin')).toBe(false);
+  expect(await reserveNotice(db,key,staff.id,'SupportStaff')).toBe(true);
+  const {releaseNotice}=await import('../src/server/notice-reservations');
+  expect(await releaseNotice(db,key,admin.id,'Admin')).toBe(false);
+  const colleague=await buyer(email(),'SupportStaff');
+  expect(await releaseNotice(db,key,colleague.id,'SupportStaff')).toBe(false);
+  expect((await alerts())[0].people[0].id).toBe(staff.id);
+  expect(await releaseNotice(db,key,staff.id,'SupportStaff')).toBe(true);
+  expect(await releaseNotice(db,key,staff.id,'SupportStaff')).toBe(false);
+  expect(await reserveNotice(db,key,colleague.id,'SupportStaff')).toBe(true);
   await markRead(db,grant,staff.id,first[0].key);
   expect(await alerts()).toMatchObject([{read:true}]);
   await db.update(checkoutOrders).set({ocopStage:'admin'}).where(eq(checkoutOrders.id,s.id));
   expect(await alerts()).toHaveLength(0);
+  expect(await reserveNotice(db,key,staff.id,'SupportStaff')).toBe(false);
+  expect(await releaseNotice(db,key,colleague.id,'SupportStaff')).toBe(false);
 });
 
 it('scopes open returns to the active order staff for each shop until handoff',async()=>{
@@ -77,7 +92,20 @@ it('scopes open returns to the active order staff for each shop until handoff',a
   const own=await inbox(db,{role:'OrderStaff',scope:{kind:'shop',id:a.s.shop.id}},a.staff.id);
   expect(JSON.stringify(own)).not.toContain(b.staff.id);
   await sellerCaseResponse(db,a.s.shop.id,a.entry.id,'Chuyển xử lý');
-  expect((await inbox(db,grant,support.id)).find(n=>n.message.includes(a.s.id))?.people).toEqual([]);
+  const handedOff=(await inbox(db,grant,support.id)).find(n=>n.message.includes(a.s.id))!;
+  expect(handedOff.people).toEqual([]);
+  const {reserveNotice,releaseNotice}=await import('../src/server/notice-reservations');
+  const admin=await buyer(email(),'Admin');
+  const key=handedOff.queueKey!;
+  expect(await reserveNotice(db,key,support.id,'SupportStaff')).toBe(true);
+  const adminView=await inbox(db,{role:'Admin',scope:{kind:'platform'}},admin.id);
+  expect(adminView.find(n=>n.queueKey===key)).toMatchObject({canHandle:true,people:[{id:support.id}]});
+  expect(await releaseNotice(db,key,admin.id,'Admin')).toBe(false);
+  expect(await reserveNotice(db,key,admin.id,'Admin')).toBe(false);
+  const customerView=await inbox(db,{role:'Customer',scope:{kind:'self',id:a.s.customer.id}},a.s.customer.id);
+  expect(JSON.stringify(customerView)).not.toContain(support.id);
+  expect(await releaseNotice(db,key,support.id,'SupportStaff')).toBe(true);
+  expect(await reserveNotice(db,key,admin.id,'Admin')).toBe(true);
 });
 
 it('shares one assignee per pending review without sharing read state or stale grants',async()=>{
