@@ -43,3 +43,9 @@ Trên nhánh PR #117 tại gốc `0ce1483`, dùng Compose `mienviet-t63-53547`, 
 - Tệp nguồn gốc giả lập cố định được phục hồi nếu thiếu; không xóa các tệp khác. Guard từ chối thư mục hoặc tệp symlink và tệp trùng tên không nhận diện. Ảnh mẫu công khai vẫn là tài nguyên ứng dụng, chưa có reset tổng quát cho tệp do người dùng tạo.
 
 **Chưa hoàn tất T63:** cần chuẩn bị và chứng minh ca OCOP hết hiệu lực, thu hồi lô A/B; bổ sung đối chứng và hậu điều kiện còn thiếu cho ba ca đã thử, kiểm tra phạm vi vai trò, và kiểm tra phục hồi toàn bộ tệp demo theo phạm vi thống nhất. Không coi bằng chứng trên là nghiệm thu năm ngoại lệ.
+
+## OCOP, thu hồi và phục hồi tệp · 2026-12-23
+
+Trên PostgreSQL Compose riêng cổng 56391, ứng dụng cổng 56392, `tests/demo-e2e/recall-expiry.spec.ts` đạt 2/2 desktop/mobile. Reset tạo chứng nhận OCOP hết hạn kèm một đơn đang vận chuyển và hai đơn đã hoàn tất đối chứng. Chạy `scripts/review-ocop-orders.ts`: chỉ đơn đang vận chuyển nhận `shipping_notice`, người mua thấy thông báo; hai đơn đã hoàn tất giữ nguyên. Với SKU `KICH-BAN-THU-HOI`, lô A có hai đơn và lô B có một đơn. Người bán thu hồi A qua giao diện; chỉ hai đơn A có hồ sơ thu hồi, A cách ly và trang truy xuất cảnh báo; B cùng đơn của B không bị ảnh hưởng. [Bằng chứng desktop](../tests/evidence/TV_B/T63/2026-12-23/desktop-recall-expiry.json) · [mobile](../tests/evidence/TV_B/T63/2026-12-23/mobile-recall-expiry.json). Script rà OCOP là tác vụ máy chủ, không phải API HTTP; thao tác thu hồi qua server action thực.
+
+Vitest reset/guard/tệp đạt 7/7: hai lần đối chiếu, phục hồi tệp nguồn gốc bị xóa bằng lệnh reset thật trong thư mục tạm, giữ tệp khác; từ chối tệp trùng tên không nhận diện và cấu hình production trước khi sửa DB; từ chối symlink. Phạm vi phục hồi chỉ gồm tệp nguồn gốc seed cố định; ảnh mẫu thuộc mã ứng dụng. Các tệp người dùng tạo không được reset hoặc phục hồi tổng quát. Chưa kiểm tra đầy đủ quyền theo phạm vi hay T65; T63 vẫn đang làm, chưa yêu cầu review.

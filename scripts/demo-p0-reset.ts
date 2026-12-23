@@ -34,7 +34,7 @@ async function main() {
       await tx.insert(customerAddresses).values({owner:buyer.id,category:'Nhà riêng',address:'Địa chỉ mô phỏng số 1',province:'46',isDefault:true});
       await tx.insert(customerAddresses).values([{owner:buyer.id,category:'Nơi khác',address:'Địa chỉ mô phỏng Đà Nẵng',province:'48'}, {owner:rival.id,category:'Nhà riêng',address:'Địa chỉ mô phỏng Huế',province:'46',isDefault:true}]);
       await tx.insert(phoneChecks).values([buyer,rival].map(user => ({owner:user.id,phone:'0900000000',verifiedAt:new Date('2026-01-01T00:00:00Z')})));
-      const listings: {shop:string;sku:string;product:string;name:string;code:string;lot:string;producer:string}[]=[];
+      const listings: {shop:string;sku:string;product:string;name:string;code:string;lot:string;lotB?:string;producer:string}[]=[];
       for (let i=0;i<15;i++) {
         const [province,place,specialty]=places[i%places.length];
         const owner=accounts[i];
@@ -54,19 +54,21 @@ async function main() {
           const producer=i<10?members[i].id:owner.id;
           const [product]=await tx.insert(products).values({shop:shop.id,producer,draft:content,published:content,confirmed:true,reviewState:'approved',localApproval:new Date('2026-01-01T00:00:00Z')}).returning();
           if (i<10) await tx.insert(productCooperations).values({product:product.id,cooperative:shop.id,sender:'producer',status:'active',originEvidence:'Nguồn gốc mô phỏng'});
-          const code=i===0 && j<4 ? ['KICH-BAN-DAU','KICH-BAN-CA-PHE','KICH-BAN-MAT-ONG','KICH-BAN-TRANH-TON'][j] : `DEMO-${i+1}-${j+1}`;
+          const code=i===0 ? ['KICH-BAN-DAU','KICH-BAN-CA-PHE','KICH-BAN-MAT-ONG','KICH-BAN-TRANH-TON','KICH-BAN-THU-HOI','KICH-BAN-OCOP-HET-HAN'][j] : `DEMO-${i+1}-${j+1}`;
           const [sku]=await tx.insert(productSkus).values({shop:shop.id,product:product.id,code,price:i===0 && j<4 ? [230000,120000,200000,230000][j] : 50000,package:'Hộp',grams:500}).returning();
-          const [lot]=await tx.insert(inventoryLots).values({sku:sku.id,producer,code:`LO-${i+1}-${j+1}`,quantity:i===0 && j===3 ? 5 : 100-(Math.floor(200/90)+(i*6+j<200%90?1:0)),receivedQuantity:i===0 && j===3 ? 5 + Math.floor(200/90)+(i*6+j<200%90?1:0) : 100,isolated:i===0&&j===5}).returning();
+          const [lot]=await tx.insert(inventoryLots).values({sku:sku.id,producer,code:i===0&&j===4?'LO-THU-HOI-A':`LO-${i+1}-${j+1}`,quantity:i===0 && j===3 ? 5 : 100-(Math.floor(200/90)+(i*6+j<200%90?1:0)),receivedQuantity:i===0 && j===3 ? 5 + Math.floor(200/90)+(i*6+j<200%90?1:0) : i===0&&j===4 ? 99 : 100,isolated:i===0&&j===5}).returning();
+          const [lotB] = i===0&&j===4 ? await tx.insert(inventoryLots).values({sku:sku.id,producer,code:'LO-THU-HOI-B',quantity:0,receivedQuantity:1}).returning() : [];
           if(j===0) await tx.insert(productCertificates).values({product:product.id,certificate:`[MÔ PHỎNG] OCOP-${i+1}`,stars:3,startsAt:new Date('2025-01-01T00:00:00Z'),expiresAt:new Date('2030-01-01T00:00:00Z')});
-          listings.push({shop:shop.id,sku:sku.id,product:product.id,name,code,lot:lot.id,producer});
+          if(i===0&&j===5) await tx.insert(productCertificates).values({product:product.id,certificate:'[MÔ PHỎNG] OCOP HẾT HẠN',stars:3,startsAt:new Date('2025-01-01T00:00:00Z'),expiresAt:new Date('2026-01-01T00:00:00Z')});
+          listings.push({shop:shop.id,sku:sku.id,product:product.id,name,code,lot:lot.id,lotB:lotB?.id,producer});
         }
       }
       const at=new Date('2026-01-15T00:00:00Z');
       for(let i=0;i<200;i++) {
         const item=listings[i%listings.length];
-        const [batch]=await tx.insert(checkoutBatches).values({owner:buyer.id,key:randomUUID(),request:`đơn mô phỏng ${i+1}`,createdAt:at}).returning();
-        const [order]=await tx.insert(checkoutOrders).values({batch:batch.id,shop:item.shop,total:50000,captured:50000,codCapturedAt:at,status:'completed',deliveredAt:at,completedAt:at,snapshot:{address:'Địa chỉ mô phỏng',province:'46',service:'standard',eta:at.toISOString(),goods:50000,fee:0,commissionBasisPoints:300,method:'cod',lines:[{sku:item.sku,code:item.code,product:item.product,name:item.name,unitPrice:50000,quantity:1,grams:500,remainingHours:0}]}}).returning();
-        await tx.insert(shippedLots).values({order:order.id,sku:item.sku,lot:item.lot,producer:item.producer,quantity:1});
+        const [batch]=await tx.insert(checkoutBatches).values({owner:i===5?rival.id:buyer.id,key:randomUUID(),request:`đơn mô phỏng ${i+1}`,createdAt:at}).returning();
+        const [order]=await tx.insert(checkoutOrders).values({batch:batch.id,shop:item.shop,total:50000,captured:50000,codCapturedAt:at,status:i===5?'shipped':'completed',shippedAt:i===5?at:undefined,deliveredAt:i===5?undefined:at,completedAt:i===5?undefined:at,snapshot:{address:'Địa chỉ mô phỏng',province:'46',service:'standard',eta:at.toISOString(),goods:50000,fee:0,commissionBasisPoints:300,method:'cod',lines:[{sku:item.sku,code:item.code,product:item.product,name:item.name,unitPrice:50000,quantity:1,grams:500,remainingHours:0,...(i===5?{ocop:{certificate:'[MÔ PHỎNG] OCOP HẾT HẠN',stars:3,expiresAt:'2026-01-01T00:00:00.000Z'}}:{})}]}}).returning();
+        await tx.insert(shippedLots).values({order:order.id,sku:item.sku,lot:i===94 ? item.lotB! : item.lot,producer:item.producer,quantity:1});
       }
     });
     console.log('Đã khôi phục dữ liệu mô phỏng P0.');
