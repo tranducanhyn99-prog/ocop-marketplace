@@ -19,3 +19,22 @@ Lần bổ sung ngày 2026-12-23: build đạt; kiểm thử HTTP mới đạt 2
 Ngày 2026-12-23 bổ sung: PostgreSQL 17 riêng cổng 40855, ứng dụng cổng 47639; migrate, seed, build và `PLAYWRIGHT_PORT=47639 npm run test:e2e -- tests/e2e/concurrency-t65.spec.ts --workers=1` đạt 4/4 desktop/mobile ([log](playwright-race-privacy.log)). Hai phiên người mua và người bán gửi hủy và bàn giao đồng thời qua Server Actions, đợi cả hai phản hồi và đối chiếu đơn, tiền đã thu, lô xuất và khoản hoàn. Kiểm tra thêm QR thanh toán thuộc chủ đơn, giấy tờ riêng chỉ chủ hồ sơ đọc được, QR truy xuất công khai và trang truy xuất không chứa mã đơn, thanh toán, email hoặc khóa tệp. Lần chạy này dùng Chrome `/usr/bin/google-chrome`; chọn cổng trống và đặt cả `DATABASE_URL` và `TEST_DATABASE_URL` vào cùng DB test như hướng dẫn trên.
 
 Chưa chứng minh kiểm thử thời gian trước/tại/sau qua lối vào ứng dụng, khởi động lại hoàn/chi trả, hoặc đầy đủ phiên email/Google và các đường quyền còn lại. Không xem kết quả này là nghiệm thu hoàn chỉnh.
+
+Ngày 2026-12-23: [log](restart-deadline.log) ghi 3/3 kiểm thử PostgreSQL 17. Mỗi lần chạy worker là một tiến trình Node mới và kết nối DB mới. Hoàn COD được gọi hai lần: một khoản hoàn 10.000 và một sự kiện; đối soát chạy hai lần: một dòng 10.000, hoa hồng 300, chi 9.700, số dư 0. Mốc xác nhận và tự hoàn thành được gọi qua hàm tác vụ thực tế trong tiến trình riêng ở trước 1 ms, đúng mốc và sau 1 ms; tương ứng đơn chỉ bị hủy hoặc hoàn thành từ đúng mốc. Thời gian chỉ được truyền từ worker kiểm thử, không thêm tham số thời gian vào API công khai. Đây là kiểm thử hàm tác vụ với tiến trình riêng, chưa phải chạy script sản xuất hay kiểm thử HTTP cho các mốc.
+
+Tái hiện trên DB test trống, chọn cổng trống do Docker cấp:
+
+```sh
+docker run -d --rm --name mienviet-t65-restart -e POSTGRES_DB=mienviet_test -e POSTGRES_USER=mienviet -e POSTGRES_PASSWORD=mienviet_local -p 127.0.0.1::5432 postgres:17
+docker port mienviet-t65-restart 5432
+# Thay PORT bằng cổng vừa in; chờ PostgreSQL sẵn sàng.
+export DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:PORT/mienviet_test
+export TEST_DATABASE_URL="$DATABASE_URL"
+npm run db:migrate
+npm test -- tests/restart-t65.test.ts
+npm run lint
+npm run build
+docker stop mienviet-t65-restart
+```
+
+Còn thiếu trước/tại/sau qua lối vào sản xuất cho giữ hàng, bàn giao và OCOP; xác nhận và hoàn thành cũng chưa chạy qua script sản xuất. Chưa bổ sung kiểm thử phiên Google/email qua HTTP. Không coi T65 hoàn tất hoặc đã review.

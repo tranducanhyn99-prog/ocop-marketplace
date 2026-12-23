@@ -93,6 +93,8 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 
 | 2026-12-23 | T65 · Hủy cạnh tranh bàn giao và quyền riêng tư #66 | PostgreSQL 17 riêng: build và 4 Playwright desktop/mobile đạt; hai Server Action đồng thời, đối chiếu tồn xuất/hoàn và tiền, kiểm tra QR và giấy tờ qua HTTP. Log tại `tests/evidence/TV_B/T65`. | Chưa đủ mốc trước/tại/sau, khởi động lại hoàn/chi trả và quyền phiên còn lại; #55 vẫn mở. | Tiếp tục các ca còn thiếu trước review A. |
 
+| 2026-12-23 | T65 · Khởi động lại và mốc thời gian #66 | PostgreSQL 17 riêng: 3 Vitest đạt, hoàn và chi trả chạy lại qua tiến trình riêng; xác nhận và hoàn thành kiểm tra trước/tại/sau 1 ms. Lint và build đạt; bằng chứng `tests/evidence/TV_B/T65`. | Chưa kiểm tra đủ mọi mốc qua lối vào sản xuất và phiên Google/email qua HTTP; #55 còn mở, chưa review A. | Bổ sung các trường hợp còn thiếu trước khi bàn giao. |
+
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->

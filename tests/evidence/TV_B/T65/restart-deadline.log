@@ -1,0 +1,12 @@
+
+> mien-viet@0.1.0 test
+> vitest run tests/restart-t65.test.ts
+
+
+ RUN  v5.1.2 /home/hodangthaiduy/.t3/worktrees/MienViet/t3-ff32f2db-5023a28bb48b3511
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  19:48:15
+   Duration  3.71s (tests 89%, import 10%, transform 1%)
