@@ -37,13 +37,24 @@ test('finance exports Excel/PDF and denies downloads under unrelated roles',asyn
     await writeFile(info.outputPath('doanh-thu-mau.xlsx'),await workbook.body());
     await writeFile(info.outputPath('doanh-thu-mau.pdf'),await pdfFile.body());
     await page.screenshot({path:info.outputPath('xuat-bao-cao.png'),fullPage:true});
+    const checkExports=async(kinds:string[])=>{
+      for(const kind of kinds) for(const format of ['xlsx','pdf']){
+        const file=await context.request.get('/api/bao-cao/'+kind+'?format='+format);
+        expect(file.status()).toBe(200);
+        const signature=format==='xlsx'?'PK':'%PDF-';
+        expect((await file.body()).subarray(0,signature.length).toString()).toBe(signature);
+      }
+    };
+    await checkExports(['revenue','settlement','cooperative','members']);
     await role(await issue(db,warehouse.id,'session'),`WarehouseStaff:shop:${shop.id}`);
+    await checkExports(['inventory']);
     expect((await context.request.get(excel)).status()).toBe(404);
     expect((await context.request.get('/api/bao-cao/inventory?format=xlsx')).status()).toBe(200);
     await role(await issue(db,seller.id,'session'),`CooperativeManager:cooperative:${shop.id}`);
     expect((await context.request.get(excel)).status()).toBe(404);
     expect((await context.request.get('/api/bao-cao/members?format=xlsx')).status()).toBe(200);
     await role(await issue(db,support.id,'session'),'SupportStaff:platform:');
+    await checkExports(['aftersales']);
     expect((await context.request.get('/api/bao-cao/aftersales?format=pdf')).status()).toBe(200);
     expect((await context.request.get(excel)).status()).toBe(404);
   } finally { await close(); }

@@ -136,6 +136,11 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await page.goto('/dat-hang');
     await page.getByLabel('Địa chỉ đã lưu').selectOption(addresses[1].id);
     const preview = page.getByRole('button', { name: 'Xem đơn dự kiến' });
+    await page.getByLabel('Dịch vụ giao').selectOption('express');
+    await preview.click();
+    await expect(page.getByText(/Vẫn giữ trong giỏ/)).toHaveCount(4);
+    await expect(page.getByRole('button',{name:'Xác nhận đặt hàng'})).toBeDisabled();
+    await page.getByLabel('Dịch vụ giao').selectOption('standard');
     await preview.click();
     await expect(page.getByText(/Vẫn giữ trong giỏ/)).toBeVisible();
     await page.getByLabel('Địa chỉ đã lưu').selectOption(addresses[0].id);
@@ -208,9 +213,18 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await page.goto('/san-pham/' + items[1].product);
     await expect(page.getByText(/Đúng sản phẩm mẫu/)).toBeVisible();
     await page.goto('/don-hang');
+    const beforeRepurchase = await rows();
+    await db.update(products).set({ salesPaused: true }).where(eq(products.id, items[1].product));
+    await page.getByText('Mua lại theo giá hiện tại').click();
+    await expect(page.getByText(/Chưa thêm vào giỏ/)).toBeVisible();
+    await expect(page).toHaveURL(/don-hang/);
+    await db.update(products).set({ salesPaused: false }).where(eq(products.id, items[1].product));
+    await page.reload();
     await page.getByText('Mua lại theo giá hiện tại').click();
     await expect(page).toHaveURL(/dat-hang/);
     await expect(page.getByText(/Cà phê/).first()).toBeVisible();
+    expect(await rows()).toEqual(expect.arrayContaining(beforeRepurchase));
+    expect(await rows()).toHaveLength(beforeRepurchase.length);
     const [admin] = await db
       .insert(users)
       .values({ email: crypto.randomUUID() + '@example.org', verified: true, platform: 'Admin' })

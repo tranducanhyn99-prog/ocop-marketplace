@@ -6,6 +6,7 @@ it('allows drafts and protects files by owner', async () => {
   const u = await buyer(email()),
     other = await buyer(email());
   const draft = await apply(db, u.id, {}, false);
+  await expect(apply(db, u.id, sample(), true, new FormData())).rejects.toThrow(/Cần bổ sung/);
   await expect(apply(db, u.id, { ...sample(), members: '' }, true)).rejects.toThrow();
   await expect(apply(db, u.id, { ...sample(), kind: 'Đại lý' }, true)).rejects.toThrow();
   const row = await apply(db, u.id, sample(), true, files());

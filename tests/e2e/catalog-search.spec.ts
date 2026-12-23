@@ -43,5 +43,12 @@ test('empty product search suggests only categories from public listings', async
     await expect(page.getByRole('combobox', { name: 'Địa phương', exact: true })).toHaveValue('01');
     await expect(page.getByRole('link', { name: draft.name })).toBeVisible();
     await expect(categories).toHaveCount(0);
+    const coffee = { ...draft, name: 'Cà phê Đắk Lắk ' + keyword, brand: 'Robusta ' + keyword };
+    await db.insert(products).values({shop:shop.id, producer:owner.id, draft:coffee, published:coffee, confirmed:true});
+    await page.goto('/tim-kiem');
+    await page.getByLabel('Từ khóa').fill('ca phe dak lak ' + keyword);
+    await expect(page.locator('datalist#matches option').first()).toHaveAttribute('value',coffee.name);
+    const brand=await page.request.get('/api/tim-kiem?q=Robusta%20'+keyword);
+    expect((await brand.json()).items[0].name).toBe(coffee.name);
   } finally { await close(); }
 });

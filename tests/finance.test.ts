@@ -46,6 +46,13 @@ it('settles 485,000 once, posts a later -97,000 adjustment and carries it withou
     .toMatchObject([{cutoff:date(first).toISOString().slice(0,10),paid:485000,carry:0},{cutoff:date(first+7).toISOString().slice(0,10),paid:0,carry:-97000},{cutoff:date(first+14).toISOString().slice(0,10),paid:0,carry:-97000}]);
   const lines = await db.select().from(settlementItems).where(eq(settlementItems.shop,s.shop.id));
   expect(lines.find(l => l.refund === pending.id)).toMatchObject({net:-97000,original:lines.find(l => !l.refund)!.id});
+  const day=(n:number)=>date(n).toISOString().slice(0,10);
+  const seller={role:'Seller',scope:{kind:'shop',id:s.shop.id}} as const;
+  const history=await readReport(db,seller,'settlement',reportPeriod(day(first),day(first+14))!);
+  expect(history?.rows).toContainEqual([day(first),'Tổng kỳ','—','—','—',485000,485000,0]);
+  expect(history?.rows).toContainEqual([day(first+7),'Tổng kỳ','—','—','—',-97000,0,-97000]);
+  expect((await xlsx(history!)).subarray(0,2).toString()).toBe('PK');
+  expect((await pdf(history!)).subarray(0,5).toString()).toBe('%PDF-');
 });
 
 it('reports two producers without doubling gross or modifying the shipped-lot record', async () => {
