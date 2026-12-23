@@ -87,3 +87,5 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->
+
+| 2026-12-23 | T62 · Kiểm tra #63 sau T60 | PostgreSQL riêng 55443: migrate/seed, lint, build, 6 Vitest và 2 Playwright desktop/mobile đạt; tải 12 tệp, kiểm tra hoàn một phần và hai thành viên. [Minh chứng](../tests/evidence/TV_B/T62/README.md). | T60 #61 và review A còn mở; chưa nghiệm thu đủ 14 báo cáo. | A kiểm tra PR nháp sau #108 và đối chiếu tám báo cáo vận hành. |
