@@ -53,3 +53,31 @@ test('dashboard compares Vietnam periods and denies forged scope',async({context
     expect((await res.json()).current['Tài chính'].GMV).toBeGreaterThanOrEqual(0);
   } finally {await close();}
 });
+
+test('admin exports all eight reports and a buyer cannot reuse their URLs',async({context,page,baseURL})=>{
+  test.setTimeout(90000);
+  const url=process.env.TEST_DATABASE_URL;
+  if(!url || url!==process.env.DATABASE_URL || !['/mienviet_test','/mienviet_ci'].includes(new URL(url).pathname)) throw Error('Dedicated database required');
+  const {db,close}=connectDb(url);
+  try {
+    const [admin]=await db.insert(users).values({platform:'Admin',verified:true,email:crypto.randomUUID()+'@example.org'}).returning();
+    await context.addCookies([{name:'mv-session',value:await issue(db,admin.id,'session'),url:baseURL!},
+      {name:'mv-active-role',value:'Admin:platform:',url:baseURL!}]);
+    await page.goto('/tong-quan?range=today');
+    await page.getByRole('link',{name:'Báo cáo cùng kỳ'}).click();
+    await expect(page.getByRole('heading',{name:'Tổng quan hoạt động toàn sàn'})).toBeVisible();
+    const urls:string[]=[];
+    for(const format of ['xlsx','pdf']) {
+      const href=await page.getByRole('link',{name:format==='xlsx'?'Tải Excel':'Tải PDF'}).getAttribute('href');
+      for(const kind of ['overview','orders','ocop','regions','trace','shipping','violations','audit']) {
+        const path=href!.replace('/overview?', '/'+kind+'?');
+        urls.push(path);
+        const file=await context.request.get(path);
+        expect(file.status()).toBe(200);
+        expect((await file.body()).toString('ascii',0,format==='xlsx'?2:5)).toBe(format==='xlsx'?'PK':'%PDF-');
+      }
+    }
+    await context.addCookies([{name:'mv-active-role',value:'Customer:self:'+admin.id,url:baseURL!}]);
+    for(const path of urls) expect((await context.request.get(path)).status()).toBe(404);
+  } finally {await close();}
+});

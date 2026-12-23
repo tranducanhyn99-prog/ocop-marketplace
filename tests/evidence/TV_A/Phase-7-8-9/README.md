@@ -64,7 +64,7 @@ T57 còn thiếu lịch sử chuyển cấp và liên hệ OCOP từ B. T59 cầ
 
 ## Đối chiếu phạm vi báo cáo
 
-| T61 của A, chưa xuất | Nguồn cần xác minh | Phần đối chiếu trong T62 của B |
+| T61 của A · kế hoạch đối chiếu ban đầu | Nguồn cần xác minh | Phần đối chiếu trong T62 của B |
 |---|---|---|
 | Tổng quan sàn | Tiền hàng, phí, hoàn, hoa hồng theo kỳ | revenue, settlement |
 | Đơn và chuyển đổi | Lần đặt, đơn con và mẫu số lượt xem | revenue, aftersales |
@@ -76,6 +76,16 @@ T57 còn thiếu lịch sử chuyển cấp và liên hệ OCOP từ B. T59 cầ
 | Nhật ký quản trị | Tác nhân, thời gian, quyết định | settlement để đối chiếu kỳ chi |
 
 Sáu loại hiện có trong src/server/reports.ts thuộc B. Cùng kiểm tra ngày Việt Nam, bộ lọc, quyền trên URL, tiếng Việt, phân trang Excel và PDF. Đối chiếu 500.000 tiền hàng, hoàn 100.000, phí giao 30.000, hoa hồng 3% là 12.000, còn 388.000. Kỳ chốt thứ Hai 00:00 giờ Việt Nam. Chưa xác nhận đủ 14 báo cáo.
+
+## Kiểm thử cục bộ ngày 2026-12-23
+
+Nền `origin/dev` tại `4ac856e` sau #102. Anh cho phép triển khai cục bộ T57, T59 và T61 khi các Issue chặn còn mở. Chạy migration 0032 và 0033 trên PostgreSQL 17 riêng. Hai bảng mới lưu trạng thái đọc, thời điểm đăng nhập và quét lô. Ngày đăng ký cũ chưa biết được giữ trống.
+
+- T57 · Mở `/thong-bao` từ Không gian làm việc. Chọn vai trò kiểm duyệt, lọc và đọc một hồ sơ. Đổi sang SuperAdmin để kiểm tra cấu hình và lịch sử. [Kiểm thử](../../../operations.test.ts) kiểm tra ghi lặp, phân quyền CSKH với OCOP, giá trị sai, phụ phí trên báo giá mới và phí của đơn đã đặt.
+- T59 · Mở `/tong-quan`, chọn kỳ rồi xem kỳ trước cùng số ngày theo múi giờ Việt Nam. [Kiểm thử](../../../dashboard.test.ts) có hai đơn chung khoản thu, kiểm tra giới hạn dữ liệu giữa gian hàng và quyền tài chính HTX. Lượt đăng nhập và quét dùng mốc thời gian mới. Kho và trạng thái hồ sơ dùng trạng thái hiện có. Địa phương theo hồ sơ gian hàng.
+- T61 · Chọn Báo cáo cùng kỳ, đối chiếu [số liệu](../../../operational-reports.test.ts) và [quyền tải trực tiếp](../../../e2e/operations.spec.ts). Chỉ số chuyển đổi hiện lấy số đơn tạo và giao đủ trong kỳ chia cho số đơn tạo trong kỳ. Cần xác nhận mẫu số trước nghiệm thu. Ca vận chuyển xuất 3, thực giao 2, thiếu 1 và phát lại sự kiện cuối vẫn có một dòng. Tệp mẫu 150 dòng dữ liệu được kiểm tra bằng XML của Excel và trích văn bản PDF trên 7 trang.
+
+Chạy `npm run db:migrate`, `npm run db:seed`, `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e -- --workers=2`. Dùng cùng cơ sở dữ liệu thử cho ứng dụng và Playwright. Các ca tải tệp của A bao phủ tám loại mới. Sáu báo cáo của B dùng lại kiểm thử có sẵn. Cần review chéo trước nghiệm thu.
 
 ## Chuẩn bị Phase 10
 

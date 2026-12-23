@@ -26,6 +26,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <label>Đến ngày tùy chọn<input type="date" name="to" defaultValue={q.to}/></label>
     <button>Áp dụng</button></form>
     {!p||!data?<p role="alert">Chọn khoảng hợp lệ trong 366 ngày.</p>:<>
+      {['Admin','Seller','Moderator'].includes(ctx.active.role) && <Link href={'/bao-cao?'+new URLSearchParams({
+        kind:ctx.active.role==='Admin'?'overview':ctx.active.role==='Seller'?'orders':'ocop',from:p.first,to:p.last
+      })}>Báo cáo cùng kỳ</Link>}
       <p>{p.first} – {p.last} · So với {data.previousPeriod.first} – {data.previousPeriod.last} · Giờ Việt Nam</p>
       <p>Cập nhật mỗi 5 phút. Số dư kho và trạng thái hồ sơ dùng dữ liệu hiện tại. Đăng ký, đăng nhập và lượt quét theo kỳ chỉ tính từ khi có nhật ký.</p>
       {Object.entries(data.current).map(([group,metrics])=><section key={group}>

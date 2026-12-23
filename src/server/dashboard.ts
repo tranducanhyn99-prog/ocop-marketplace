@@ -4,7 +4,7 @@ import type { Grant } from './authorization';
 import { publicProductPredicate } from './catalog-search';
 import { orderFinance } from './finance';
 import { provinces } from './provinces';
-import { reportPeriod, type ReportPeriod } from './reports';
+import { reportPeriod, type ReportPeriod } from './report-period';
 import { activity, applications, certificateRequests, checkoutBatches, checkoutOrders, inventoryLots, orderCases,
   productCertificates, products, productSkus, refunds, settlementItems, shops, users } from './schema';
 import { kinds } from './seller';
