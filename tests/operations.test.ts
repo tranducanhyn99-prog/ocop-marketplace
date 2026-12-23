@@ -34,3 +34,19 @@ it('applies a validated checkout policy only to new quotes and audits the actor'
     tx.rollback();
   })).rejects.toThrow(/Rollback/);
 });
+
+it('shows a single OCOP escalation to support and keeps admin holds private',async()=>{
+  const {checkoutOrders}=await import('../src/server/schema');
+  const {eq}=await import('drizzle-orm');
+  const staff=await buyer(email(),'SupportStaff');
+  const grant={role:'SupportStaff',scope:{kind:'platform'}} as const;
+  const s=await placed();
+  const alerts=async()=>(await inbox(db,grant,staff.id)).filter(n=>n.topic==='OCOP' && n.message.includes(s.id));
+  await db.update(checkoutOrders).set({ocopStage:'support'}).where(eq(checkoutOrders.id,s.id));
+  const first=await alerts();
+  expect(first).toHaveLength(1);
+  await markRead(db,grant,staff.id,first[0].key);
+  expect(await alerts()).toMatchObject([{read:true}]);
+  await db.update(checkoutOrders).set({ocopStage:'admin'}).where(eq(checkoutOrders.id,s.id));
+  expect(await alerts()).toHaveLength(0);
+});
