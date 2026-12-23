@@ -50,3 +50,32 @@ it('shows a single OCOP escalation to support and keeps admin holds private',asy
   await db.update(checkoutOrders).set({ocopStage:'admin'}).where(eq(checkoutOrders.id,s.id));
   expect(await alerts()).toHaveLength(0);
 });
+
+it('scopes open returns to the active order staff for each shop until handoff',async()=>{
+  const {dispatch}=await import('../src/server/dispatch');
+  const {openCase,sellerCaseResponse}=await import('../src/server/after-sales');
+  const {invitations}=await import('../src/server/schema');
+  const support=await buyer(email(),'SupportStaff');
+  const grant={role:'SupportStaff',scope:{kind:'platform'}} as const;
+  const cases:{s:Awaited<ReturnType<typeof placed>>;staff:{id:string};entry:{id:string}}[]=[];
+  for(const s of [await placed(),await placed()]){
+    const staff=await buyer(email());
+    await db.insert(invitations).values({shop:s.shop.id,member:staff.id,role:'OrderStaff',status:'active'});
+    for(const a of ['confirm','ship','deliver']) await dispatch(db,s.shop.id,s.id,a,a);
+    const entry=await openCase(db,s.customer.id,s.id,s.sku.id,1,'Lỗi',false);
+    cases.push({s,staff,entry});
+  }
+  const [a,b]=cases;
+  const all=await inbox(db,grant,support.id);
+  const alerts=all.filter(n=>n.team==='CSKH' && cases.some(c=>n.message.includes(c.s.id)));
+  expect(alerts).toHaveLength(2);
+  for(const {staff,s} of cases){
+    const matches=alerts.filter(n=>n.people.some(p=>p.id===staff.id));
+    expect(matches).toHaveLength(1);
+    expect(matches[0].message).toContain(s.id);
+  }
+  const own=await inbox(db,{role:'OrderStaff',scope:{kind:'shop',id:a.s.shop.id}},a.staff.id);
+  expect(JSON.stringify(own)).not.toContain(b.staff.id);
+  await sellerCaseResponse(db,a.s.shop.id,a.entry.id,'Chuyển xử lý');
+  expect((await inbox(db,grant,support.id)).find(n=>n.message.includes(a.s.id))?.people).toEqual([]);
+});

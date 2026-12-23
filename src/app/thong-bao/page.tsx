@@ -28,9 +28,11 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   if(!ctx) redirect('/tai-khoan?next=/thong-bao');
   const q=await searchParams;
   const notices=await inbox(database(),ctx.active,ctx.user.id);
-  const groups={topic:'Nghiệp vụ',priority:'Ưu tiên',team:'Phụ trách'};
+  const groups={topic:'Nghiệp vụ',priority:'Ưu tiên',team:'Bộ phận'};
   const filters=Object.keys(groups) as (keyof typeof groups)[];
-  const visible=notices.filter(n=>filters.every(k=>!q[k]||n[k]===q[k]) && (!q.read||String(n.read)===q.read));
+  const people=new Map(notices.flatMap(n=>n.people.map(p=>[p.id,p.label] as const)));
+  const visible=notices.filter(n=>filters.every(k=>!q[k]||n[k]===q[k]) &&
+    (!q.person || (q.person==='none' ? !n.people.length : n.people.some(p=>p.id===q.person))) && (!q.read||String(n.read)===q.read));
   const rules=ctx.active.role==='SuperAdmin'?await settings(database()):null;
   return <main className="account">
     <Link href="/khong-gian">Không gian làm việc</Link>
@@ -40,12 +42,17 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <form>{filters.map(k=><label key={k}>{groups[k]}<select name={k} defaultValue={q[k]}>
       <option value="">Tất cả</option>{[...new Set(notices.map(n=>n[k]))].map(v=><option key={v}>{v}</option>)}
     </select></label>)}
+    <label>Người phụ trách<select name="person" defaultValue={q.person}>
+      <option value="">Tất cả</option><option value="none">Chưa có phân công cá nhân</option>
+      {[...people].map(([id,label])=><option key={id} value={id}>{label}</option>)}
+    </select></label>
     <label>Trạng thái<select name="read" defaultValue={q.read}><option value="">Tất cả</option>
       <option value="false">Chưa đọc</option><option value="true">Đã đọc</option></select></label>
     <button>Lọc thông báo</button></form>
     {!visible.length && <p>Không có thông báo phù hợp.</p>}
     {visible.map(n=><article key={n.key}>
       <p>{n.topic} · {n.team} · Ưu tiên {n.priority} · {n.read?'Đã đọc':'Chưa đọc'}</p>
+      {n.people.length>0 && <p>Phụ trách theo gian hàng · {n.people.map(p=>p.label).join(', ')}</p>}
       <Link href={n.href}>{n.message}</Link>
       {!n.read && <form action={update}><button name="notice" value={n.key}>Đánh dấu đã đọc</button></form>}
     </article>)}
