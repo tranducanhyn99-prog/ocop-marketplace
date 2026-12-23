@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { demoDatabaseUrl } from './demo-p0-guard';
+import { demoDocument, resetDemoFiles } from './demo-p0-files';
 import { readinessFixture } from './readiness-fixture';
 import { encode } from '../src/server/account';
 import { connectDb } from '../src/server/db';
@@ -10,6 +11,7 @@ const places = [ ['01','Hà Nội','Cốm'], ['31','Hải Phòng','Bánh đa'], 
 
 async function main() {
   const url = demoDatabaseUrl(process.env);
+  await resetDemoFiles(process.cwd());
   const { db, close } = connectDb(url);
   try {
     const password = await encode('MienViet-demo-2026');
@@ -28,13 +30,15 @@ async function main() {
       ]).returning();
       const members=await tx.insert(users).values(Array.from({length:10},(_,i)=>({email:`demo-thanhvien-${i+1}@example.org`,password,verified:true,producer:true}))).returning();
       const buyer=accounts[15];
+      const [rival] = await tx.insert(users).values({email:'demo-buyer-2@example.org',password,verified:true}).returning();
       await tx.insert(customerAddresses).values({owner:buyer.id,category:'Nhà riêng',address:'Địa chỉ mô phỏng số 1',province:'46',isDefault:true});
-      await tx.insert(phoneChecks).values({owner:buyer.id,phone:'0900000000',verifiedAt:new Date('2026-01-01T00:00:00Z')});
+      await tx.insert(customerAddresses).values([{owner:buyer.id,category:'Nơi khác',address:'Địa chỉ mô phỏng Đà Nẵng',province:'48'}, {owner:rival.id,category:'Nhà riêng',address:'Địa chỉ mô phỏng Huế',province:'46',isDefault:true}]);
+      await tx.insert(phoneChecks).values([buyer,rival].map(user => ({owner:user.id,phone:'0900000000',verifiedAt:new Date('2026-01-01T00:00:00Z')})));
       const listings: {shop:string;sku:string;product:string;name:string;code:string;lot:string;producer:string}[]=[];
       for (let i=0;i<15;i++) {
         const [province,place,specialty]=places[i%places.length];
         const owner=accounts[i];
-        const [app]=await tx.insert(applications).values({owner:owner.id,state:'approved',profile:{name:`[MÔ PHỎNG] ${i<10?'HTX':'Cơ sở'} ${place} ${i+1}`,kind:i<10?'HTX':'Cơ sở sản xuất',province,direct:'yes'},files:{}}).returning();
+        const [app]=await tx.insert(applications).values({owner:owner.id,state:'approved',profile:{name:`[MÔ PHỎNG] ${i<10?'HTX':'Cơ sở'} ${place} ${i+1}`,kind:i<10?'HTX':'Cơ sở sản xuất',province,direct:'yes'},files:i===0 ? {origin:{key:demoDocument.key,size:Buffer.byteLength(demoDocument.content),type:'text/plain'}} : {}}).returning();
         const [shop]=await tx.insert(shops).values({owner:owner.id,application:app.id,registration:`MO-PHONG-${i+1}`,activatedAt:new Date('2026-01-01T00:00:00Z')}).returning();
         if (i<10) {
           await tx.insert(productionSites).values({producer:members[i].id,province,address:'Địa chỉ sản xuất mô phỏng'});

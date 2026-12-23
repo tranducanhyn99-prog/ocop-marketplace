@@ -33,3 +33,13 @@ Build và lint đạt; Playwright `tests/demo-e2e/scenario.spec.ts` đạt 2/2 t
 APP_ENV=demo POSTGRES_DB=mienviet_p0_demo POSTGRES_PORT="$DB_PORT" DATABASE_URL="postgresql://mienviet:mienviet_local@127.0.0.1:$DB_PORT/mienviet_p0_demo" MV_TEST_P0_RESET=1 npx vitest run tests/demo-p0.integration.test.ts tests/demo-p0-guard.test.ts
 APP_ENV=demo POSTGRES_DB=mienviet_p0_demo POSTGRES_PORT="$DB_PORT" DATABASE_URL="postgresql://mienviet:mienviet_local@127.0.0.1:$DB_PORT/mienviet_p0_demo" PLAYWRIGHT_PORT="$APP_PORT" PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npx playwright test -c playwright.demo.config.ts tests/demo-e2e/scenario.spec.ts --workers=1
 ```
+
+## Kiểm tra bổ sung 2026-12-23
+
+Trên nhánh PR #117 tại gốc `0ce1483`, dùng Compose `mienviet-t63-53547`, PostgreSQL loopback cổng 53547 và ứng dụng cổng 53548. Migration, build, lint và 6/6 Vitest reset/guard đạt; reset hai lần vẫn có 15 gian hàng, 90 sản phẩm, 200 đơn và 10.000.000 đồng thu. Bộ Playwright `scenario.spec.ts` và `exceptions.spec.ts` chạy nối tiếp 4/4 desktop/mobile. [Ảnh và JSON từng lần](../tests/evidence/TV_B/T63/2026-12-23/).
+
+- Ba SKU seed đặt chung VietQR 550.000 đồng; màn hình cho thấy đã thu riêng 230.000 và 320.000 đồng. Sau khi chủ gian hàng xác nhận đơn tươi và tạo vận đơn, khách hủy riêng, thấy hoàn 230.000 đồng và đơn thường vẫn đã thu 320.000 đồng.
+- Hai tài khoản seed dự kiến cùng mua 4 trong 5 hộp: API trả một 200 và một 409, lần thua báo còn 1. Tuyến 36 giờ loại dâu và còn tổng 320.000 đồng. Đây là kiểm tra API, chưa phải toàn bộ thao tác và hậu điều kiện UI theo T66.
+- Tệp nguồn gốc giả lập cố định được phục hồi nếu thiếu; không xóa các tệp khác. Guard từ chối thư mục hoặc tệp symlink và tệp trùng tên không nhận diện. Ảnh mẫu công khai vẫn là tài nguyên ứng dụng, chưa có reset tổng quát cho tệp do người dùng tạo.
+
+**Chưa hoàn tất T63:** cần chuẩn bị và chứng minh ca OCOP hết hiệu lực, thu hồi lô A/B; bổ sung đối chứng và hậu điều kiện còn thiếu cho ba ca đã thử, kiểm tra phạm vi vai trò, và kiểm tra phục hồi toàn bộ tệp demo theo phạm vi thống nhất. Không coi bằng chứng trên là nghiệm thu năm ngoại lệ.
