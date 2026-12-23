@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { hash, compare } from 'bcryptjs';
 import { eq, and, gt } from 'drizzle-orm';
 import { z } from 'zod';
-import { users, keys } from './schema';
+import { users, keys, activity } from './schema';
 import { connectDb } from './db';
 export type DB = import('drizzle-orm/node-postgres').NodePgDatabase;
 let pool: DB | undefined;
@@ -26,9 +26,10 @@ export function encode(p: string) {
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 export async function issue(db: DB, userId: string, kind: string, minutes = 60 * 24 * 7) {
   const token = randomBytes(32).toString('hex');
-  await db
-    .insert(keys)
-    .values({ digest: digest(token), userId, kind, expires: new Date(Date.now() + minutes * 60000) });
+  await db.transaction(async tx=>{
+    await tx.insert(keys).values({digest:digest(token),userId,kind,expires:new Date(Date.now()+minutes*60000)});
+    if(kind==='session') await tx.insert(activity).values({user:userId});
+  });
   return token;
 }
 function valid(token: string, kind: string) {
@@ -43,7 +44,7 @@ export async function register(db: DB, e: string, p: string) {
   const email = address(e),
     password = await encode(p);
   return db.transaction(async (tx) => {
-    const [u] = await tx.insert(users).values({ email, password }).onConflictDoNothing().returning();
+    const [u] = await tx.insert(users).values({ email, password, registeredAt:new Date() }).onConflictDoNothing().returning();
     requireThat(u, 'Email đã được đăng ký.');
     return issue(tx, u.id, 'verify', 60);
   });

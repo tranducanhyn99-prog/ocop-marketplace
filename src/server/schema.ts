@@ -19,6 +19,7 @@ export const readinessChecks = pgTable('readiness_check', {
 
 export const users = pgTable('mv_user', {
   id: uuid().defaultRandom().primaryKey(),
+  registeredAt: timestamp({withTimezone:true}),
   email: text().unique().notNull(),
   password: text(),
   verified: boolean().default(false).notNull(),
@@ -316,3 +317,10 @@ export const noticeReads = pgTable('notice_read', {
   key: text().notNull(),
   readAt: timestamp({withTimezone:true}).notNull().defaultNow(),
 }, t => [uniqueIndex('notice_read_once').on(t.owner,t.key)]);
+
+export const activity = pgTable('dashboard_activity', {
+  id: serial().primaryKey(),
+  user: uuid().references(()=>users.id),
+  lot: uuid().references(()=>inventoryLots.id),
+  at: timestamp({withTimezone:true}).notNull().defaultNow(),
+});

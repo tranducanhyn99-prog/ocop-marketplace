@@ -13,7 +13,7 @@ export async function googleLogin(
   requireThat(c?.sub && c.email_verified && c.email);
   const email = address(c.email);
   return db.transaction(async (tx) => {
-    await tx.insert(users).values({ email, google: c.sub, verified: true }).onConflictDoNothing();
+    await tx.insert(users).values({ email, registeredAt:new Date(), google: c.sub, verified: true }).onConflictDoNothing();
     const [u] = await tx.select().from(users).where(eq(users.google, c.sub));
     requireThat(u && u.email === email, 'Email đã dùng với cách đăng nhập khác.');
     return issue(tx, u.id, 'session');

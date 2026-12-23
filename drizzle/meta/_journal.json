@@ -232,6 +232,13 @@
       "when": 1797990874100,
       "tag": "0032_notice_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797991223704,
+      "tag": "0033_dashboard_activity",
+      "breakpoints": true
     }
   ]
 }

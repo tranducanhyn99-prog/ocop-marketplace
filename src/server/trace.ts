@@ -1,6 +1,6 @@
 import { and, eq, desc, sql } from 'drizzle-orm';
 import type { DB } from './account';
-import { inventoryLots, productSkus, productCertificates as certs } from './schema';
+import { activity, inventoryLots, productSkus, productCertificates as certs } from './schema';
 import { publicLot } from './inventory-lots';
 import { publicSteps } from './production';
 import { publicShop } from './cooperative';
@@ -23,11 +23,13 @@ export async function scanLot(db: DB, id: string, count = true) {
     .where(and(eq(certs.product, sku.product), validOcop()))
     .orderBy(desc(certs.startsAt))
     .limit(1);
-  if (count)
-    await db
+  if (count) await db.transaction(async tx=>{
+    await tx
       .update(inventoryLots)
       .set({ scans: sql`${inventoryLots.scans}+1` })
       .where(eq(inventoryLots.id, id));
+    await tx.insert(activity).values({lot:id});
+  });
   return {
     ...lot,
     shop: shop.name,

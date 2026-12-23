@@ -3,6 +3,7 @@ import { reportPermissions } from '../../server/reports';
 import { desc } from 'drizzle-orm';
 import { events } from '../../server/schema';
 import { redirect } from 'next/navigation';
+import { dashboardAllowed } from '../../server/dashboard';
 import { database } from '../../server/account';
 import { grantKey, shopResource } from '../../server/access';
 import { canAccess } from '../../server/authorization';
@@ -25,6 +26,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     ? await database().select().from(events).orderBy(desc(events.at)).limit(50) : [];
   return <main className="account">
     <Link href="/tai-khoan">Tài khoản</Link>
+    {dashboardAllowed(active) && <Link href="/tong-quan">Tổng quan hoạt động</Link>}
     <Link href="/thong-bao">Thông báo và cảnh báo</Link>
     <h1>Không gian làm việc</h1>{['Seller','Moderator','Admin'].includes(active.role)&&<Link href="/vi-pham">Vi phạm và xem xét lại</Link>}{['Seller','Moderator'].includes(active.role)&&<Link href="/danh-gia">Đánh giá sau mua</Link>}
     <p>Vai trò hiện tại: <strong>{active.role}</strong></p>
