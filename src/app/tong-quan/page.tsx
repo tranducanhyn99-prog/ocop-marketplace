@@ -41,9 +41,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         {data.top.map((v,i)=><li key={i}>{v.name} · {number(v.quantity)}</li>)}
       </ol></section>}
       {regions.length>0 && <section><h2>Địa phương của người bán</h2>
-        <div className="scroll"><table><thead><tr><th>Địa phương</th><th>Doanh thu (đ)</th><th>Sản lượng</th><th>HTX</th><th>Sản phẩm</th></tr></thead>
+        <div className="scroll"><table><thead><tr><th>Địa phương</th>{data.current['Tài chính'] && <th>Doanh thu (đ)</th>}<th>Sản lượng</th><th>HTX</th><th>Sản phẩm</th></tr></thead>
           <tbody>{regions.map(([name,r])=><tr key={name}><th>{name}</th>
-            <td><meter aria-label={name} max={maximum} value={r.revenue}/> {number(r.revenue)}</td>
+            {data.current['Tài chính'] && <td><meter aria-label={name} max={maximum} value={r.revenue}/> {number(r.revenue)}</td>}
             <td>{r.units}</td><td>{r.coops}</td><td>{r.products}</td></tr>)}</tbody>
         </table></div></section>}
     </>}

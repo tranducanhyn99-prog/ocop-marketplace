@@ -48,7 +48,7 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
     return regions[name]??={products:0,coops:0,units:0,revenue:0};
   }
   const catalogue=admin||seller||role==='Moderator'||role==='WarehouseStaff';
-  const finance=admin||seller||role==='FinanceStaff';
+  const finance=admin||role==='Seller'||role==='FinanceStaff';
   const allShops=admin||seller ? await db.select({id:shops.id,profile:applications.profile,active:shops.activatedAt})
     .from(shops).innerJoin(applications,eq(shops.application,applications.id))
     .where(and(eq(applications.state,'approved'),shop?eq(shops.id,shop):undefined)) : [];
@@ -86,7 +86,7 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
     }
   }
   if(admin||seller||role==='OrderStaff'||role==='SupportStaff') {
-    const orders=await db.select({owner:checkoutBatches.owner,created:checkoutBatches.createdAt,status:checkoutOrders.status,
+    const orders=await db.select({id:checkoutOrders.id,batch:checkoutOrders.batch,owner:checkoutBatches.owner,created:checkoutBatches.createdAt,status:checkoutOrders.status,
       delivered:checkoutOrders.deliveredAt,completed:checkoutOrders.completedAt}).from(checkoutOrders)
       .innerJoin(checkoutBatches,eq(checkoutBatches.id,checkoutOrders.batch))
       .where(and(lt(checkoutBatches.createdAt,p.end),shop?eq(checkoutOrders.shop,shop):undefined));
@@ -97,24 +97,30 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
     const cases=await db.select({entry:orderCases}).from(orderCases).innerJoin(checkoutOrders,eq(orderCases.order,checkoutOrders.id))
       .where(and(gte(orderCases.createdAt,p.start),lt(orderCases.createdAt,p.end),shop?eq(checkoutOrders.shop,shop):undefined));
     const resolved=cases.filter(c=>within(c.entry.resolvedAt));
-    const returned=new Set(cases.filter(c=>c.entry.kind==='return').map(c=>c.entry.order));
-    const received=orders.filter(o=>within(o.delivered));
-    metrics['Hậu mãi']={'Hồ sơ mới':cases.length,'Đổi trả (%)':received.length?100*returned.size/received.length:0,
+    const received=new Set(orders.filter(o=>within(o.delivered)).map(o=>o.id));
+    const returned=new Set(cases.filter(c=>c.entry.kind==='return' && received.has(c.entry.order)).map(c=>c.entry.order));
+    metrics['Hậu mãi']={'Hồ sơ mới':cases.length,'Đổi trả (%)':received.size?100*returned.size/received.size:0,
       'Xử lý trung bình (giờ)':resolved.length?resolved.reduce((sum,c)=>sum+(+c.entry.resolvedAt!-+c.entry.createdAt),0)/3600000/resolved.length:0};
     if(admin) {
       const accounts=await db.select({at:users.registeredAt}).from(users);
       const active=await db.selectDistinct({id:activity.user}).from(activity).where(and(gte(activity.at,p.start),lt(activity.at,p.end)));
-      const customers=new Map<string,Set<number>>();
+      const customers=new Map<string,Set<string>>();
       for(const order of orders) {
-        const visits=customers.get(order.owner)??new Set<number>();
-        visits.add(+order.created);
+        if(!order.delivered || order.delivered>=p.end) continue;
+        const visits=customers.get(order.owner)??new Set<string>();
+        visits.add(order.batch);
         customers.set(order.owner,visits);
       }
       metrics['Người dùng']={'Tài khoản':accounts.filter(a=>!a.at||a.at<p.end).length,
         'Đăng ký mới':accounts.filter(a=>within(a.at)).length,
-        'Mua lại':new Set(placed.filter(o=>customers.get(o.owner)!.size>1).map(o=>o.owner)).size,
+        'Mua lại':new Set(orders.filter(o=>within(o.delivered) && (customers.get(o.owner)?.size??0)>1).map(o=>o.owner)).size,
         'Đăng nhập':active.filter(a=>a.id).length};
     }
+  }
+  if(role==='CooperativeManager') {
+    const delivered=await db.select({snapshot:checkoutOrders.snapshot}).from(checkoutOrders)
+      .where(and(eq(checkoutOrders.shop,shop!),gte(checkoutOrders.deliveredAt,p.start),lt(checkoutOrders.deliveredAt,p.end)));
+    for(const order of delivered) region(origins.get(shop!)??'').units+=order.snapshot.lines.reduce((n,l)=>n+l.quantity,0);
   }
   if(catalogue) {
     const items=await db.select({id:products.id,shop:products.shop,submitted:products.submittedAt,published:products.published})

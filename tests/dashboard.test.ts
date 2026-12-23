@@ -18,6 +18,7 @@ it('groups by delivery in Vietnam time and isolates a seller across a shared pay
   const result=await dashboard(db,seller,period);
   expect(result?.current['Tài chính'].GMV).toBe(order.snapshot.goods*2);
   expect((await bestSellers(db,s.shop.id)).find(r=>r.id===order.snapshot.lines[0].product)?.sold).toBe(2);
+  expect((await dashboard(db,s.manager,period))?.current['Tài chính']).toBeUndefined();
   expect(result?.previous['Tài chính'].GMV).toBe(0);
   expect((await dashboard(db,{...seller,scope:{kind:'shop',id:crypto.randomUUID()}},period))?.current['Tài chính'].GMV).toBe(0);
   expect(await dashboard(db,{role:'Customer',scope:{kind:'self',id:s.customer.id}},period)).toBeUndefined();
