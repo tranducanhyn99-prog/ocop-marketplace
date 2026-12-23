@@ -85,6 +85,9 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-23 | T52 · Lưu lịch sử xử lý tranh chấp #53 | 30 Vitest với PostgreSQL, lint, build và 4 lượt Playwright desktop/mobile đạt. Xác minh ba vai trò xử lý, từ chối xử lý sai quyền và hoàn một lần khi gửi lặp. | Chờ CI và A review. | A đối chiếu lịch sử và phần được hoàn trên PR. |
 | 2026-12-23 | T60 · Nhận #61 và sửa biểu đồ đóng góp HTX | Đã kiểm tra 6/2 theo lô, 5/3 theo phân bổ kế toán, đổi kỳ và giữ lịch sử khi ngừng liên kết. PostgreSQL migrate/seed, 120 Vitest, lint, build và 4 lượt Playwright local đạt · [desktop](../tests/evidence/TV_B/T60/desktop.png) · [mobile](../tests/evidence/TV_B/T60/mobile.png) | Chờ CI và A review. | A kiểm tra #61 trước khi hợp nhất vào dev. |
 
+| 2026-12-23 | T54 · Bổ sung bằng chứng hoàn #55 | PostgreSQL riêng 55442: 19 Vitest và 2 Playwright desktop/mobile đạt; build đạt. Kiểm tra thu chung, hủy riêng, ghi hoàn và nhật ký tài chính; ảnh `tests/evidence/TV_B/T54`. | #53 còn mở, PR dựa trên #110; chờ A review, không đóng issue. | A chạy lại và đối chiếu COD, điều chỉnh kỳ sau. |
+| 2026-12-23 | T54 · Đối chiếu COD và kỳ chi #55 | PostgreSQL 55442: `npm test -- tests/after-sales.test.ts tests/finance.test.ts` đạt 20/20. Bổ sung kiểm tra từ chối hoàn COD khi chưa xác minh hoặc sai tham chiếu; hai yêu cầu đồng thời chỉ ghi một khoản hoàn và một nhật ký. Các test hiện có kiểm tra COD chưa thu và điều chỉnh kỳ sau. | PR #112 vẫn chờ review A và phụ thuộc #110; chưa đóng #55. | A chạy lại và review các trường hợp COD, điều chỉnh kỳ đã chi. |
+
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->
