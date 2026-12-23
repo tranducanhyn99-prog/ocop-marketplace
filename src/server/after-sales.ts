@@ -222,6 +222,26 @@ async function replan(db:DB,order:Order,eta:Date) {
   return true;
 }
 
+const ocopMessages = {
+  waiting: 'Chứng nhận OCOP hết hạn. Đã yêu cầu người mua xác nhận lại.',
+  reminder: 'Đã nhắc người mua xác nhận lại sau 12 giờ.',
+  support: 'Đã chuyển CSKH sau 24 giờ chưa có phản hồi.',
+  timeout: 'Đã hủy đơn sau 48 giờ chưa có phản hồi về OCOP.',
+  admin: 'Chứng nhận OCOP bị thu hồi. Đã chuyển quản trị viên.',
+  shipping_notice: 'Chứng nhận OCOP hết hạn. Đã thông báo và tiếp tục giao.',
+  accepted: 'Người mua chọn tiếp tục. Đã kiểm tra lại tuyến và lô đủ điều kiện giao.',
+  unavailable: 'Người mua chọn tiếp tục. Đã hủy đơn vì không thể giao đúng điều kiện.',
+  declined: 'Người mua chọn hủy đơn do OCOP.',
+  released: 'Quản trị viên đã xem xét thu hồi và gỡ tạm dừng.',
+  continue_delivery: 'Quản trị viên đã xem xét thu hồi và cho tiếp tục giao.',
+};
+async function recordOcop(db:DB,order:Order,kind:keyof typeof ocopMessages,at:Date) {
+  await db.insert(dispatchEvents).values({
+    order:order.id, key:`ocop:${+(order.ocopSince ?? at)}:${kind}`,
+    kind:`ocop_${kind}`, at, message:ocopMessages[kind],
+  }).onConflictDoNothing();
+}
+
 export async function reviewOcopOrders(db:DB,now=new Date()) {
   const candidates = await db.select({id:orders.id}).from(orders)
     .where(and(inArray(orders.status,ocopReviewStatuses),sql`${orders.ocopStage} is distinct from 'admin'`,sql`exists (select 1 from jsonb_array_elements(${orders.snapshot}->'lines') l where l ? 'ocop')`));
@@ -232,13 +252,24 @@ export async function reviewOcopOrders(db:DB,now=new Date()) {
     if (!issue || (issue === 'expired' && (order.ocopStage === 'accepted' || afterDelivery.includes(order.status)))) return;
     if (issue === 'revoked' || order.status === 'shipped') {
       const stage = issue === 'revoked' ? 'admin' : 'shipping_notice';
-      if (stage !== order.ocopStage) await tx.update(orders).set({ocopStage:stage,ocopSince:order.ocopSince ?? now}).where(eq(orders.id,id));
+      if (stage !== order.ocopStage) {
+        await tx.update(orders).set({ocopStage:stage,ocopSince:order.ocopSince ?? now}).where(eq(orders.id,id));
+        await recordOcop(tx,order,stage,now);
+      }
       return;
     }
     const since = order.ocopSince ?? now;
     const elapsed = (+now - +since)/hour;
-    if (elapsed >= 48) { await cancelLocked(tx,order,'Hết thời hạn phản hồi OCOP'); return; }
-    await tx.update(orders).set({ocopSince:since,ocopStage:elapsed >= 24 ? 'support' : elapsed >= 12 ? 'reminder' : 'waiting'}).where(eq(orders.id,id));
+    if (elapsed >= 48) {
+      await cancelLocked(tx,order,'Hết thời hạn phản hồi OCOP');
+      await recordOcop(tx,order,'timeout',now);
+      return;
+    }
+    const stage = elapsed >= 24 ? 'support' : elapsed >= 12 ? 'reminder' : 'waiting';
+    if (stage !== order.ocopStage) {
+      await tx.update(orders).set({ocopSince:since,ocopStage:stage}).where(eq(orders.id,id));
+      await recordOcop(tx,order,stage,now);
+    }
   });
   return candidates.length;
 }
@@ -258,6 +289,7 @@ export async function releaseOrderOcopHold(db:DB,grant:Grant,actor:string,id:str
     if (!pending.length) return;
     await tx.insert(events).values(pending.map(cert => ({actor,role:grant.role,target:ocopAuditTarget(cert),before:'admin',after:decision,reason:why})));
     await tx.update(orders).set({ocopStage:null,ocopSince:null}).where(eq(orders.id,id));
+    await recordOcop(tx,order,decision,new Date());
   });
 }
 export async function replyToOcopReview(db:DB,owner:string,id:string,proceed:boolean,now=new Date()) {
@@ -276,8 +308,13 @@ export async function replyToOcopReview(db:DB,owner:string,id:string,proceed:boo
         if (!(error instanceof Invalid)) throw error;
       }
     }
-    if (amendedHours === undefined) { await cancelLocked(tx,order,'Không thể tiếp tục giao hợp lệ sau khi OCOP hết hạn hoặc khách chọn hủy'); return 'cancelled'; }
+    if (amendedHours === undefined) {
+      await cancelLocked(tx,order,'Không thể tiếp tục giao hợp lệ sau khi OCOP hết hạn hoặc khách chọn hủy');
+      await recordOcop(tx,order,proceed ? 'unavailable' : 'declined',now);
+      return 'cancelled';
+    }
     await tx.update(orders).set({ocopStage:'accepted',snapshot:{...order.snapshot,deliveryHours:amendedHours}}).where(eq(orders.id,id));
+    await recordOcop(tx,order,'accepted',now);
     return 'accepted';
   });
 }
