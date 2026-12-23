@@ -88,6 +88,8 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-23 | T54 · Bổ sung bằng chứng hoàn #55 | PostgreSQL riêng 55442: 19 Vitest và 2 Playwright desktop/mobile đạt; build đạt. Kiểm tra thu chung, hủy riêng, ghi hoàn và nhật ký tài chính; ảnh `tests/evidence/TV_B/T54`. | #53 còn mở, PR dựa trên #110; chờ A review, không đóng issue. | A chạy lại và đối chiếu COD, điều chỉnh kỳ sau. |
 | 2026-12-23 | T54 · Đối chiếu COD và kỳ chi #55 | PostgreSQL 55442: `npm test -- tests/after-sales.test.ts tests/finance.test.ts` đạt 20/20. Bổ sung kiểm tra từ chối hoàn COD khi chưa xác minh hoặc sai tham chiếu; hai yêu cầu đồng thời chỉ ghi một khoản hoàn và một nhật ký. Các test hiện có kiểm tra COD chưa thu và điều chỉnh kỳ sau. | PR #112 vẫn chờ review A và phụ thuộc #110; chưa đóng #55. | A chạy lại và review các trường hợp COD, điều chỉnh kỳ đã chi. |
 
+| 2026-12-23 | T65 · Bằng chứng bước đầu #66 | PostgreSQL riêng: 57 Vitest, 2 Playwright desktop/mobile; lint và build đạt. Xem `tests/evidence/TV_B/T65`. | #55 còn mở; chưa đủ các mốc/API và khởi động lại quy trình. | Bổ sung kiểm thử còn thiếu trước khi gửi A nghiệm thu. |
+
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->
