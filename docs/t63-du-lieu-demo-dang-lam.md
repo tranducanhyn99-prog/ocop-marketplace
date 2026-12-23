@@ -1,6 +1,6 @@
 # T63 · Dữ liệu demo đang triển khai
 
-Chỉ dùng dữ liệu giả lập. Đây chưa phải bộ nghiệm thu P0: chưa có đủ kịch bản thường và năm ngoại lệ, chưa khôi phục tệp riêng và ảnh mẫu, chưa kiểm tra toàn bộ 12 vai trò và chưa tích hợp T65. Không sử dụng bộ này làm bằng chứng hoàn thành ticket.
+Chỉ dùng dữ liệu giả lập. Đây chưa phải bộ nghiệm thu P0: chưa có đủ kịch bản thường và năm ngoại lệ, chưa khôi phục tệp riêng và ảnh mẫu, chưa kiểm tra đầy đủ quyền theo từng phạm vi và chưa tích hợp T65. Không sử dụng bộ này làm bằng chứng hoàn thành ticket.
 
 ## Chạy thử cục bộ
 
@@ -20,3 +20,5 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npx playwright test -c pla
 Tài khoản giả lập `demo-buyer@example.org`, mật khẩu giả lập `MienViet-demo-2026`. Bộ test reset DB **hai lần**. Dừng DB bằng `docker compose -p mienviet-t63 down`; chỉ dùng `down -v` nếu muốn xóa toàn bộ dữ liệu demo.
 
 Kiểm tra ngày 2026-12-23: reset hai lần cùng 15 gian hàng, 90 sản phẩm, 200 đơn, tổng thu 10.000.000 đồng và không có chênh lệch giữa lượng nhận, tồn, xuất trong dữ liệu mẫu. Playwright đã kiểm tra tìm kiếm và đăng nhập trên desktop và mobile; ảnh nằm trong `tests/evidence/TV_B/T63`. Đây không phải kiểm thử luồng đặt hàng, thanh toán, quyền hoặc ngoại lệ.
+
+Playwright bổ sung `tests/demo-e2e/roles.spec.ts`: 24 lượt desktop/mobile đạt cho khách chưa đăng nhập, chọn đủ 11 vai trò tài khoản và từ chối người mua tải báo cáo tài chính. Kiểm tra này chưa thay thế kiểm thử vượt quyền theo gian hàng/HTX hoặc T65.
