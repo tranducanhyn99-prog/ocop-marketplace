@@ -79,3 +79,36 @@ it('scopes open returns to the active order staff for each shop until handoff',a
   await sellerCaseResponse(db,a.s.shop.id,a.entry.id,'Chuyển xử lý');
   expect((await inbox(db,grant,support.id)).find(n=>n.message.includes(a.s.id))?.people).toEqual([]);
 });
+
+it('shares one assignee per pending review without sharing read state or stale grants',async()=>{
+  const {reserveNotice}=await import('../src/server/notice-reservations');
+  const {applications,users}=await import('../src/server/schema');
+  const {eq}=await import('drizzle-orm');
+  const a=await buyer(email(),'Moderator'), b=await buyer(email(),'Moderator');
+  const grant={role:'Moderator',scope:{kind:'platform'}} as const;
+  const apps=await db.insert(applications).values([a,b].map(u=>({owner:u.id,state:'pending',profile:{},files:{}}))).returning();
+  const keys=apps.map(app=>'review/'+app.id+'/pending');
+  const list=async(id:string)=>(await inbox(db,grant,id)).filter(n=>keys.includes(n.queueKey??''));
+  const initial=await list(a.id);
+  expect(initial).toHaveLength(2);
+  expect(initial.every(n=>n.people.length===0)).toBe(true);
+  await markRead(db,grant,a.id,initial[0].key);
+  const support=await buyer(email(),'SupportStaff');
+  expect(await reserveNotice(db,keys[0],support.id,'SupportStaff')).toBe(false);
+  expect(await reserveNotice(db,keys[0],support.id,'Moderator')).toBe(false);
+  const results=await Promise.all([a,b].map(u=>reserveNotice(db,keys[0],u.id,'Moderator')));
+  expect(results.sort()).toEqual([false,true]);
+  const assigned=(await list(b.id)).find(n=>n.queueKey===keys[0])!;
+  expect(assigned.read).toBe(false);
+  expect(assigned.people).toHaveLength(1);
+  const winner=assigned.people[0].id;
+  expect([a.id,b.id]).toContain(winner);
+  expect((await list(a.id)).find(n=>n.queueKey===keys[0])?.people[0].id).toBe(winner);
+  expect((await list(b.id)).find(n=>n.queueKey===keys[1])?.people).toEqual([]);
+  await db.update(users).set({platform:null}).where(eq(users.id,winner));
+  const other=winner===a.id?b.id:a.id;
+  expect((await list(other)).every(n=>!n.people.length)).toBe(true);
+  expect(await reserveNotice(db,keys[0],winner,'Moderator')).toBe(false);
+  expect(await reserveNotice(db,keys[0],other,'Moderator')).toBe(true);
+  expect((await list(other)).find(n=>n.queueKey===keys[0])?.people[0].id).toBe(other);
+});

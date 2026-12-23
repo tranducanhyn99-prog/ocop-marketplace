@@ -312,6 +312,14 @@ export const sanctionOrders=pgTable('sanction_order',{
  sanction:uuid().notNull().references(()=>sanctions.id),order:uuid().notNull().references(()=>checkoutOrders.id),note:text()
 },t=>[uniqueIndex('sanction_order_once').on(t.sanction,t.order)]);
 
+// Shared work is keyed by resource and workflow stage, independently of each reader.
+export const noticeAssignments = pgTable('notice_assignment', {
+  key: text().primaryKey(),
+  owner: uuid().notNull().references(() => users.id),
+  role: text().notNull(),
+  claimedAt: timestamp({withTimezone:true}).notNull().defaultNow(),
+});
+
 export const noticeReads = pgTable('notice_read', {
   owner: uuid().notNull().references(() => users.id),
   key: text().notNull(),

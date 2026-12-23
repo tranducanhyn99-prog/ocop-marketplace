@@ -1,7 +1,7 @@
 import { expect,test } from '@playwright/test';
 import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
-import { applications,users } from '../../src/server/schema';
+import { applications,noticeAssignments,users } from '../../src/server/schema';
 
 test('moderator filters and reads one alert, only system administrator sees settings',async ({page,context,baseURL})=>{
   const url=process.env.TEST_DATABASE_URL;
@@ -81,5 +81,51 @@ test('admin exports all eight reports and a buyer cannot reuse their URLs',async
     }
     await context.addCookies([{name:'mv-active-role',value:'Customer:self:'+admin.id,url:baseURL!}]);
     for(const path of urls) expect((await context.request.get(path)).status()).toBe(404);
+  } finally {await close();}
+});
+
+test('shared platform queue separates moderators and outstanding work',async({page,context,baseURL},info)=>{
+  const url=process.env.TEST_DATABASE_URL;
+  if(!url || url!==process.env.DATABASE_URL || !['/mienviet_test','/mienviet_ci'].includes(new URL(url).pathname)) throw Error('Dedicated database required');
+  const {db,close}=connectDb(url);
+  try {
+    const staff=await db.insert(users).values([1,2].map(()=>({
+      email:crypto.randomUUID()+'@example.org',verified:true,platform:'Moderator'
+    }))).returning();
+    const apps=await db.insert(applications).values([...staff,staff[0]].map(u=>({
+      owner:u.id,state:'pending',profile:{},files:{}
+    }))).returning();
+    await db.insert(noticeAssignments).values(staff.map((u,i)=>({
+      key:'review/'+apps[i].id+'/pending',role:'Moderator',owner:u.id
+    })));
+    const row=(i:number)=>page.getByRole('article').filter({hasText:'Hồ sơ #'+apps[i].id+' chờ duyệt'});
+    const filter=async(person:string)=>{
+      await page.getByLabel('Người phụ trách').selectOption(person);
+      await page.getByRole('button',{name:'Lọc thông báo'}).click();
+      await expect(page).toHaveURL(url=>url.searchParams.get('person')===person);
+    };
+    for(const u of staff){
+      await context.addCookies([{name:'mv-session',value:await issue(db,u.id,'session'),url:baseURL!},
+        {name:'mv-active-role',value:'Moderator:platform:',url:baseURL!}]);
+      await page.goto('/thong-bao');
+      await expect(row(2)).toContainText('Chưa có người nhận');
+      for(const i of [0,1]){
+        await filter(staff[i].id);
+        await expect(row(i)).toContainText(staff[i].id.slice(0,8));
+        await expect(row(1-i)).toHaveCount(0);
+        await expect(row(2)).toHaveCount(0);
+      }
+      await page.screenshot({path:info.outputPath('queue-filter.png'),fullPage:true});
+      await filter('claimed');
+      await expect(row(0)).toHaveCount(1);
+      await expect(row(1)).toHaveCount(1);
+      await expect(row(2)).toHaveCount(0);
+      await filter('unclaimed');
+      await expect(row(2)).toBeVisible();
+      await expect(row(0)).toHaveCount(0);
+      await expect(row(1)).toHaveCount(0);
+      await filter('');
+      for(const i of [0,1,2]) await expect(row(i)).toHaveCount(1);
+    }
   } finally {await close();}
 });
