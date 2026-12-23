@@ -6,7 +6,7 @@ import { orderFinance } from './finance';
 import { provinces } from './provinces';
 import { reportPeriod, type ReportPeriod } from './report-period';
 import { activity, applications, certificateRequests, checkoutBatches, checkoutOrders, inventoryLots, orderCases,
-  productCertificates, products, productSkus, refunds, settlementItems, shops, users } from './schema';
+  productCertificates, products, productSkus, productViews, refunds, settlementItems, shops, users } from './schema';
 import { kinds } from './seller';
 
 const day=86400000;
@@ -93,7 +93,15 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
     const placed=orders.filter(o=>within(o.created));
     const delivered=placed.filter(o=>within(o.delivered)).length;
     metrics['Đơn hàng']={'Tổng đơn':orders.length,'Đơn mới':placed.length,'Hoàn thành':orders.filter(o=>within(o.completed)).length,
-      'Đơn mới đã hủy':placed.filter(o=>o.status==='cancelled').length,'Giao thành công (%)':placed.length?100*delivered/placed.length:0};
+      'Đơn mới đã hủy':placed.filter(o=>o.status==='cancelled').length,};
+    const funnel=metrics['Đơn hàng'];
+    if (placed.length) funnel['Giao thành công (%)']=100*delivered/placed.length;
+    if (admin || role==='Seller') {
+      const views=await db.$count(productViews,and(gte(productViews.at,p.start),lt(productViews.at,p.end),
+        shop ? eq(productViews.shop,shop) : undefined));
+      funnel['Lượt xem sản phẩm']=views;
+      if (views) funnel['Đặt hàng trên lượt xem (%)']=100*placed.length/views;
+    }
     const cases=await db.select({entry:orderCases}).from(orderCases).innerJoin(checkoutOrders,eq(orderCases.order,checkoutOrders.id))
       .where(and(gte(orderCases.createdAt,p.start),lt(orderCases.createdAt,p.end),shop?eq(checkoutOrders.shop,shop):undefined));
     const resolved=cases.filter(c=>within(c.entry.resolvedAt));

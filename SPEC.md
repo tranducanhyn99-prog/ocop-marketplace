@@ -253,7 +253,7 @@ Hủy trước bàn giao, giao đủ, truy ngược lô, xử lý khiếu nại 
 | [T58 · #59](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/59) | B | Đối soát và mô phỏng chi trả hằng tuần | T56 |
 | [T59 · #60](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/60) | A | Dashboard theo vai trò và so sánh kỳ | T49, T53, T56 |
 | [T60 · #61](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/61) | B | Đối chiếu đóng góp theo thành viên HTX | T21, T47, T56 |
-| [T61 · #62](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/62) | A | Xuất tám báo cáo vận hành và kiểm duyệt | T50, T55, T57, T59 |
+| [T61 · #62](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/62) | A | Xuất tám báo cáo vận hành và kiểm duyệt, gồm tỷ lệ giao đủ và đặt hàng trên lượt xem | T50, T55, T57, T59 |
 | [T62 · #63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63) | B | Xuất sáu báo cáo tài chính, HTX, kho và hậu mãi | T58, T60 |
 
 ### Phase 10

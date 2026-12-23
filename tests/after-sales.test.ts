@@ -316,3 +316,38 @@ it('settles late COD only after the one approved partial refund completes',async
     throw rollback;
   })).rejects.toBe(rollback);
 });
+
+it('tracks two shipments from one cooperative independently on replay',async()=>{
+  const s=await sample(true);
+  const first=s.order.id, second=s.other!.id;
+  for(const id of [first,second]) {
+    await dispatch(db,s.shop.id,id,'confirm','confirm');
+    await dispatch(db,s.shop.id,id,'ship','ship');
+  }
+  const now=Date.now();
+  const deliver=(id:string,delay:number)=>dispatch(db,s.shop.id,id,'deliver','deliver',new Date(now+delay*hour));
+  await deliver(first,1);
+  await deliver(first,2);
+  const read=async()=> (await listCheckouts(db,s.customer.id))[0].orders;
+  expect((await read()).find(o=>o.id===second)?.status).toBe('shipped');
+  await deliver(second,3);
+  const orders=await read();
+  expect(orders.find(o=>o.id===first)?.deliveredAt).toEqual(new Date(now+hour));
+  expect(orders.find(o=>o.id===second)?.deliveredAt).toEqual(new Date(now+3*hour));
+});
+
+it('routes a post-deadline safety report even when the purchase certificate has expired',async()=>{
+  const s=await sample(false,true);
+  await confirmSellerOrder(db,s.shop.id,s.order.id);
+  await fulfillOrder(db,s.shop.id,s.order.id);
+  await deliverOrder(db,s.shop.id,s.order.id);
+  await confirmReceived(db,s.customer.id,s.order.id);
+  const later=new Date(Date.now()+72*hour);
+  const entry=await openCase(db,s.customer.id,s.order.id,s.items[0].sku.id,1,'Cảnh báo an toàn',true,undefined,later);
+  expect(entry).toMatchObject({kind:'safety',status:'support',quantity:1});
+  expect((await orderFinance(db,s.shop.id))[0].blocked).toBe(true);
+  await resolveCase(db,entry.id,'escalate','Chuyển quản trị',0);
+  await expect(resolveCase(db,entry.id,'approve','Thiếu quyền',0)).rejects.toThrow();
+  await resolveCase(db,entry.id,'approve','Hoàn phần bị ảnh hưởng',0,true);
+  expect(await listRefunds(db,s.order.id)).toMatchObject([{goods:115000}]);
+});

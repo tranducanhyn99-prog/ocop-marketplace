@@ -239,6 +239,13 @@
       "when": 1797991223704,
       "tag": "0033_dashboard_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797992313194,
+      "tag": "0034_product_views",
+      "breakpoints": true
     }
   ]
 }

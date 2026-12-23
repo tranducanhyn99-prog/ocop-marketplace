@@ -32,7 +32,7 @@ test('moderator filters and reads one alert, only system administrator sees sett
   } finally {await close();}
 });
 
-test('dashboard compares Vietnam periods and denies forged scope',async({context,page,baseURL})=>{
+test('dashboard compares Vietnam periods and denies forged scope',async({context,page,baseURL},info)=>{
   const url=process.env.TEST_DATABASE_URL;
   if(!url || url!==process.env.DATABASE_URL || !['/mienviet_test','/mienviet_ci'].includes(new URL(url).pathname)) throw Error('Dedicated database required');
   const {db,close}=connectDb(url);
@@ -48,6 +48,8 @@ test('dashboard compares Vietnam periods and denies forged scope',async({context
     await expect(page).toHaveURL(/range=week/);
     await expect(page.getByText('GMV',{exact:true})).toBeVisible();
     await expect(page.getByText(/So với/)).toBeVisible();
+    await expect(page.getByText(/Đặt hàng trên lượt xem/)).toBeVisible();
+    await page.screenshot({path:info.outputPath('dashboard.png'),fullPage:true});
     const res=await context.request.get('/api/tong-quan?range=week');
     expect(res.ok()).toBeTruthy();
     expect((await res.json()).current['Tài chính'].GMV).toBeGreaterThanOrEqual(0);

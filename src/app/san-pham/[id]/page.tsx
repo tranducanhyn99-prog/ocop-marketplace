@@ -11,6 +11,7 @@ import { offer } from '../../../server/offers';
 import { listDeliveryRoutes } from '../../../server/delivery';
 import { provinces, validProvince } from '../../../server/provinces';
 import { AddToCart } from '../../dat-hang/cart';
+import { VisibleProduct } from './VisibleProduct';
 import { CopyProductLink } from './share';
 import '../../tai-khoan/style.css';
 import './detail.css';
@@ -53,6 +54,7 @@ export default async function Page({
     : undefined;
   return (
     <main className="account harvest">
+      <VisibleProduct key={id} product={id}/>
       <nav>
         <Link href="/tim-kiem">← Tìm đặc sản</Link>
         <Link href="/dat-hang">Giỏ hàng</Link>

@@ -324,3 +324,10 @@ export const activity = pgTable('dashboard_activity', {
   lot: uuid().references(()=>inventoryLots.id),
   at: timestamp({withTimezone:true}).notNull().defaultNow(),
 });
+
+export const productViews = pgTable('product_view', {
+  id: uuid().primaryKey(),
+  product: uuid().notNull().references(()=>products.id),
+  shop: uuid().notNull().references(()=>shops.id),
+  at: timestamp({withTimezone:true}).notNull().defaultNow(),
+});

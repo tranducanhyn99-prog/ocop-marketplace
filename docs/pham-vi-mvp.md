@@ -457,6 +457,8 @@ Người dùng có thể chọn hôm nay, 7 ngày, 30 ngày, tháng, quý, năm 
 | Hậu mãi | Khiếu nại mới, tỷ lệ đổi trả và thời gian xử lý trung bình. |
 | Địa phương | Bảng và biểu đồ doanh thu, sản lượng, số HTX và sản phẩm theo tỉnh, thành phố. |
 
+Dashboard và báo cáo đơn hàng hiển thị hai tỷ lệ theo cùng kỳ và phạm vi gian hàng. Tỷ lệ giao thành công lấy số đơn tạo và giao đủ trong kỳ chia số đơn được tạo trong kỳ. Tỷ lệ đặt hàng trên lượt xem lấy số đơn được tạo trong kỳ chia tổng lượt mở trang chi tiết sản phẩm công khai trong kỳ. Một lần mở chỉ ghi nhận khi trang hiển thị. Gửi lại cùng mã lượt xem chỉ tính một lần. Nếu mẫu số bằng 0, hiển thị “Chưa đủ dữ liệu”. Lượt xem bắt đầu ghi từ migration 0034. Một lần mua có thể tạo nhiều đơn nên tỷ lệ đặt hàng trên lượt xem có thể vượt 100%.
+
 Khi một lần đặt hàng tạo nhiều đơn, sàn tính giá trị hàng hóa theo từng đơn giao thành công. Mỗi đơn chỉ được tính một lần, kể cả khi người mua thanh toán chung. Trong P1, sàn cập nhật theo thời gian thực các chỉ số vận hành quan trọng và bổ sung bản đồ Việt Nam tương tác theo doanh thu, vùng sản xuất và mật độ HTX.
 
 ### Kiểm duyệt hồ sơ và sản phẩm (96–100)

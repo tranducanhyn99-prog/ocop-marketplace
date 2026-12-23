@@ -39,7 +39,10 @@ export async function readOperational(db:DB,grant:Grant,kind:Kind,p:ReportPeriod
       rows:Object.entries(data.regions).map(([name,r])=>[name,r.products,r.coops,r.units,r.revenue])};
     const rows=Object.entries(data.metrics).filter(([group])=>kind==='overview'||group==='Đơn hàng')
       .flatMap(([group,metrics])=>Object.entries(metrics).map(([label,value])=>[group,label,Number(value.toFixed(2))]));
-    return {title,caption:caption+(kind==='orders'?' · Chuyển đổi từ đơn tạo trong kỳ sang giao đủ trong kỳ':' · Trạng thái kho và hồ sơ hiện tại'),
+    for (const key of ['Giao thành công (%)','Đặt hàng trên lượt xem (%)']) {
+      if (!(key in data.metrics['Đơn hàng'])) rows.push(['Đơn hàng',key,'Chưa đủ dữ liệu']);
+    }
+    return {title,caption:caption+(kind==='orders'?' · Đơn giao đủ / đơn mới và đơn mới / lượt xem sản phẩm trong kỳ':' · Trạng thái kho và hồ sơ hiện tại'),
       headers:['Nhóm','Chỉ số','Giá trị'],rows};
   }
   if(kind==='ocop') {

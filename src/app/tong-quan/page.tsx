@@ -33,11 +33,16 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       <p>Cập nhật mỗi 5 phút. Số dư kho và trạng thái hồ sơ dùng dữ liệu hiện tại. Đăng ký, đăng nhập và lượt quét theo kỳ chỉ tính từ khi có nhật ký.</p>
       {Object.entries(data.current).map(([group,metrics])=><section key={group}>
         <h2>{group}</h2>
+        {group==='Đơn hàng' && <>
+          {!metrics['Đơn mới'] && <p>Giao thành công · Chưa đủ dữ liệu</p>}
+          {metrics['Lượt xem sản phẩm']===0 && <p>Đặt hàng trên lượt xem · Chưa đủ dữ liệu</p>}
+          {'Lượt xem sản phẩm' in metrics && <p>Tính theo số đơn mới và lượt mở trang sản phẩm trong kỳ. Một lần đặt có thể tách thành nhiều đơn.</p>}
+        </>}
         <dl>{Object.entries(metrics).map(([label,value])=>{
           const before=data.previous[group]?.[label];
           const diff=value-before;
           return <div key={label}><dt>{label}</dt><dd><strong>{number(value)}{group==='Tài chính'?' đ':''}</strong>
-            <small>Chênh lệch {signed(diff)}{before>0?' ('+signed(diff/before*100)+'%)':''}</small></dd></div>;
+            {before!==undefined && <small>Chênh lệch {signed(diff)}{before>0?' ('+signed(diff/before*100)+'%)':''}</small>}</dd></div>;
         })}</dl>
       </section>)}
       {data.top.length>0 && <section><h2>Bán chạy theo số lượng giao</h2><ol>
