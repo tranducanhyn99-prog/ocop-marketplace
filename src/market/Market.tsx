@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { QueryClient, useQuery } from '@tanstack/react-query';
 import {
@@ -181,7 +182,7 @@ export default function Market() {
         </div>
         <nav className="wrap links" aria-label="Khu vực">
           <a href="/tim-kiem">Tìm trong danh mục đã công bố</a>
-          <a href="/bo-suu-tap">Bộ sưu tập đặc sản</a>
+          <Link href="/bo-suu-tap">Bộ sưu tập đặc sản</Link>
           {(['Trang chủ', 'Khám phá'] as const).map((v) => (
             <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
               {v}
