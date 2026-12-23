@@ -5,7 +5,8 @@ const localTest = config({ path: '.env.test.local', processEnv: {}, quiet: true 
 process.env.TEST_DATABASE_URL ??= localTest?.DATABASE_URL ?? '';
 process.env.DATABASE_URL ??= process.env.TEST_DATABASE_URL;
 
-const baseURL = 'http://127.0.0.1:3100';
+const port = Number(process.env.PLAYWRIGHT_PORT || 3100);
+const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -20,7 +21,7 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: 'npm run start -- --hostname 127.0.0.1 --port 3100',
+    command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
     env: { MV_DEMO_OTP: '1' },
     url: baseURL,
   },
