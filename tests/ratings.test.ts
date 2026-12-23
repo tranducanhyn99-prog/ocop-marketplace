@@ -54,3 +54,27 @@ it('withholds unapproved photos and rejects a sixth attachment', async () => {
   await respond(db, grant, row.id, 'publish', 'Ảnh hợp lệ', row.version.toISOString());
   expect((await feedback(db, s.product.id))[0].photos).toBe(5);
 });
+
+it('counts only orders received for confirmation in one shop’s cancellation rate',async()=>{
+  const {reputation}=await import('../src/server/ratings');
+  const {orderTick}=await import('../src/server/dispatch');
+  const {cancelOrder}=await import('../src/server/after-sales');
+  const {checkoutOrders}=await import('../src/server/schema');
+  const s=await placed();
+  const original=await s.current();
+  const [confirmed,withdrawn]=await db.insert(checkoutOrders).values(
+    ['allocated','held_cod','expired','held_online'].map(status=>({
+      batch:original.batch,shop:s.shop.id,status,total:original.total,snapshot:{
+        ...original.snapshot,method:status==='held_cod'||status==='allocated'?'cod' as const:'vietqr' as const
+      },sellerConfirmedAt:status==='allocated'?new Date():null
+    }))
+  ).returning();
+  await cancelOrder(db,s.customer.id,withdrawn.id);
+  await orderTick(db,s.id,s.at(6));
+  await orderTick(db,s.id,s.at(7));
+  expect(confirmed.sellerConfirmedAt).toBeTruthy();
+  expect(await reputation(db,s.shop.id)).toContain('Hủy do quá hạn xác nhận · 50% (1/2)');
+  const other=await placed();
+  await cancelOrder(db,other.customer.id,other.id);
+  expect(await reputation(db,other.shop.id)).toContain('Hủy do quá hạn xác nhận · Chưa đủ dữ liệu');
+});
