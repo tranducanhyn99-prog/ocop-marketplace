@@ -68,15 +68,18 @@ export async function cancelOrder(db:DB,owner:string,id:string) {
   await db.transaction(async tx => cancelLocked(tx,await buyerOrder(tx,owner,id),'Hủy riêng đơn trước bàn giao'));
 }
 
+import { settings } from './settings';
+
 async function routeFor(db:DB,order:Order,province:string,now:Date) {
   requireThat(validProvince(province),'Tỉnh/thành không hợp lệ.');
   const [route] = await db.select().from(deliveryRoutes).where(and(eq(deliveryRoutes.shop,order.shop),eq(deliveryRoutes.province,province),eq(deliveryRoutes.service,order.snapshot.service))).for('share');
-  requireThat(route,'Không hỗ trợ giao ở địa chỉ mới.');
+  const rules=await settings(db);
+  requireThat(route && route.hours<=rules.maxHours,'Không hỗ trợ giao ở địa chỉ mới.');
   for (const line of order.snapshot.lines) {
     const [p] = await db.select({published:products.published}).from(products).where(eq(products.id,line.product));
     requireThat(p?.published && p.published.transport !== 'cold' && route.hours <= (p.published.maxDeliveryHours ?? 48),'Không thể giao đúng thời gian cho SKU.');
   }
-  return {hours:route.hours,eta:new Date(+now + route.hours*hour),fee:baseRate(route,order.snapshot.deliveryClass) + Math.ceil(order.snapshot.lines.reduce((sum,l) => sum + l.grams*l.quantity,0)/1000)*route.feePerKg};
+  return {hours:route.hours,eta:new Date(+now + route.hours*hour),fee:rules.extraFee+baseRate(route,order.snapshot.deliveryClass) + Math.ceil(order.snapshot.lines.reduce((sum,l) => sum + l.grams*l.quantity,0)/1000)*route.feePerKg};
 }
 async function remainingLines(db:DB,order:Order) {
   const adjusted = await db.select({sku:cases.sku,quantity:cases.quantity}).from(cases)
@@ -361,7 +364,7 @@ export async function openCase(db:DB,owner:string,id:string,sku:string,quantity:
     requireThat(quantity <= (eligible.quantities.get(sku) ?? 0),'Số lượng vượt phần còn có thể đổi trả.');
     const group = order.snapshot.deliveryClass ?? 'regular';
     const defaults = {fresh:24,fragile:72,regular:168};
-    const window = Number(process.env[`MV_RETURN_${group.toUpperCase()}_HOURS`] ?? defaults[group]);
+    const window = order.snapshot.returnHours ?? Number(process.env[`MV_RETURN_${group.toUpperCase()}_HOURS`] ?? defaults[group]);
     requireThat(Number.isFinite(window) && window > 0,'Cấu hình hạn đổi trả không hợp lệ.');
     const status = safety || +now >= +eligible.receivedAt + window*hour ? 'support' : 'open';
     const evidence = file?.size ? await writeCaseEvidence(file) : undefined;

@@ -4,7 +4,8 @@ import { eq } from 'drizzle-orm';
 import { applications } from '../../server/schema';
 import { database } from '../../server/account';
 import { viewer } from '../../server/session';
-import { overdue, labels } from '../../server/review';
+import { settings } from '../../server/settings';
+import { labels } from '../../server/review';
 import { attachments, fields } from '../../server/seller';
 import { decision } from '../ban-hang/decision';
 import { provinces } from '../../server/provinces';
@@ -14,6 +15,8 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
     q = await searchParams;
   if (!u || (u.platform !== 'Moderator' && u.platform !== 'Admin')) redirect('/tai-khoan');
   const state = u.platform === 'Admin' ? 'appeal' : 'pending';
+  const rules=await settings(database());
+  const now=new Date();
   const list = await database()
     .select()
     .from(applications)
@@ -30,7 +33,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
           <h2>
             {a.profile.kind} · {a.profile.name}
           </h2>
-          {overdue(a.created) && <strong>Quá hạn 48 giờ</strong>}
+          {(+now - +a.created >= rules.review*3600000) && <strong>Quá hạn {rules.review} giờ</strong>}
           {a.reason && <p>{a.reason}</p>}
           <p>Tỉnh/thành sản xuất · {provinces[a.profile.province] ?? 'Chưa khai báo'}</p>
           {Object.entries(fields).map(([k, label]) => (

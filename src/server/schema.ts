@@ -310,3 +310,9 @@ export const sanctions=pgTable('sanction',{
 export const sanctionOrders=pgTable('sanction_order',{
  sanction:uuid().notNull().references(()=>sanctions.id),order:uuid().notNull().references(()=>checkoutOrders.id),note:text()
 },t=>[uniqueIndex('sanction_order_once').on(t.sanction,t.order)]);
+
+export const noticeReads = pgTable('notice_read', {
+  owner: uuid().notNull().references(() => users.id),
+  key: text().notNull(),
+  readAt: timestamp({withTimezone:true}).notNull().defaultNow(),
+}, t => [uniqueIndex('notice_read_once').on(t.owner,t.key)]);
