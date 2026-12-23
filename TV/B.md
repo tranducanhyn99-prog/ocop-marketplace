@@ -98,3 +98,7 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->
+
+### 2026-12-23 · T65 — bổ sung kiểm thử lối vào sản xuất
+
+PR #116: kiểm thử script hết giữ hàng, quét xác nhận, tự hoàn thành và rà OCOP ở trước/tại/sau hạn trên PostgreSQL riêng đạt 3/3; xem ma trận và lệnh tại `tests/evidence/TV_B/T65/README.md`. Còn thiếu mốc bàn giao qua Server Action và callback phiên Google qua HTTP; tiếp tục giữ trạng thái Chờ review, chưa coi nghiệm thu hoàn tất.

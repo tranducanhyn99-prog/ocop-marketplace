@@ -38,3 +38,22 @@ docker stop mienviet-t65-restart
 ```
 
 Còn thiếu trước/tại/sau qua lối vào sản xuất cho giữ hàng, bàn giao và OCOP; xác nhận và hoàn thành cũng chưa chạy qua script sản xuất. Chưa bổ sung kiểm thử phiên Google/email qua HTTP. Không coi T65 hoàn tất hoặc đã review.
+
+### Ma trận bổ sung ngày 2026-12-23
+
+PostgreSQL 17 cô lập trên cổng 32769, DB `mienviet_test`; thời gian của tiến trình script được cố định bằng preload chỉ dành cho test, không sửa script hay API sản xuất. Mỗi lần gọi là tiến trình riêng.
+
+| Tiêu chí | Bằng chứng | Kết quả |
+| --- | --- | --- |
+| Giữ hàng trước/tại/sau hạn | `tests/production-t65.test.ts`, `scripts/expire-checkout.ts` | Đạt: `held_online` trước hạn; `expired` tại và sau hạn. |
+| Xác nhận trước/tại/sau hạn | Cùng tệp, `scripts/order-tick.ts` | Đạt: hủy đúng hạn và chạy lại không đổi. |
+| Tự hoàn thành trước/tại/sau hạn | Cùng tệp, `scripts/settle-orders.ts complete` | Đạt: hoàn thành đúng hạn, mốc không đổi khi chạy lại. |
+| OCOP trước/tại/sau hết hiệu lực | Cùng tệp, `scripts/review-ocop-orders.ts` | Đạt: chưa xử lý trước hạn, chuyển `waiting` tại hạn và giữ nguyên sau hạn. |
+| Bàn giao trước/tại/sau hạn | Chưa có kiểm thử mốc qua Server Action | Chưa đạt; kiểm thử cạnh tranh hủy/bàn giao trước đó không thay thế. |
+| Phiên email qua HTTP | `tests/e2e/session-t65.spec.ts` | Đạt 2/2 desktop/mobile: đăng nhập hai trình duyệt và thu hồi cả hai phiên qua ứng dụng; tài khoản xác minh tạo qua fixture DB. |
+| Phiên Google qua HTTP với provider giả | Chưa có kiểm thử callback thành công qua HTTP | Chưa đạt; không dùng bí mật hay provider thật. |
+| Hoàn tiền và chi trả chạy lại | `tests/restart-t65.test.ts` | Đạt ở mức hàm nghiệp vụ qua tiến trình độc lập, theo log trước. |
+
+Lệnh đã chạy: `DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test npm run db:migrate` — đạt; `TEST_DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test npm test -- tests/production-t65.test.ts` — 3/3 đạt. Môi trường test này chỉ chứa dữ liệu giả. Không đánh dấu T65 hoàn tất khi còn các tiêu chí chưa đạt.
+
+`npm run lint` — đạt; `DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test npm run build` — đạt. `DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test TEST_DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:32769/mienviet_test PLAYWRIGHT_PORT=35991 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npm run test:e2e -- tests/e2e/session-t65.spec.ts --workers=1` — 2/2 đạt; lần đầu desktop thất bại do test chưa đợi phản hồi đăng xuất, sau khi chờ thông báo máy chủ cả hai đạt.
