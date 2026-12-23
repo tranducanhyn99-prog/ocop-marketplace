@@ -37,6 +37,25 @@ npm run test:e2e -- tests/e2e/a-checkout.spec.ts tests/e2e/phase-7.spec.ts tests
 
 Ngày 2026-12-22, chạy lại trên PostgreSQL 17 riêng tại `9af9488`. Migration, seed và build đạt. Bộ được chọn đạt **32/32 Vitest** và **8/8 Playwright** trên desktop/mobile. Đây là kết quả của các bài hiện có. Năm ca T66 vẫn cần chạy theo bảng trên trước khi ghi nghiệm thu.
 
+## Giao thiếu chuyển hoàn
+
+Ngày 2026-12-23, A ghép hai commit của B `ed40cac` và `b51e7b3` vào nhánh #102. Dùng [ca giao thiếu](../tests/e2e/short-delivery.spec.ts) để kiểm tra hồi quy khi chạy T66. Ghi kết quả riêng bên cạnh năm ngoại lệ của [#67](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/67).
+
+1. Xuất 3 đơn vị cùng SKU, giao 2 rồi chuyển hoàn. Gửi lại sự kiện thất bại cùng khóa. Trên trang đơn hàng của khách, kiểm tra đúng một tra soát cho 1 đơn vị thiếu, trạng thái đang chuyển hoàn và nút xác nhận nhận đủ đã ẩn.
+2. Gửi yêu cầu trả 2 đơn vị đã nhận. Kiểm tra hồ sơ hậu mãi tách khỏi tra soát giao thiếu và COD chưa thu không hiện khoản hoàn. Chạy trên desktop và mobile. Ca hiện có tạo sự kiện vận chuyển qua hàm nghiệp vụ và thao tác trả hàng qua giao diện.
+3. Đối chiếu [kiểm thử COD và VietQR](../tests/dispatch.test.ts) cho yêu cầu trả 3 bị từ chối, gửi lặp, chặn tự hoàn thành và chặn đối soát. Khi kiểm tra dữ liệu cũ, ghi riêng đơn thiếu hồ sơ vì bản vá chỉ tạo tra soát lúc chuyển trạng thái.
+
+### Đối chiếu T61
+
+Theo [bàn giao của B tại #62](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/62#issuecomment-7958516280), dùng cùng kỳ, gian hàng và SKU trên dashboard T59, báo cáo đơn hàng và báo cáo giao vận T61. Đối chiếu cả Excel và PDF.
+
+| Ca | Xuất kho | Thực giao | Thiếu khi chuyển hoàn | Đơn giao đủ |
+| --- | ---: | ---: | ---: | ---: |
+| Nhận 2 rồi chuyển hoàn phần thiếu | 3 | 2 | 1 | 0 |
+| Giao lại thành công, nhận đủ 3 | 3 | 3 | 0 | 1 |
+
+Đọc số xuất từ `shippedLots`. Với đơn chuyển hoàn sau giao thiếu, lấy số thực giao lũy kế theo SKU từ `dispatchEvents.actual` của lần `short` cuối. Thử hai lần báo lũy kế 1 rồi 2 và phát lại sự kiện cuối, kết quả vẫn là 2. Khi giao lại thành công, dùng kết quả giao đủ. Đối chiếu tiền thực thu và hoàn riêng với dữ liệu tài chính của B. Kiểm tra tổng theo đơn để nhiều sự kiện và hồ sơ không làm tăng số đơn.
+
 ## Điều kiện tiếp tục T57, T59 và T61
 
 Mục **Blocked by** trên GitHub khớp với SPEC. Các Issue chặn trực tiếp trong bảng đều đang mở tại lần kiểm tra này. Khi các Issue chặn được đóng, đồng bộ `dev` và xác nhận các nguồn bên dưới trên bản tích hợp đã review trước khi triển khai từng ticket.
