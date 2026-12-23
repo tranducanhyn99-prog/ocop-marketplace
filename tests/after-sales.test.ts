@@ -351,3 +351,29 @@ it('routes a post-deadline safety report even when the purchase certificate has 
   await resolveCase(db,entry.id,'approve','Hoàn phần bị ảnh hưởng',0,true);
   expect(await listRefunds(db,s.order.id)).toMatchObject([{goods:115000}]);
 });
+
+it('preserves seller, support and admin decisions after a partial refund', async () => {
+  const s = await sample();
+  await confirmSellerOrder(db,s.shop.id,s.order.id);
+  await fulfillOrder(db,s.shop.id,s.order.id);
+  await deliverOrder(db,s.shop.id,s.order.id);
+  await confirmReceived(db,s.customer.id,s.order.id);
+  const entry = await openCase(db,s.customer.id,s.order.id,s.items[0].sku.id,1,'Đề nghị trả một hộp',false);
+  const seller = { actor:s.shop.owner, role:'Seller' } as const;
+  const support = { actor:(await buyer(email())).id, role:'SupportStaff' } as const;
+  const admin = { actor:(await buyer(email())).id, role:'Admin' } as const;
+  await expect(sellerCaseResponse(db,crypto.randomUUID(),entry.id,'Gian hàng khác',seller)).rejects.toThrow();
+  await sellerCaseResponse(db,s.shop.id,entry.id,'Cần xem lại bằng chứng',seller);
+  await resolveCase(db,entry.id,'escalate','Hai bên chưa thống nhất',0,false,support);
+  await expect(resolveCase(db,entry.id,'approve','Thiếu quyền phân xử',0,false,support)).rejects.toThrow();
+  const approve = () => resolveCase(db,entry.id,'approve','Chấp nhận trả một hộp',0,true,admin);
+  await Promise.all([approve(),approve()]);
+  const history = await db.select().from(events).where(eq(events.target,`case/${entry.id}`)).orderBy(events.id);
+  expect(history).toMatchObject([
+    {...seller,before:'open',after:'support',reason:'Cần xem lại bằng chứng'},
+    {...support,before:'support',after:'admin',reason:'Hai bên chưa thống nhất'},
+    {...admin,before:'admin',after:'approved',reason:'Chấp nhận trả một hộp'},
+  ]);
+  expect(history.every(event=>event.at instanceof Date)).toBe(true);
+  expect(await listRefunds(db,s.order.id)).toMatchObject([{case:entry.id,goods:115000,shipping:0}]);
+});
