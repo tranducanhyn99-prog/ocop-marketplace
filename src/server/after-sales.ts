@@ -372,7 +372,14 @@ export async function openCase(db:DB,owner:string,id:string,sku:string,quantity:
   });
 }
 
-export async function resolveCase(db:DB,id:string,decision:'approve'|'decline'|'escalate',reason:string,shipping:number,admin=false) {
+type CaseActor = { actor:string; role:Grant['role'] };
+const caseTarget = (id:string) => `case/${id}`;
+
+async function recordCaseDecision(db:DB,id:string,before:string,after:string,reason:string,actor?:CaseActor) {
+  if (actor) await db.insert(events).values({...actor,target:caseTarget(id),before,after,reason});
+}
+
+export async function resolveCase(db:DB,id:string,decision:'approve'|'decline'|'escalate',reason:string,shipping:number,admin=false,actor?:CaseActor) {
   ids(id);
   requireThat(reason.trim() && reason.length <= 500 && Number.isSafeInteger(shipping) && shipping >= 0,'Quyết định hoặc phí giao không hợp lệ.');
   return db.transaction(async tx => {
@@ -382,7 +389,12 @@ export async function resolveCase(db:DB,id:string,decision:'approve'|'decline'|'
     const [entry] = await tx.select().from(cases).where(eq(cases.id,id)).for('update');
     if (!activeCase.includes(entry.status)) return;
     requireThat(admin || entry.status === 'support','Hồ sơ đang chờ quản trị viên hoặc phản hồi người bán.');
-    if (decision === 'escalate') { await tx.update(cases).set({status:'admin',resolution:reason}).where(eq(cases.id,id)); return; }
+    if (decision === 'escalate') {
+      if (entry.status === 'admin') return;
+      await tx.update(cases).set({status:'admin',resolution:reason}).where(eq(cases.id,id));
+      await recordCaseDecision(tx,id,entry.status,'admin',reason,actor);
+      return;
+    }
     if (decision === 'decline') requireThat(entry.kind !== 'recall' || !beforeHandover.includes(order.status),'Không thể bỏ qua lô đã thu hồi trước bàn giao.');
     const removed = entry.kind === 'recall' && beforeHandover.includes(order.status);
     if (decision === 'approve') {
@@ -395,7 +407,9 @@ export async function resolveCase(db:DB,id:string,decision:'approve'|'decline'|'
       if (order.captured) await queueRefund(tx,order,`case:${id}`,line.unitPrice*entry.quantity,shipping,reason,id);
       else requireThat(!shipping,'Đơn chưa thu không thể hoàn phí.');
     }
-    await tx.update(cases).set({status:decision === 'approve' ? removed ? 'removed' : 'approved':'declined',resolution:reason,resolvedAt:new Date()}).where(eq(cases.id,id));
+    const status = decision === 'approve' ? removed ? 'removed' : 'approved' : 'declined';
+    await tx.update(cases).set({status,resolution:reason,resolvedAt:new Date()}).where(eq(cases.id,id));
+    await recordCaseDecision(tx,id,entry.status,status,reason,actor);
     if (decision === 'approve' && removed && (await remainingLines(tx,order)).every(line => line.quantity === 0)) {
       await cancelLocked(tx,order,'Toàn bộ đơn trước bàn giao thuộc phần thu hồi');
     }
@@ -436,12 +450,25 @@ export const sellerOrders = (db:DB,shop:string) => db.select().from(orders).wher
 export const caseFeed = (db:DB,scope:{owner:string}|{shop:string}|null) => db.select({entry:cases,order:orders,owner:batches.owner}).from(cases)
   .innerJoin(orders,eq(orders.id,cases.order)).innerJoin(batches,eq(batches.id,orders.batch))
   .where(scope ? 'owner' in scope ? eq(batches.owner,scope.owner) : eq(orders.shop,scope.shop) : undefined).orderBy(sql`${cases.createdAt} desc`).limit(100);
-export async function sellerCaseResponse(db:DB,shop:string,id:string,response:string) {
+export async function sellerCaseResponse(db:DB,shop:string,id:string,response:string,actor?:CaseActor) {
   ids(id);
   requireThat(response.trim() && response.length <= 500,'Nhập phản hồi hợp lệ.');
-  const [row] = await db.update(cases).set({response,status:'support'}).where(and(eq(cases.id,id),eq(cases.status,'open'),
-    inArray(cases.order,db.select({id:orders.id}).from(orders).where(eq(orders.shop,shop))))).returning({id:cases.id});
-  requireThat(row,'Không có hồ sơ chờ phản hồi thuộc gian hàng.');
+  await db.transaction(async tx => {
+    const [row] = await tx.update(cases).set({response,status:'support'}).where(and(eq(cases.id,id),eq(cases.status,'open'),
+      inArray(cases.order,tx.select({id:orders.id}).from(orders).where(eq(orders.shop,shop))))).returning({id:cases.id});
+    requireThat(row,'Không có hồ sơ chờ phản hồi thuộc gian hàng.');
+    await recordCaseDecision(tx,id,'open','support',response,actor);
+  });
+}
+
+export async function caseDecisions(db:DB,caseIds:string[]) {
+  if (!caseIds.length) return {history:[], amounts:[]};
+  const [history, amounts] = await Promise.all([
+    db.select().from(events).where(inArray(events.target,caseIds.map(caseTarget))).orderBy(asc(events.id)),
+    db.select({ case:refunds.case, goods:refunds.goods, shipping:refunds.shipping })
+      .from(refunds).where(inArray(refunds.case,caseIds)),
+  ]);
+  return {history,amounts};
 }
 export const ocopIncidents = (db:DB) => db.select({id:orders.id,stage:orders.ocopStage,since:orders.ocopSince,status:orders.status}).from(orders)
   .where(and(inArray(orders.ocopStage,['support','admin']),ne(orders.status,'cancelled'))).limit(100);
