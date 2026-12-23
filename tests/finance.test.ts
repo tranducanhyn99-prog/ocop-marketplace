@@ -1,7 +1,7 @@
 import {expect,it} from 'vitest';
 import {eq} from 'drizzle-orm';
 import {buyer,db,email} from './fixture';
-import {applications,checkoutBatches,checkoutOrders,inventoryLots,orderCases,products,productSkus,refunds,settlementItems,settlementPayouts,settlementPeriods,shippedLots,shops} from '../src/server/schema';
+import {applications,checkoutBatches,checkoutOrders,cooperativeRecords,inventoryLots,orderCases,products,productSkus,refunds,settlementItems,settlementPayouts,settlementPeriods,shippedLots,shops} from '../src/server/schema';
 import { pdf, xlsx } from '../src/server/report-files';
 import { readReport, reportPeriod } from '../src/server/reports';
 import {closeSettlement,contributions,orderFinance} from '../src/server/finance';
@@ -17,7 +17,7 @@ async function example() {
   const [batch] = await db.insert(checkoutBatches).values({owner:customer.id,key:crypto.randomUUID(),request:'fixture'}).returning();
   const [order] = await db.insert(checkoutOrders).values({batch:batch.id,shop:shop.id,total:530000,captured:530000,codCapturedAt:date(1),status:'completed',deliveredAt:date(1),completedAt:date(2),
     snapshot:{address:'mẫu',province:'46',service:'standard',eta:date(1).toISOString(),goods:500000,fee:30000,commissionBasisPoints:300,method:'cod',lines:[{sku:sku.id,code:sku.code,product:product.id,name:content.name,unitPrice:50000,quantity:10,grams:50,remainingHours:0}]}}).returning();
-  const [a,b] = await db.insert(inventoryLots).values([{sku:sku.id,code:'LO-A',quantity:0,producer:memberA.id},{sku:sku.id,code:'LO-B',quantity:0,producer:memberB.id}]).returning();
+  const [a,b] = await db.insert(inventoryLots).values([{sku:sku.id,code:'LO-A',receivedAt:date(0),quantity:0,producer:memberA.id},{sku:sku.id,code:'LO-B',receivedAt:date(0),quantity:0,producer:memberB.id}]).returning();
   await db.insert(shippedLots).values([{order:order.id,sku:sku.id,lot:a.id,producer:memberA.id,quantity:6},{order:order.id,sku:sku.id,lot:b.id,producer:memberB.id,quantity:4}]);
   return {order,shop,sku,a,b,memberA,memberB};
 }
@@ -58,6 +58,9 @@ it('settles 485,000 once, posts a later -97,000 adjustment and carries it withou
 it('reports two producers without doubling gross or modifying the shipped-lot record', async () => {
   for (const known of [true,false]) {
     const s = await example();
+    const [membership] = await db.insert(cooperativeRecords).values({
+      cooperative: s.shop.id, producer: s.memberB.id, kind: 'membership', status: 'active', sender: 'producer',
+    }).returning();
     await partial(s,known);
     const rows = await contributions(db,s.shop.id,date(1),date(12));
     expect(rows.find(row => row.producer === s.memberA.id)).toMatchObject(known ? {shipped:6,returned:0,net:300000} : {shipped:6,returned:1,net:240000});
@@ -69,6 +72,25 @@ it('reports two producers without doubling gross or modifying the shipped-lot re
     expect(financial?.headers).toContain('Tiền hàng ròng');
     const quantities=await readReport(db,{role:'CooperativeManager',scope:{kind:'cooperative',id:s.shop.id}},'members',period);
     expect(quantities?.headers).not.toContain('Tiền hàng ròng');
+    expect(quantities?.rows).toHaveLength(2);
+    expect(quantities?.rows).toEqual(expect.arrayContaining([
+      [s.memberA.id, 'Mật ong mẫu', 0, 6, known ? 0 : 1, known ? 'Theo lô' : 'Phân bổ kế toán'],
+      [s.memberB.id, 'Mật ong mẫu', 0, 4, known ? 2 : 1, known ? 'Theo lô' : 'Phân bổ kế toán'],
+    ]));
+    expect(financial?.rows.reduce((sum, row) => sum + Number(row[8]), 0)).toBe(400000);
+
+    const beforeReturn = await readReport(db, {role:'CooperativeManager',scope:{kind:'cooperative',id:s.shop.id}},
+      'members', reportPeriod('2026-01-01','2026-01-07')!);
+    expect(beforeReturn?.rows.map(row => row[4])).toEqual([0, 0]);
+
+    await db.update(cooperativeRecords).set({status:'ended'}).where(eq(cooperativeRecords.id,membership.id));
+    expect(await contributions(db,s.shop.id,date(1),date(12))).toEqual(rows);
+    const shipped = await db.select().from(shippedLots).where(eq(shippedLots.order,s.order.id));
+    expect(shipped).toHaveLength(2);
+    expect(shipped).toEqual(expect.arrayContaining([
+      expect.objectContaining({lot:s.a.id,producer:s.memberA.id,quantity:6}),
+      expect.objectContaining({lot:s.b.id,producer:s.memberB.id,quantity:4}),
+    ]));
     expect(await readReport(db,{role:'WarehouseStaff',scope:{kind:'shop',id:s.shop.id}},'members',period)).toBeUndefined();
     const amounts=await readReport(db,{role:'FinanceStaff',scope:{kind:'shop',id:s.shop.id}},'revenue',period);
     expect(amounts?.rows[0]).toContain(12000);
