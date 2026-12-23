@@ -41,7 +41,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 09 | [T58 · #59](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/59) | Đối soát và mô phỏng chi trả hằng tuần | Hoàn tất | [Nghiệm thu #59](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/59#issuecomment-7981573843) · [PR #92](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/92) |
 | 09 | [T60 · #61](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/61) | Đối chiếu đóng góp theo thành viên HTX | Chờ review | Biểu đồ thể hiện lượng thực bán sau hoàn trả. Đã kiểm tra kỳ, lịch sử và quyền xem tiền · [#61](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/61) |
 | 09 | [T62 · #63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63) | Xuất sáu báo cáo tài chính, HTX, kho và hậu mãi | Chờ phụ thuộc | Chờ #61 để đối chiếu báo cáo · [#63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63#issuecomment-7892955026) |
-| 10 | [T63 · #64](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/64) | Tạo và khôi phục bộ dữ liệu trình diễn đầy đủ | Chờ phụ thuộc | Chờ #61 |
+| 10 | [T63 · #64](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/64) | Tạo và khôi phục bộ dữ liệu trình diễn đầy đủ | Đang làm | Chờ #61 |
 | 10 | [T65 · #66](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/66) | Kiểm thử tích hợp quyền, thời hạn và giao dịch lặp | Chờ phụ thuộc | Chờ #55 |
 | 10 | [T67 · #68](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/68) | Đóng gói và kiểm tra bản demo cục bộ | Chờ phụ thuộc | Chờ #66, #64 |
 
@@ -87,3 +87,5 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->
+
+| 2026-12-23 | T63 · Seed/reset ban đầu | Hai lần kiểm đếm và Playwright tìm kiếm/đăng nhập desktop, mobile; xem `docs/t63-du-lieu-demo-dang-lam.md`. | Thiếu kịch bản P0, khôi phục tệp, kiểm tra đủ vai trò; T60 #61 còn mở. | Hoàn thiện fixture và kiểm thử trước khi gửi A review. |
