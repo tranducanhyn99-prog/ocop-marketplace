@@ -15,7 +15,7 @@ const roles = [
 
 test('khách chưa đăng nhập xem được danh mục giả lập', async ({page}) => {
   await page.goto('/tim-kiem?q=com');
-  await expect(page.getByText('[MÔ PHỎNG] Cốm Hà Nội 1').first()).toBeVisible();
+  await expect(page.getByText('[MÔ PHỎNG] Cốm Hà Nội 5').first()).toBeVisible();
 });
 for (const [email, grants] of roles) {
   test(`${email} chọn vai trò được cấp`, async ({page}) => {
