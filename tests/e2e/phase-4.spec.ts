@@ -134,6 +134,35 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     const stockSearch = async () => (await (await page.request.get(`/api/tim-kiem?group=product&q=${query}&inStock=1`)).json()).items;
     expect(await stockSearch()).toContainEqual({ id: rows[0].id, name: title });
     await page.screenshot({ path: info.outputPath('tuyen-giao-fefo.png'), fullPage: true });
+    // T28: a dated lot wins over an undated lot, but never at its expiry instant.
+    const expiry = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(Date.now() + 2 * 86_400_000);
+    await stock.getByLabel('Mã lô').fill('LO-CAN-HAN');
+    await stock.getByLabel('Số lượng').fill('2');
+    await stock.getByLabel('Ngày hết hạn').fill(expiry);
+    await stock.getByLabel('Lý do').fill('Nghiệm thu FEFO');
+    await stock.getByRole('button', { name: 'Nhập lô' }).click();
+    const low = page.getByText(/Cảnh báo tồn thấp/);
+    const near = page.getByRole('form', { name: 'LO-CAN-HAN' });
+    await expect(page.getByText(/Tồn đủ điều kiện: 10/)).toBeVisible();
+    await expect(low).toHaveCount(0);
+    await expect(near.getByText(/Cận hạn · .+ đ · hết hạn/)).toBeVisible();
+    await page.getByLabel('Số lượng đề xuất').fill('3');
+    await page.getByRole('button', { name: 'Tính đề xuất' }).click();
+    await expect(page.getByText(/Đề xuất: LO-CAN-HAN × 2, LO-01 × 1/)).toBeVisible();
+    await page.screenshot({ path: info.outputPath('t28-fefo-nhieu-lo.png'), fullPage: true });
+    await page.getByLabel('Giao dự kiến kiểm tra kho (giờ Việt Nam)').fill(`${expiry}T00:00`);
+    await page.getByRole('button', { name: 'Tính đề xuất' }).click();
+    await expect(page.getByText(/Tồn đủ điều kiện: 8 · Thiếu: 0 · Đề xuất: LO-01 × 3/)).toBeVisible();
+    await expect(low).toBeVisible();
+    await near.getByLabel('Số lượng', { exact: true }).fill('0');
+    await near.getByLabel('Lý do').fill('Kết thúc tình huống thử');
+    await near.getByRole('button', { name: 'Điều chỉnh tồn' }).click();
+    await expect(page.getByRole('status')).toHaveText('Đã cập nhật kho.');
+    await expect(page.getByLabel('Giao dự kiến kiểm tra kho (giờ Việt Nam)')).toHaveValue('');
+    await expect(page.getByText(/Tồn đủ điều kiện: 8/)).toBeVisible();
+    await page.getByRole('combobox', { name: 'Tuyến giao' }).selectOption('46:standard');
+    await page.getByRole('button', { name: 'Tính đề xuất' }).click();
+    await expect(page.getByText(/Phí giao mô phỏng/)).toBeVisible();
     // Same configured 36h route: tighten the fixture's published limit to 24h.
     const [published] = await db.select().from(products).where(eq(products.id, rows[0].id));
     await db.update(products).set({ published: { ...published.published!, maxDeliveryHours: 24 } }).where(eq(products.id, rows[0].id));

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { reportPermissions } from '../../server/reports';
 import { desc } from 'drizzle-orm';
 import { events } from '../../server/schema';
 import { redirect } from 'next/navigation';
@@ -24,7 +25,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     ? await database().select().from(events).orderBy(desc(events.at)).limit(50) : [];
   return <main className="account">
     <Link href="/tai-khoan">Tài khoản</Link>
-    <h1>Không gian làm việc</h1>
+    <h1>Không gian làm việc</h1>{['Seller','Moderator','Admin'].includes(active.role)&&<Link href="/vi-pham">Vi phạm và xem xét lại</Link>}{['Seller','Moderator'].includes(active.role)&&<Link href="/danh-gia">Đánh giá sau mua</Link>}
     <p>Vai trò hiện tại: <strong>{active.role}</strong></p>
     {query.invalid && <p role="alert">Vai trò không được cấp hoặc đã bị thu hồi.</p>}
     <form action={changeRole}>
@@ -40,10 +41,18 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     {shop && canAccess(active, { action: 'inventory:manage', target: { kind: 'shop', id: shop.id } }) && <Link href="/kho-hang">Kho theo lô</Link>}
     {active.role === 'Moderator' && <><Link href="/duyet-san-pham">Duyệt sản phẩm</Link> · <Link href="/xac-minh-ocop">Xác minh OCOP</Link></>}
     {['Producer', 'CooperativeManager'].includes(active.role) && <Link href="/lien-ket-san-pham">Liên kết từng sản phẩm với HTX</Link>}
+    {['Admin','Seller','CooperativeManager'].includes(active.role)&&<Link href="/danh-muc">Danh mục ngành hàng</Link>}
+    {['Seller','CooperativeManager'].includes(active.role)&&<Link href="/ho-so-ocop">Hồ sơ và gia hạn OCOP</Link>}
+    {['Producer','CooperativeManager'].includes(active.role)&&<Link href="/nhat-ky-lo">Nhật ký sản xuất theo lô</Link>}
     <Link href="/ho-so-san-xuat">Hồ sơ sản xuất và liên kết HTX</Link>
     {active.scope.kind === 'cooperative' && <Link href={`/htx/${active.scope.id}`}>Trang HTX công khai</Link>}
     {shop && <Link href={`/gian-hang/${shop.id}`}>Trang gian hàng công khai</Link>}
-    {active.role === 'Customer' && <Link href="/dia-chi">Địa chỉ và điện thoại</Link>}
+    {shop && (canAccess(active,{action:'inventory:manage',target:{kind:'shop',id:shop.id}})||canAccess(active,{action:'orders:fulfill',target:{kind:'shop',id:shop.id}})) && <Link href="/don-ban">Đơn bán và bàn giao</Link>}
+    {shop && canAccess(active, { action: 'settlement:manage', target: { kind: 'shop', id: shop.id } }) && <Link href="/tra-soat">Thanh toán cần tra soát</Link>}
+    {reportPermissions(active).kinds.length > 0 && <Link href="/bao-cao">Báo cáo Phase 9</Link>}
+    {shop && canAccess(active,{action:'revenue:read',target:{kind:'shop',id:shop.id}}) && <Link href="/tai-chinh">Tài chính gian hàng</Link>}
+    {(active.role === 'SupportStaff' || active.role === 'Admin') && <Link href="/hau-mai">Hồ sơ hậu mãi</Link>}
+    {active.role === 'Customer' && <><Link href="/yeu-thich">Yêu thích và theo dõi</Link><Link href="/dia-chi">Địa chỉ và điện thoại</Link> · <Link href="/dat-hang">Giỏ hàng</Link> · <Link href="/don-hang">Đơn của tôi</Link></>}
     {active.role === 'SuperAdmin' && <section>
       <h2>Nhật ký quyền và vận hành</h2>
       {!audit.length && <p>Chưa có sự kiện.</p>}

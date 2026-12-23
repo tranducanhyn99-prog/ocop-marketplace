@@ -1,0 +1,1 @@
+ALTER TABLE "purchase_rating" ADD COLUMN "photosApproved" boolean DEFAULT false NOT NULL;

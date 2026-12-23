@@ -5,7 +5,7 @@ import { publicProductPredicate } from './catalog-search';
 import { validOcop } from './ocop';
 import { applications, productCertificates, products, productSkus, shops } from './schema';
 
-const publicSku = { code: productSkus.code, price: productSkus.price, package: productSkus.package, grams: productSkus.grams };
+const publicSku = { id: productSkus.id, code: productSkus.code, price: productSkus.price, package: productSkus.package, grams: productSkus.grams };
 
 function latestValidOcop(db: DB, forProduct: SQL) {
   return db.select({ stars: productCertificates.stars, expiresAt: productCertificates.expiresAt }).from(productCertificates)
@@ -18,7 +18,8 @@ export async function publicProduct(db: DB, id: string) {
     .innerJoin(shops, eq(products.shop, shops.id)).innerJoin(applications, eq(shops.application, applications.id))
     .where(and(eq(products.id, id), publicProductPredicate()));
   if (!row?.content) return;
-  const skus = await db.select(publicSku).from(productSkus).where(eq(productSkus.product, id));
+  const skus = await db.select({ ...publicSku, shop: productSkus.shop, photo: productSkus.photo })
+    .from(productSkus).where(eq(productSkus.product, id));
   const [ocop] = await latestValidOcop(db, eq(productCertificates.product, id));
   return { ...row, content: row.content, skus, ocop };
 }

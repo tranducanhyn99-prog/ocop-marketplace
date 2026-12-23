@@ -1,3 +1,5 @@
+import {reputation} from '../../../server/ratings';
+import {ShopFollow} from '../../social';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -15,5 +17,5 @@ export default async function Page({ params }: { params: Promise<{ id:string }> 
     <p>Địa phương: {shop.province ?? 'Chưa công bố'}</p><p>Vùng nguyên liệu: {shop.region || 'Chưa công bố'}</p>
     {shop.contact && <p>Liên hệ công khai: {shop.contact}</p>}
     <PublicShopProducts shopId={shop.id}/>
-  </main>;
+<h2>Uy tín gian hàng</h2><ul>{(await reputation(database(),shop.id)).map(x=><li key={x}>{x}</li>)}</ul><ShopFollow id={shop.id}/></main>;
 }

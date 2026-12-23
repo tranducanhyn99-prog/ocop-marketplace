@@ -7,6 +7,7 @@ import { viewer } from '../../server/session';
 import { overdue, labels } from '../../server/review';
 import { attachments, fields } from '../../server/seller';
 import { decision } from '../ban-hang/decision';
+import { provinces } from '../../server/provinces';
 import '../tai-khoan/style.css';
 export default async function Queue({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const u = await viewer(),
@@ -31,6 +32,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
           </h2>
           {overdue(a.created) && <strong>Quá hạn 48 giờ</strong>}
           {a.reason && <p>{a.reason}</p>}
+          <p>Tỉnh/thành sản xuất · {provinces[a.profile.province] ?? 'Chưa khai báo'}</p>
           {Object.entries(fields).map(([k, label]) => (
             <div key={k}>
               {label} · {a.profile[k]}

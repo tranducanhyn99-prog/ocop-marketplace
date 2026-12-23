@@ -1,0 +1,1 @@
+ALTER TABLE "dispatch_event" ADD COLUMN "actual" jsonb;

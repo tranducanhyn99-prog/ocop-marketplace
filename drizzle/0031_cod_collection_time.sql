@@ -1,0 +1,1 @@
+ALTER TABLE "checkout_order" ADD COLUMN "codCapturedAt" timestamp with time zone;

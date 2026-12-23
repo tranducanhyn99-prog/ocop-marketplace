@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { database, Invalid } from '../../server/account';
 import { canAccess } from '../../server/authorization';
 import { categories, editAddress, listAddresses, phoneState, requestPhoneCode, verifyPhoneCode } from '../../server/customer';
+import { provinces } from '../../server/provinces';
 import { workspace } from '../../server/session';
 import '../tai-khoan/style.css';
 
@@ -24,7 +25,7 @@ async function submit(form: FormData) {
     if (action === 'verify') {
       if (!await verifyPhoneCode(database(), owner, value('code'))) throw new Invalid('Mã sai, hết hạn hoặc đã dùng.');
     } else {
-      await editAddress(database(), owner, { id: value('id'), action, category: value('category'), address: value('address') });
+      await editAddress(database(), owner, { id: value('id'), action, category: value('category'), address: value('address'), province:value('province') });
     }
   } catch (error) {
     if (!(error instanceof Invalid)) throw error;
@@ -48,6 +49,12 @@ async function requestCode(_: unknown, form: FormData) {
   }
 }
 
+function ProvinceField({value}:{value?:string|null}) {
+  return <label>Tỉnh/thành<select name="province" defaultValue={value ?? ''} required><option value="">Chọn tỉnh/thành</option>
+    {Object.entries(provinces).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
+  </select></label>;
+}
+
 export default async function AddressPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const owner = await customer();
   const [list, phone, query] = await Promise.all([listAddresses(database(), owner), phoneState(database(), owner), searchParams]);
@@ -58,15 +65,17 @@ export default async function AddressPage({ searchParams }: { searchParams: Prom
     <form action={submit} aria-label="Thêm địa chỉ">
       <label>Địa chỉ<input name="address" required maxLength={500}/></label>
       <label>Loại<select name="category">{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
+      <ProvinceField/>
       <button name="action" value="add">Thêm địa chỉ</button>
     </form>
     {list.map((entry) => <form action={submit} key={entry.id} aria-label={entry.address}>
       <input name="id" value={entry.id} type="hidden"/>
       <label>Địa chỉ<input name="address" defaultValue={entry.address} required maxLength={500}/></label>
       <label>Loại<select name="category" defaultValue={entry.category}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
+      <ProvinceField value={entry.province}/>
       <button name="action" value="edit">Lưu địa chỉ</button>
-      {entry.isDefault ? <strong>Địa chỉ mặc định</strong> : <button name="action" value="default">Đặt mặc định</button>}
-      <button name="action" value="remove">Xóa địa chỉ</button>
+      {entry.isDefault ? <strong>Địa chỉ mặc định</strong> : <button name="action" value="default" formNoValidate>Đặt mặc định</button>}
+      <button name="action" value="remove" formNoValidate>Xóa địa chỉ</button>
     </form>)}
     <h2>Xác minh điện thoại</h2>
     <p>{phone ? `${phone.phone} · ${phone.verifiedAt ? 'Đã xác minh' : 'Chưa xác minh'}` : 'Chưa có số điện thoại.'}</p>

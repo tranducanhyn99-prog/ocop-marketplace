@@ -99,6 +99,132 @@
       "when": 1797783121329,
       "tag": "0013_product_ocop_certificate",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797785565335,
+      "tag": "0014_phase_7_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797792013865,
+      "tag": "0015_phase_8_after_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797792881215,
+      "tag": "0016_phase_9_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797793261084,
+      "tag": "0017_settlement_totals_bigint",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797794106875,
+      "tag": "0018_order_address_province",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797817310537,
+      "tag": "0019_t19",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797817454971,
+      "tag": "0020_t22",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797817587704,
+      "tag": "0021_t24",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797817620415,
+      "tag": "0022_t26",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797817693145,
+      "tag": "0023_t27",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797817733680,
+      "tag": "0024_t29",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797817985238,
+      "tag": "0025_t35",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797820116317,
+      "tag": "0026_t789_dispatch",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797820415603,
+      "tag": "0027_t789_rating",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797820521766,
+      "tag": "0028_t789_photo",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797820687510,
+      "tag": "0029_t789_short",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797820762451,
+      "tag": "0030_t789_sanction",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797832245533,
+      "tag": "0031_cod_collection_time",
+      "breakpoints": true
     }
   ]
 }

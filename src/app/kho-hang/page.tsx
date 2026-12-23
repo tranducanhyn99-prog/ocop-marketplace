@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { database, Invalid } from '../../server/account';
 import { canAccess } from '../../server/authorization';
-import { stockLots, stockSkus, updateStock } from '../../server/inventory-lots';
+import { recallLot } from '../../server/after-sales';
+import { checkoutLotsForWarehouse } from '../../server/checkout';
+import { activeLotProducers, stockSkus, updateStock } from '../../server/inventory-lots';
 import { listDeliveryRoutes, quoteDelivery } from '../../server/delivery';
 import { provinces } from '../../server/provinces';
 import { planLots } from '../../server/lot-planning';
@@ -21,7 +23,10 @@ async function submit(form: FormData) {
   const ctx = await warehouse();
   const input = Object.fromEntries([...form].map(([key, value]) => [key, String(value)]));
   let msg = 'Đã cập nhật kho.';
-  try { await updateStock(database(), ctx.active, ctx.user.id, input); }
+  try {
+    if (input.action === 'recall') { await recallLot(database(),ctx.shop,input.id,input.reason); msg = 'Đã cách ly và lập thông báo thu hồi theo lô.'; }
+    else await updateStock(database(), ctx.active, ctx.user.id, input);
+  }
   catch (error) { if (!(error instanceof Invalid)) throw error; msg = error.message; }
   redirect('/kho-hang?' + new URLSearchParams({ sku: input.sku, msg }));
 }
@@ -31,9 +36,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const q = await searchParams;
   const variants = await stockSkus(database(), shop);
   const selected = variants.find((sku) => sku.id === q.sku) ?? variants[0];
-  const routes = await listDeliveryRoutes(database(), shop);
+  const [routes,producers] = await Promise.all([listDeliveryRoutes(database(),shop),activeLotProducers(database(),shop)]);
   const [province, service] = (q.route ?? '').split(':');
-  const rows = selected ? await stockLots(database(), shop, selected.id) : [];
+  const rows = selected ? (await checkoutLotsForWarehouse(database(), selected.id)).map(lot => ({lot})) : [];
   const eta = q.eta ? new Date(q.eta + '+07:00') : new Date();
   const quantity = Number(q.quantity ?? 1);
   const quote = selected && q.route ? await quoteDelivery(database(), shop, selected.id, province, service, quantity, rows.map(({ lot }) => lot)) : undefined;
@@ -55,15 +60,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       {proposal && <p>Tồn đủ điều kiện: {proposal.available} · Thiếu: {proposal.missing} · Đề xuất: {proposal.proposal.map(({ id, quantity }) => `${rows.find(({ lot }) => lot.id === id)?.lot.code} × ${quantity}`).join(', ') || 'Không có'}</p>}
       <form action={submit} aria-label="Nhập lô"><input type="hidden" name="sku" value={selected.id}/>
         <label>Mã lô<input name="code" required/></label><label>Số lượng<input name="quantity" type="number" min="1" required/></label>
+        {producers.length > 0 && <label>Người sản xuất của lô<select name="producer"><option value="">Người sản xuất trên sản phẩm</option>{producers.map(p => <option key={p.id} value={p.id}>{p.id}</option>)}</select></label>}
         <label>Ngày hết hạn<input name="expiry" type="date"/></label><label>Lý do<input name="reason" required/></label>
         <button name="action" value="receive">Nhập lô</button></form>
       {rows.map(({ lot }) => <form key={lot.id} action={submit} aria-label={lot.code}>
         <input name="sku" type="hidden" value={selected.id}/><input name="id" type="hidden" value={lot.id}/>
         <p>{lot.code} · {lot.isolated ? 'Đang cách ly' : 'Có thể xét xuất kho'}</p>
         {nearExpiry.has(lot.id) && <p>Cận hạn · {selected.price.toLocaleString('vi-VN')} đ · hết hạn {lot.expiresAt?.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>}
-        <Link href={`/truy-xuat/${lot.id}`}>Trang truy xuất {lot.code}</Link>
-        <label>Số lượng<input name="quantity" type="number" min="0" defaultValue={lot.quantity}/></label><label>Lý do<input name="reason" required/></label>
-        <button name="action" value="adjust">Điều chỉnh tồn</button>{!lot.isolated && <button name="action" value="isolate">Cách ly lô</button>}
+        <span>{lot.scans} lượt xem QR</span><Link prefetch={false} href={`/truy-xuat/${lot.id}`}>Trang truy xuất {lot.code}</Link>
+        {lot.reserved > 0 && <p>Đang giữ: {lot.reserved - lot.allocated} · Đã phân bổ: {lot.allocated} · Còn khả dụng tại lô: {lot.quantity}</p>}
+        <label>Số lượng<input name="quantity" type="number" min="0" defaultValue={lot.physical}/></label><label>Lý do<input name="reason" required/></label>
+        <button name="action" value="adjust">Điều chỉnh tồn</button>{!lot.isolated && <button name="action" value="isolate">Cách ly lô</button>} <button name="action" value="recall">Thu hồi theo lô</button>
       </form>)}
     </>}
   </main>;

@@ -60,6 +60,7 @@ test('customer manages default addresses, rejects foreign writes and verifies OT
     for (const name of ['Địa chỉ A', 'Địa chỉ B']) {
       const form = page.getByRole('form', { name: 'Thêm địa chỉ' });
       await form.getByLabel('Địa chỉ').fill(name);
+      await form.getByLabel('Tỉnh/thành').selectOption('46');
       await form.getByRole('button', { name: 'Thêm địa chỉ' }).click();
       await expect(page.getByRole('form', { name, exact: true })).toBeVisible();
     }

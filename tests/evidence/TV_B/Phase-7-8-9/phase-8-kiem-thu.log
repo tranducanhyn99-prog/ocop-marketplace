@@ -1,0 +1,91 @@
+
+> mien-viet@0.1.0 db:migrate
+> drizzle-kit migrate
+
+No config path provided, using default 'drizzle.config.ts'
+Reading config file '/home/hodangthaiduy/Workspace/MienViet/drizzle.config.ts'
+Using 'pg' driver for database querying
+[⣷] applying migrations...[✓] migrations applied successfully!
+> mien-viet@0.1.0 db:seed
+> tsx scripts/seed.ts
+
+
+> mien-viet@0.1.0 lint
+> eslint . && tsc --noEmit
+
+
+> mien-viet@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /home/hodangthaiduy/Workspace/MienViet
+
+
+ Test Files  14 passed (14)
+      Tests  50 passed (50)
+   Start at  01:45:50
+   Duration  3.41s (import 54%, tests 33%, environment 7%, transform 6%, worker 1%)
+
+
+> mien-viet@0.1.0 build
+> next build
+
+▲ Next.js 16.5.0 (Turbopack)
+- Environments: .env.local, .env
+✓ Running next.config took 10ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 244ms
+  Running TypeScript ...
+  Finished TypeScript in 3.0s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/26) ...
+  Generating static pages using 11 workers (6/26)
+  Generating static pages using 11 workers (12/26)
+  Generating static pages using 11 workers (19/26)
+✓ Generating static pages using 11 workers (26/26) in 385ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /api/checkout
+├ ƒ /api/demo/products
+├ ƒ /api/documents
+├ ƒ /api/gian-hang/[id]/quyen
+├ ƒ /api/google
+├ ƒ /api/health/ready
+├ ƒ /api/tim-kiem
+├ ƒ /ban-hang
+├ ƒ /bo-suu-tap
+├ ƒ /dat-hang
+├ ƒ /dia-chi
+├ ƒ /don-ban
+├ ƒ /don-hang
+├ ƒ /don-hang/[id]/qr
+├ ƒ /duyet-san-pham
+├ ƒ /gian-hang/[id]
+├ ƒ /hau-mai
+├ ƒ /hau-mai/[id]/bang-chung
+├ ƒ /ho-so-san-xuat
+├ ƒ /htx/[id]
+├ ƒ /kho-hang
+├ ƒ /khong-gian
+├ ƒ /kiem-duyet
+├ ƒ /lien-ket-san-pham
+├ ƒ /nhan-vien
+├ ƒ /san-pham-nhap
+├ ƒ /san-pham/[id]
+├ ƒ /san-pham/[id]/qr
+├ ƒ /tai-khoan
+├ ƒ /technical
+├ ƒ /tim-kiem
+├ ƒ /tra-soat
+├ ƒ /truy-xuat/[id]
+├ ƒ /truy-xuat/[id]/qr
+├ ƒ /vung-giao
+└ ƒ /xac-minh-ocop
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

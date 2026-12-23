@@ -1,0 +1,22 @@
+import { expect, it } from 'vitest';
+import { db } from './fixture';
+import { item } from './catalog-fixture';
+import { revise, decide, price } from '../src/server/revisions';
+import { products, productSkus } from '../src/server/schema';
+import { eq } from 'drizzle-orm';
+it('retains approved content through revision, requires reason and records scoped price edits', async () => {
+  const { seller, owner, product: p, sku, mod } = await item();
+  const row = async () => (await db.select().from(products).where(eq(products.id, p.id)))[0];
+  const input = { ...p.draft, id: p.id, name: 'Mới' };
+  await revise(db, seller, owner.id, input);
+  expect((await row()).published?.name).toBe(p.draft.name);
+  await expect(decide(db, mod, owner.id, p.id, 'reject', '')).rejects.toThrow();
+  await decide(db, mod, owner.id, p.id, 'more', 'Thiếu nhãn');
+  await expect(decide(db, mod, owner.id, p.id, 'approve', '')).rejects.toThrow();
+  await revise(db, seller, owner.id, input);
+  await decide(db, mod, owner.id, p.id, 'approve', '');
+  expect((await row()).published?.name).toBe('Mới');
+  await expect(price(db, mod, owner.id, sku.id, 15000)).rejects.toThrow();
+  await price(db, seller, owner.id, sku.id, 15000);
+  expect((await db.select().from(productSkus).where(eq(productSkus.id, sku.id)))[0].price).toBe(15000);
+});

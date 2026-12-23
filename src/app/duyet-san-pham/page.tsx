@@ -1,10 +1,11 @@
+import {restricted} from '../../server/publishing-policy';
 import Link from 'next/link';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { database, Invalid } from '../../server/account';
 import { canAccess } from '../../server/authorization';
 import { duplicateCandidates, reviewDuplicate } from '../../server/product-duplicates';
-import { publishDraft } from '../../server/catalog-draft';
+import { decide } from '../../server/revisions';
 import { products, productSkus } from '../../server/schema';
 import { workspace } from '../../server/session';
 import '../tai-khoan/style.css';
@@ -23,7 +24,7 @@ async function publish(form: FormData) {
     const id = String(form.get('id') ?? '');
     const decision = form.get('decision');
     if (decision === 'same' || decision === 'different') await reviewDuplicate(database(), current.active, current.user.id, id, String(form.get('other') ?? ''), decision === 'same', String(form.get('reason') ?? ''));
-    else await publishDraft(database(), current.active, current.user.id, id);
+    else await decide(database(),current.active,current.user.id,id,String(decision||'approve'),String(form.get('reason')??''));
   } catch (error) {
     if (!(error instanceof Invalid)) throw error;
     redirect('/duyet-san-pham?' + new URLSearchParams({ failed: error.message }));
@@ -34,15 +35,16 @@ async function publish(form: FormData) {
 export default async function Page({ searchParams }: { searchParams: Promise<{ failed?: string }> }) {
   await moderator();
   const rows = await database().select({ product: products, sku: productSkus }).from(products)
-    .innerJoin(productSkus, eq(products.id, productSkus.product)).where(and(eq(products.confirmed, true), isNull(products.published)));
+    .innerJoin(productSkus, eq(products.id, productSkus.product)).where(and(eq(products.confirmed, true), eq(products.reviewState,'pending')));
   const pending = await Promise.all([...new Map(rows.map(({ product }) => [product.id, product])).values()]
-    .map(async (product) => ({ product, candidates: await duplicateCandidates(database(), product) })));
+    .map(async (product) => ({ product,flags:await restricted(database(),product.draft), candidates: await duplicateCandidates(database(), {...product,published:null}) })));
   const { failed } = await searchParams;
   return <main className="account"><Link href="/khong-gian">Không gian làm việc</Link><h1>Duyệt sản phẩm</h1>
     {failed && <p role="alert">{failed}</p>}
     {!rows.length && <p>Không có sản phẩm chờ duyệt.</p>}
-    {pending.map(({ product, candidates }) => <article key={product.id} aria-label={product.draft.name}>
-      <h2>{product.draft.name}</h2><p>{Object.values(product.draft).filter(Boolean).join(' · ')}</p>
+    {pending.map(({ product, flags,candidates }) => <article key={product.id} aria-label={product.draft.name}>
+      <h2>{product.draft.name}</h2>{flags.map(f=><p key={f.id}>Cần rà soát · {f.value}</p>)}<p>{new Date().getTime()-product.submittedAt.getTime()>86400000?'Quá hạn duyệt 24 giờ':'Chờ duyệt'} · {product.submittedAt.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
+      <form action={publish}><input type="hidden" name="id" value={product.id}/><label>Lý do xử lý<input name="reason" required maxLength={500}/></label><button name="decision" value="more">Yêu cầu bổ sung</button><button name="decision" value="reject">Từ chối</button></form><p>{Object.values(product.draft).filter(Boolean).join(' · ')}</p>
       <ul>{rows.filter((row) => row.product.id === product.id).map(({ sku }) => <li key={sku.id}>{sku.code} · {sku.package} · {sku.grams} g · {sku.price.toLocaleString('vi-VN')} đ</li>)}</ul>
       {candidates.map(({ item, equivalent }) => <form action={publish} key={item.id} aria-label={`Phân xử ${item.draft.name}`}>
         <input name="id" type="hidden" value={product.id}/><input name="other" type="hidden" value={item.id}/>

@@ -2,7 +2,7 @@ import { eq, and, inArray, or } from 'drizzle-orm';
 import { users, shops, invitations, events, applications } from './schema';
 import { type DB, requireThat, address } from './account';
 import { shop } from './review';
-export const jobs = { WarehouseStaff: 'Nhân viên kho', OrderStaff: 'Xử lý đơn' };
+export const jobs = { WarehouseStaff: 'Nhân viên kho', OrderStaff: 'Xử lý đơn', FinanceStaff:'Tài chính' };
 export const invite = (db: DB, actor: string, email: string, role: string) =>
   db.transaction(async (tx) => {
     const s = await shop(tx, actor);
@@ -84,7 +84,8 @@ export async function allowed(db: DB, user: string, target: string, action: stri
     );
   return (
     (row?.role === 'WarehouseStaff' && action === 'inventory:manage') ||
-    (row?.role === 'OrderStaff' && action === 'orders:fulfill')
+    (row?.role === 'OrderStaff' && action === 'orders:fulfill') ||
+    (row?.role === 'FinanceStaff' && ['revenue:read','settlement:manage','refund:manage'].includes(action))
   );
 }
 export function roster(db: DB, id: string) {
