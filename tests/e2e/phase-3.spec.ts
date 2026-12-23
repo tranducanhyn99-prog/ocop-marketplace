@@ -3,7 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
-import { applications, cooperativeRecords, shops, users } from '../../src/server/schema';
+import { applications, checkoutBatches, checkoutOrders, cooperativeRecords, dispatchEvents, shops, users } from '../../src/server/schema';
 
 async function expectImageWithinCard(page: Page, name: string) {
   const image = page.getByRole('img', { name });
@@ -100,11 +100,22 @@ test('Producer, HTX drafts, simultaneous approvals and public approved snapshot'
     await expect(page.getByText(/Liên kết · Đã rời HTX/)).toBeVisible();
     await db.insert(applications).values({ owner:a.owner, state:'pending', files:{}, profile:{ name:'Bản sửa CHỜ DUYỆT', bank:'BANK-PENDING' } });
     await context.clearCookies();
+    const [batch]=await db.insert(checkoutBatches).values({owner:a.owner,key:randomUUID(),request:'T53'}).returning();
+    const snapshot={address:'Mẫu',province:'46',service:'standard',eta:new Date().toISOString(),
+      goods:10000,fee:0,commissionBasisPoints:300,method:'vietqr' as const,lines:[]};
+    const [late]=await db.insert(checkoutOrders).values(['cancelled','allocated','expired'].map(status=>({
+      batch:batch.id,shop:a.shop.id,total:10000,snapshot,status,
+      sellerConfirmedAt:status==='allocated'?new Date():null
+    }))).returning();
+    await db.insert(dispatchEvents).values({order:late.id,key:'timeout',kind:'timeout',at:new Date(),message:'Quá hạn'});
+    const cancellation=page.getByText('Hủy do quá hạn xác nhận · 50% (1/2)',{exact:true});
     await page.goto(`/gian-hang/${a.shop.id}`);
+    await expect(cancellation).toBeVisible();
     await expect(page.getByText('Gian hàng mới')).toBeVisible();
     await expectImageWithinCard(page, 'Ảnh gian hàng đã duyệt');
     await page.getByRole('link',{name:'Câu chuyện HTX'}).click();
     await expectImageWithinCard(page, 'Ảnh HTX đã duyệt');
+    await expect(cancellation).toBeVisible();
     await expect(page.getByRole('heading',{name:'HTX Sông Hương'})).toBeVisible();
     await expect(page.getByText('Câu chuyện đã duyệt')).toBeVisible();
     expect(await page.content()).not.toMatch(/BANK-PRIVATE|BANK-PENDING|Bản sửa CHỜ DUYỆT/);
