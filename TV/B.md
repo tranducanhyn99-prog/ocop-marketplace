@@ -43,7 +43,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 09 | [T62 · #63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63) | Xuất sáu báo cáo tài chính, HTX, kho và hậu mãi | Chờ phụ thuộc | Chờ #61 để đối chiếu báo cáo · [#63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63#issuecomment-7892955026) |
 | 10 | [T63 · #64](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/64) | Tạo và khôi phục bộ dữ liệu trình diễn đầy đủ | Đang làm | Chờ #61 |
 | 10 | [T65 · #66](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/66) | Kiểm thử tích hợp quyền, thời hạn và giao dịch lặp | Chờ phụ thuộc | Chờ #55 |
-| 10 | [T67 · #68](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/68) | Đóng gói và kiểm tra bản demo cục bộ | Chờ phụ thuộc | Chờ #66, #64 |
+| 10 | [T67 · #68](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/68) | Đóng gói và kiểm tra bản demo cục bộ | Đang làm | Chờ #66, #64 |
 
 ## Nhật ký theo ngày
 
@@ -89,3 +89,5 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 -->
 
 | 2026-12-23 | T63 · Seed/reset ban đầu | Hai lần kiểm đếm và Playwright tìm kiếm/đăng nhập desktop, mobile; xem `docs/t63-du-lieu-demo-dang-lam.md`. | Thiếu kịch bản P0, khôi phục tệp, kiểm tra đủ vai trò; T60 #61 còn mở. | Hoàn thiện fixture và kiểm thử trước khi gửi A review. |
+
+| 2026-12-23 | T67 · Compose và phục hồi ban đầu | Compose, reset hai lần, lỗi DB, sao lưu/khôi phục DB và tệp giả lập, Playwright 2/2; số đo cơ sở tại `docs/t67-dong-goi-demo-dang-lam.md`. | T63 chưa đủ kịch bản/tệp; chưa ghép T65, chưa có đo trước/sau cải thiện hoặc kiểm tra VPS. | Hoàn thiện T63, tích hợp T65 và đo lại trước khi gửi A review. |

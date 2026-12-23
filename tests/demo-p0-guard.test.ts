@@ -14,4 +14,10 @@ describe('P0 demo database guard', () => {
       { DATABASE_URL: 'bad url' },
     ]) expect(() => demoDatabaseUrl({ ...valid, ...change })).toThrow();
   });
+  it('accepts the dedicated Compose service only with explicit demo configuration', () => {
+    const compose = { ...valid, MV_P0_COMPOSE: '1', DATABASE_URL: 'postgresql://mienviet:mienviet_local@db:5432/mienviet_p0_demo' };
+    expect(demoDatabaseUrl(compose)).toBe(compose.DATABASE_URL);
+    expect(() => demoDatabaseUrl({ ...compose, MV_P0_COMPOSE: undefined })).toThrow();
+    expect(() => demoDatabaseUrl({ ...compose, DATABASE_URL: compose.DATABASE_URL + '?host=remote' })).toThrow();
+  });
 });

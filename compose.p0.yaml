@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: mienviet_p0_demo
+      POSTGRES_USER: mienviet
+      POSTGRES_PASSWORD: mienviet_local
+    ports:
+      - "127.0.0.1:55444:5432"
+    volumes:
+      - p0-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U mienviet -d mienviet_p0_demo']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.demo
+    environment:
+      NODE_ENV: production
+      APP_ENV: demo
+      POSTGRES_DB: mienviet_p0_demo
+      MV_P0_COMPOSE: '1'
+      DATABASE_URL: postgresql://mienviet:mienviet_local@db:5432/mienviet_p0_demo
+      MV_DEMO_OTP: '1'
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:35444:3000"
+    volumes:
+      - p0-private:/app/.mv-private
+volumes:
+  p0-postgres:
+  p0-private:

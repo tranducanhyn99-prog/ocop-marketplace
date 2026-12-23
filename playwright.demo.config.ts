@@ -10,5 +10,5 @@ export default defineConfig({
     {name: 'desktop', use: {...devices['Desktop Chrome']}},
     {name: 'mobile', use: {...devices['Pixel 7']}},
   ],
-  webServer: { command: 'npm run start -- --hostname 127.0.0.1 --port 35444', url: baseURL, reuseExistingServer: false, env: {MV_DEMO_OTP: '1'} },
+  webServer: process.env.MV_P0_EXTERNAL === '1' ? undefined : { command: 'npm run start -- --hostname 127.0.0.1 --port 35444', url: baseURL, reuseExistingServer: false, env: {MV_DEMO_OTP: '1'} },
 });
