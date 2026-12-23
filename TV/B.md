@@ -91,3 +91,5 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-23 | T63 · Seed/reset ban đầu | Hai lần kiểm đếm và Playwright tìm kiếm/đăng nhập desktop, mobile; xem `docs/t63-du-lieu-demo-dang-lam.md`. | Thiếu kịch bản P0, khôi phục tệp, kiểm tra đủ vai trò; T60 #61 còn mở. | Hoàn thiện fixture và kiểm thử trước khi gửi A review. |
 
 | 2026-12-23 | T63 · Vai trò demo | Playwright 24/24 desktop/mobile: khách và 11 vai trò tài khoản, thêm ca người mua bị từ chối báo cáo tài chính. | Chưa kiểm tra đủ vượt quyền theo từng phạm vi; còn thiếu kịch bản P0 và tệp. | Bổ sung fixture ngoại lệ, kiểm tra phạm vi và tệp; chờ A review T60. |
+
+| 2026-12-23 | T63 · Kiểm tra tiếp | Guard cục bộ `tests/demo-p0-guard.test.ts` đạt 1/1. | Cổng 55444 đang do container `mienviet-t36-navigation-db` sử dụng; không chạy reset vào DB này. Luồng chính, năm ngoại lệ, quyền theo phạm vi và phục hồi tệp chưa được xác minh. | Khi cổng được giải phóng, dùng DB demo riêng và tiếp tục kiểm thử; chưa gửi review hoặc đóng #64. |
