@@ -66,7 +66,7 @@ Trên PostgreSQL 17 Compose riêng cổng 56489, sau mỗi trong hai lần reset
 
 Đơn `KICH-BAN-OCOP-HET-HAN` mới ở `allocated`, chưa bàn giao, đã thu giả lập 50.000 đồng và giữ 1 trong lô cách ly; đơn đã hoàn tất cùng SKU là đối chứng. `tests/demo-p0.integration.test.ts` reset rồi gọi `reviewOcopOrders` với đồng hồ truyền trực tiếp: 0 giờ `waiting`, 12 giờ `reminder`, 24 giờ `support`, 48 giờ hủy; quét lặp chỉ có một hoàn 50.000 đồng. Số lượng trừ giữ của lô đổi từ 97 lên 98, tồn vật lý 98 không đổi; lô vẫn cách ly nên không có nghĩa là được bán. Đơn đã hoàn tất cùng SKU giữ nguyên trạng thái, số thu và trạng thái OCOP. Thời điểm kiểm thử cố định `2026-01-15T00:00:00Z`, không chờ thời gian thực.
 
-Trên HEAD T63, sau hủy trường `ocopStage` vẫn là `support`: chưa đạt kỳ vọng xóa trạng thái chờ. Kiểm tra đối chiếu độc lập bằng mã T48 #109 tại `a29fde3` trong thư mục tạm, chép fixture và kiểm thử T63 vào, migrate DB riêng cổng 56491: cùng kiểm thử đạt, tại 48 giờ `ocopStage` là null. Đây là bằng chứng tích hợp tạm, T48 chưa vào nhánh này; không coi T63 hiện tại đã có sửa T48 hoặc lịch sử liên hệ của T48.
+Tại thời điểm kiểm tra 2026-12-26, trước khi tích hợp T48, sau hủy trường `ocopStage` vẫn là `support`: chưa đạt kỳ vọng xóa trạng thái chờ. Kiểm tra đối chiếu độc lập bằng mã T48 #109 tại `a29fde3` trong thư mục tạm, chép fixture và kiểm thử T63 vào, migrate DB riêng cổng 56491: cùng kiểm thử đạt, tại 48 giờ `ocopStage` là null. Đây là bằng chứng tích hợp tạm, T48 chưa vào nhánh này; không coi T63 hiện tại đã có sửa T48 hoặc lịch sử liên hệ của T48.
 
 Tái hiện trên máy sạch bằng các lệnh ở đầu tài liệu, chọn cổng DB rảnh; chạy thêm `MV_TEST_P0_RESET=1 npx vitest run tests/demo-p0.integration.test.ts tests/demo-p0-guard.test.ts` với các biến môi trường demo đã xuất. Kiểm thử sẽ reset DB hai lần và một lần nữa cho OCOP. Các thao tác đặt hàng, hủy, tranh tồn, tuyến, thu hồi và quyền có trong các tệp `tests/demo-e2e/`; chạy một worker như lệnh trên. Các kiểm thử này chứng minh những phần đã mô tả, chưa thay thế toàn bộ luồng giao diện và đối chứng T64/T65/T66. T63 còn phụ thuộc kiểm tra lại sau tích hợp T48 và review A; không đánh dấu hoàn tất.
 
@@ -75,3 +75,11 @@ Lần chạy này: lint và build đạt; Vitest reset/guard 5/5 đạt. Playwri
 ## Xác minh sau khi tích hợp T48 · 2026-12-27
 
 Trên head PR #117 `fbaf264` đã chứa `dev` `c2887dc`, PostgreSQL 17 Compose riêng cổng 56317: migration và Vitest `tests/demo-p0.integration.test.ts tests/demo-p0-guard.test.ts` đạt 5/5. Bổ sung assertion trực tiếp: sau hai lần quét tại đúng 48 giờ, đơn seed bị hủy và `ocopStage` bằng null; một hoàn 50.000 đồng, tồn khả dụng và đơn đối chứng được kiểm tra trong cùng test. Đây là kiểm tra đồng hồ giả lập, không phải chờ 48 giờ thực. Review A và các điều kiện nghiệm thu khác vẫn còn.
+
+## Review A · 2026-12-27
+
+Kiểm thử phục hồi dùng `pathToFileURL` cho loader `tsx` để Node nhận URL hợp lệ trên Windows. Trên Linux, Node 24.12 và PostgreSQL 17 riêng cổng 55563: migration, lint, build và 8/8 Vitest reset/guard/tệp đạt. Sau hai lượt quét đúng 48 giờ, `ocopStage` và `ocopSince` đều null, đơn bị hủy, đúng một khoản hoàn 50.000 đồng; tồn cùng SKU và đơn hoàn tất đối chứng được đối chiếu.
+
+Kiểm thử symlink cần quyền tạo liên kết tượng trưng: Windows có thể trả `EPERM` nếu tài khoản hoặc cấu hình máy không cho phép. Không bỏ qua âm thầm: chạy `npx vitest run tests/demo-p0-files.test.ts` trên Linux để kiểm tra từ chối symlink thư mục/tệp và giữ nguyên đích. Chưa chạy lại trên Windows cho commit này; A đã báo thử riêng sửa loader đạt 5/5 trên Windows, và đã gặp `EPERM` ở test symlink.
+
+Sau reset trên cùng DB riêng, `PLAYWRIGHT_PORT=36563 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npx playwright test -c playwright.demo.config.ts --workers=1` đạt 34/34 desktop/mobile trên Linux.
