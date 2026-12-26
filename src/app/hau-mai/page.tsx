@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { database, Invalid, requireThat } from '../../server/account';
-import { caseDecisions, caseFeed, findCase, ocopIncidents, releaseOrderOcopHold, resolveCase, sellerCaseResponse } from '../../server/after-sales';
+import { caseDecisions, caseFeed, findCase, ocopIncidents, ocopContacts, recordOcopContact, releaseOrderOcopHold, resolveCase, sellerCaseResponse } from '../../server/after-sales';
 import { canAccess } from '../../server/authorization';
 import { workspace } from '../../server/session';
 import '../tai-khoan/style.css';
@@ -26,6 +26,14 @@ async function releaseOcop(form:FormData) {
     requireThat(decision === 'continue_delivery' || decision === 'released');
     await releaseOrderOcopHold(database(),active,actor,String(form.get('id')),decision,String(form.get('reason') ?? ''));
   } catch (error) { if (!(error instanceof Invalid)) throw error; msg = error.message; }
+  redirect('/hau-mai?' + new URLSearchParams({msg}));
+}
+async function contactOcop(form:FormData) {
+  'use server';
+  const {active,actor} = await agent();
+  let msg = 'Đã ghi nhận liên hệ CSKH.';
+  try { await recordOcopContact(database(),active,actor,String(form.get('id')),String(form.get('result') ?? '')); }
+  catch (error) { if (!(error instanceof Invalid)) throw error; msg = error.message; }
   redirect('/hau-mai?' + new URLSearchParams({msg}));
 }
 async function update(form:FormData) {
@@ -61,11 +69,18 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
   const {shop,admin,support} = await agent();
   const db = database();
   const [{msg},rows,ocop] = await Promise.all([searchParams,caseFeed(db,shop ? {shop} : null),shop ? [] : ocopIncidents(db)]);
+  const contacts = support ? await ocopContacts(db,ocop.map(o=>o.id)) : [];
   const {history:decisions,amounts} = await caseDecisions(db,rows.map(({entry})=>entry.id));
   return <main className="account"><Link href="/khong-gian">Không gian làm việc</Link><h1>Hồ sơ hậu mãi và thu hồi</h1>
     {msg && <p role="status">{msg}</p>}
-    {(admin || support) && ocop.length > 0 && <section><h2>Đơn OCOP cần theo dõi</h2><ul>{ocop.filter(o => admin || o.stage === 'support').map(o => <li key={o.id}>
-      Đơn {o.id} · {o.stage === 'admin' ? 'Thu hồi chứng nhận, chuyển quản trị viên' : 'Quá 24 giờ, CSKH cần liên hệ'}
+    {(admin || support) && ocop.length > 0 && <section><h2>Đơn OCOP cần theo dõi</h2><ul>{ocop.filter(o => o.stage === 'support' || (admin && o.stage === 'admin') || (support && contacts.some(c=>c.target===`order/${o.id}/ocop-contact`))).map(o => <li key={o.id}>
+      Đơn {o.id} · {o.stage === 'admin' ? 'Thu hồi chứng nhận, chuyển quản trị viên' : o.stage === 'support' ? 'Quá 24 giờ, CSKH cần liên hệ' : 'Lịch sử liên hệ CSKH'}
+      {support && <>{o.stage === 'support' && <form action={contactOcop}>
+        <input type="hidden" name="id" value={o.id}/><label>Kết quả liên hệ<input name="result" maxLength={500} required/></label>
+        <button>Ghi nhận liên hệ</button></form>}
+        <ol aria-label="Lịch sử liên hệ CSKH">{contacts.filter(c=>c.target===`order/${o.id}/ocop-contact`).map(c=><li key={c.id}>
+          <time dateTime={c.at.toISOString()}>{c.at.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</time> · CSKH ({c.actor}) · {c.reason}
+        </li>)}</ol></>}
       {admin && o.stage === 'admin' && ['shipped','delivered','completed'].includes(o.status) && <form action={releaseOcop}>
         <input type="hidden" name="id" value={o.id}/>
         <label>Lý do xử lý thu hồi OCOP<input name="reason" maxLength={500} required/></label>
