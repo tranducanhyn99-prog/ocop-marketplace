@@ -135,3 +135,5 @@ Dùng Chrome và PostgreSQL test cục bộ trong `.env.test.local`. Sau migrati
 ### Nhắc gia hạn OCOP giả lập
 
 Chạy `npm run ocop:notify` mỗi ngày bằng lịch bên ngoài ứng dụng hoặc gọi thủ công khi demo. Dùng cùng DATABASE_URL với ứng dụng. Thư được lưu riêng tại `.mv-private/mail` theo chứng nhận và mốc 90, 30, 7 ngày. Chạy lại cùng mốc giữ một thư. Màn hình `/ho-so-ocop` hiển thị nhắc hạn kể cả khi chưa chạy lệnh. Không gửi email thật.
+
+Nguyên mẫu Phase 1 vẫn có thể mở tại `/nguyen-mau`; giỏ của nguyên mẫu là dữ liệu mô phỏng riêng. Trang chủ `/` dẫn tới danh mục công bố và giỏ đặt hàng tại `/dat-hang`.
