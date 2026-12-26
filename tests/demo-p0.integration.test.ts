@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from 'pg';
@@ -55,10 +55,15 @@ describe.skipIf(process.env.MV_TEST_P0_RESET !== '1')('P0 demo reset', () => {
       const file = join(directory,demoDocument.key);
       const other = join(directory,'unrelated');
       writeFileSync(other,'keep');
+      const userDirectory = join(directory, 'user-uploads');
+      mkdirSync(userDirectory);
+      const userFile = join(userDirectory, 'user-document.txt');
+      writeFileSync(userFile, 'user-created content');
       rmSync(file);
       run();
       expect(readFileSync(file,'utf8')).toBe(demoDocument.content);
       expect(readFileSync(other,'utf8')).toBe('keep');
+      expect(readFileSync(userFile,'utf8')).toBe('user-created content');
       writeFileSync(file,'collision');
       const before = (await client.query('select id from mv_shop order by id')).rows;
       expect(() => run()).toThrow();

@@ -9,7 +9,7 @@ Cần Node 24 và Docker. Lệnh reset xóa toàn bộ bảng ứng dụng trong
 ```bash
 npm ci
 POSTGRES_DB=mienviet_p0_demo POSTGRES_PORT=55444 docker compose -p mienviet-t63 up -d --wait
-export APP_ENV=demo POSTGRES_DB=mienviet_p0_demo DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:55444/mienviet_p0_demo
+export APP_ENV=demo POSTGRES_DB=mienviet_p0_demo POSTGRES_PORT=55444 DATABASE_URL=postgresql://mienviet:mienviet_local@127.0.0.1:55444/mienviet_p0_demo
 npm run db:migrate
 node --import tsx scripts/demo-p0-reset.ts
 MV_TEST_P0_RESET=1 npx vitest run tests/demo-p0.integration.test.ts tests/demo-p0-guard.test.ts
@@ -49,3 +49,13 @@ Trên nhánh PR #117 tại gốc `0ce1483`, dùng Compose `mienviet-t63-53547`, 
 Trên PostgreSQL Compose riêng cổng 56391, ứng dụng cổng 56392, `tests/demo-e2e/recall-expiry.spec.ts` đạt 2/2 desktop/mobile. Reset tạo chứng nhận OCOP hết hạn kèm một đơn đang vận chuyển và hai đơn đã hoàn tất đối chứng. Chạy `scripts/review-ocop-orders.ts`: chỉ đơn đang vận chuyển nhận `shipping_notice`, người mua thấy thông báo; hai đơn đã hoàn tất giữ nguyên. Với SKU `KICH-BAN-THU-HOI`, lô A có hai đơn và lô B có một đơn. Người bán thu hồi A qua giao diện; chỉ hai đơn A có hồ sơ thu hồi, A cách ly và trang truy xuất cảnh báo; B cùng đơn của B không bị ảnh hưởng. [Bằng chứng desktop](../tests/evidence/TV_B/T63/2026-12-23/desktop-recall-expiry.json) · [mobile](../tests/evidence/TV_B/T63/2026-12-23/mobile-recall-expiry.json). Script rà OCOP là tác vụ máy chủ, không phải API HTTP; thao tác thu hồi qua server action thực.
 
 Vitest reset/guard/tệp đạt 7/7: hai lần đối chiếu, phục hồi tệp nguồn gốc bị xóa bằng lệnh reset thật trong thư mục tạm, giữ tệp khác; từ chối tệp trùng tên không nhận diện và cấu hình production trước khi sửa DB; từ chối symlink. Phạm vi phục hồi chỉ gồm tệp nguồn gốc seed cố định; ảnh mẫu thuộc mã ứng dụng. Các tệp người dùng tạo không được reset hoặc phục hồi tổng quát. Chưa kiểm tra đầy đủ quyền theo phạm vi hay T65; T63 vẫn đang làm, chưa yêu cầu review.
+
+## Phạm vi tệp được duyệt
+
+Reset chỉ tạo lại tệp fixture `.mv-private/files/mienviet-p0-demo-origin.txt` với nội dung giả lập cố định nếu tệp bị thiếu; nếu nội dung khác hoặc là symlink, lệnh từ chối. Ảnh mẫu là tài nguyên đi kèm mã nguồn. Các tệp do người dùng tạo, kể cả tệp tải lên, nằm ngoài phạm vi phục hồi: reset không sửa hoặc xóa chúng và không khôi phục chúng từ bản sao lưu. Cần sao lưu và phục hồi riêng nếu muốn giữ dữ liệu người dùng. Reset xóa toàn bộ bảng ứng dụng trong DB demo, vì vậy các tham chiếu DB tới tệp người dùng cũng bị xóa dù tệp vật lý vẫn còn. Không dùng DB có dữ liệu cần giữ.
+
+## Kiểm tra tiếp 2026-12-26
+
+Trên DB Compose cô lập `mienviet-t63-resume-56471` cổng 56471, migrate và build đạt; Vitest reset/guard đạt 4/4, bao gồm giữ nguyên nội dung tệp người dùng trong thư mục tạm qua reset thật. Playwright bộ hiện có đạt 32/32 desktop/mobile, một worker. `shop-scope.spec.ts` chạy riêng đạt 2/2: Seller của HTX thứ nhất gọi API quyền gian hàng của mình được 200 và gồm `shop:manage`, gọi gian hàng thứ hai được 404. Đây là một cặp phạm vi, chưa chứng minh mọi vai trò.
+
+**Còn thiếu trước bàn giao:** seed chưa tạo đơn OCOP hết hạn trước bàn giao để chứng minh các mốc 12, 24 và 48 giờ; bằng chứng đơn đang vận chuyển ở trên không thay thế được. Chưa hoàn tất bảng kiểm đếm chi tiết và đối chứng đầy đủ theo yêu cầu review. Không coi lần chạy này là nghiệm thu T63.
