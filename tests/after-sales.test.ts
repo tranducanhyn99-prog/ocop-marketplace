@@ -1,11 +1,11 @@
-import { dispatch } from '../src/server/dispatch';
+import { dispatch, timeline } from '../src/server/dispatch';
 import { expect, it } from 'vitest';
 import { desc,eq,sql } from 'drizzle-orm';
 import { buyer,db,email } from './fixture';
 import type { DB } from '../src/server/account';
 import { checkoutPreview,confirmCheckout,listCheckouts,receiveDemoPayment } from '../src/server/checkout';
 import { applications,customerAddresses,deliveryRoutes,events,inventoryLots,phoneChecks,productCertificates,products,productSkus,refunds,settlementItems,settlementPeriods,shops } from '../src/server/schema';
-import { cancelOrder,changeOrderAddress,completeDeliveredOrders,completeRefund,confirmReceived,confirmSellerOrder,deliverOrder,fulfillOrder,listRefunds,openCase,recallLot,resolveCase,releaseOrderOcopHold,reviewOcopOrders,replyToOcopReview,sellerCaseResponse } from '../src/server/after-sales';
+import { cancelOrder,changeOrderAddress,completeDeliveredOrders,completeRefund,confirmReceived,confirmSellerOrder,deliverOrder,fulfillOrder,listRefunds,openCase,recallLot,resolveCase,releaseOrderOcopHold,recordOcopContact,reviewOcopOrders,replyToOcopReview,sellerCaseResponse } from '../src/server/after-sales';
 import { closeSettlement,monday,orderFinance,vietnamMidnight } from '../src/server/finance';
 
 const hour = 3_600_000;
@@ -82,6 +82,68 @@ it('blocks handover on OCOP expiry and cancels if replacement lots cannot make t
   await expect(fulfillOrder(db,s.shop.id,s.order.id,now)).rejects.toThrow(/OCOP/);
   expect(await replyToOcopReview(db,s.customer.id,s.order.id,true,now)).toBe('cancelled');
   expect(await listRefunds(db,s.order.id)).toMatchObject([{goods:230000}]);
+  expect((await timeline(db,s.order.id)).map(e=>e.kind)).toEqual(['ocop_waiting','ocop_unavailable']);
+});
+
+it('keeps an OCOP contact timeline at exact deadlines without duplicating events or touching the sibling order', async () => {
+  const s = await sample(true,true);
+  const start = new Date(Date.now()+hour);
+  await db.update(productCertificates).set({expiresAt:start}).where(eq(productCertificates.product,s.items[0].product.id));
+  const scan = async (hours:number, offset=0) => {
+    const at = new Date(+start + hours*hour + offset);
+    await reviewOcopOrders(db,at);
+    await reviewOcopOrders(db,at);
+  };
+  const history = async () => (await timeline(db,s.order.id)).map(e => [e.kind,+e.at]);
+  await scan(0);
+  await scan(12,-1);
+  expect(await history()).toEqual([['ocop_waiting',+start]]);
+  await scan(12);
+  await scan(24,-1);
+  expect(await history()).toEqual([['ocop_waiting',+start],['ocop_reminder',+start+12*hour]]);
+  await scan(24);
+  await scan(48,-1);
+  expect(await history()).toEqual([['ocop_waiting',+start],['ocop_reminder',+start+12*hour],['ocop_support',+start+24*hour]]);
+  await scan(48);
+  expect(await history()).toEqual([['ocop_waiting',+start],['ocop_reminder',+start+12*hour],['ocop_support',+start+24*hour],['ocop_timeout',+start+48*hour]]);
+  expect(await listRefunds(db,s.order.id)).toMatchObject([{goods:230000}]);
+  const [{orders}] = await listCheckouts(db,s.customer.id);
+  expect(orders.find(o=>o.id===s.order.id)?.status).toBe('cancelled');
+  expect(orders.find(o=>o.id===s.other!.id)).toMatchObject({status:'allocated',captured:320000});
+  expect(await timeline(db,s.other!.id)).toEqual([]);
+});
+
+it.each([true,false])('handles both scan orders and the 48h boundary for choice %s', async proceed => {
+  for (const offset of [-1,0,1]) for (const scanFirst of [false,true]) {
+    const s = await sample(true,true), start = new Date(Date.now()+hour);
+    await db.update(productCertificates).set({expiresAt:start}).where(eq(productCertificates.product,s.items[0].product.id));
+    for (const h of [0,12,24]) await reviewOcopOrders(db,new Date(+start+h*hour));
+    const at = new Date(+start+48*hour+offset);
+    if (scanFirst) await reviewOcopOrders(db,at);
+    if (scanFirst && offset >= 0) await expect(replyToOcopReview(db,s.customer.id,s.order.id,proceed,at)).rejects.toThrow();
+    else expect(await replyToOcopReview(db,s.customer.id,s.order.id,proceed,at)).toBe('cancelled');
+    await reviewOcopOrders(db,at);
+    await reviewOcopOrders(db,at);
+    expect((await timeline(db,s.order.id)).map(e=>e.kind)).toEqual(['ocop_waiting','ocop_reminder','ocop_support',offset >= 0 ? 'ocop_timeout' : proceed ? 'ocop_unavailable' : 'ocop_declined']);
+    expect(await listRefunds(db,s.order.id)).toHaveLength(1);
+    const [{orders}] = await listCheckouts(db,s.customer.id);
+    expect(orders.find(o=>o.id===s.order.id)).toMatchObject({status:'cancelled',ocopStage:null});
+    expect(orders.find(o=>o.id===s.other!.id)).toMatchObject({status:'allocated',captured:320000});
+    expect(await timeline(db,s.other!.id)).toEqual([]);
+  }
+}, 30000);
+
+it('records actual support contact only for an authorized platform support role and affected order', async () => {
+  const s = await sample(true,true), start = new Date(Date.now()+hour);
+  await db.update(productCertificates).set({expiresAt:start}).where(eq(productCertificates.product,s.items[0].product.id));
+  await reviewOcopOrders(db,start);
+  await reviewOcopOrders(db,new Date(+start+24*hour));
+  const support = {role:'SupportStaff' as const,scope:{kind:'platform' as const}};
+  await expect(recordOcopContact(db,{role:'Customer',scope:{kind:'self',id:s.stranger.id}},s.stranger.id,s.order.id,'Không liên lạc được')).rejects.toThrow();
+  await expect(recordOcopContact(db,support,s.stranger.id,s.other!.id,'Không liên lạc được')).rejects.toThrow();
+  await recordOcopContact(db,support,s.stranger.id,s.order.id,'Không liên lạc được');
+  expect(await db.select().from(events).where(eq(events.target,`order/${s.order.id}/ocop-contact`))).toMatchObject([{actor:s.stranger.id,role:'SupportStaff',after:'contacted',reason:'Không liên lạc được'}]);
+  expect(await timeline(db,s.other!.id)).toEqual([]);
 });
 
 it('accepts an OCOP continuation only when there is a safe replacement and the original promise still holds',async () => {
@@ -94,6 +156,8 @@ it('accepts an OCOP continuation only when there is a safe replacement and the o
   await reviewOcopOrders(db,now);
   expect(await replyToOcopReview(db,s.customer.id,s.order.id,true,now)).toBe('accepted');
   expect(await listRefunds(db,s.order.id)).toEqual([]);
+  await reviewOcopOrders(db,new Date(+now+49*hour));
+  expect((await timeline(db,s.order.id)).map(e=>e.kind)).toEqual(['ocop_waiting','ocop_accepted']);
   await confirmSellerOrder(db,s.shop.id,s.order.id);
   await fulfillOrder(db,s.shop.id,s.order.id,now);
   expect((await listCheckouts(db,s.customer.id))[0].orders[0]).toMatchObject({status:'shipped',ocopStage:'accepted'});
@@ -111,6 +175,8 @@ it('blocks delivery when a shipped order’s OCOP is revoked, but not when it me
   await fulfillOrder(db,expired.shop.id,expired.order.id);
   await db.update(productCertificates).set({expiresAt:new Date()}).where(eq(productCertificates.product,expired.items[0].product.id));
   const afterExpiry = new Date(Date.now()+hour);
+  await reviewOcopOrders(db,afterExpiry);
+  expect((await timeline(db,expired.order.id)).map(e=>e.kind)).toEqual(['ocop_shipping_notice']);
   await deliverOrder(db,expired.shop.id,expired.order.id,afterExpiry);
   await confirmReceived(db,expired.customer.id,expired.order.id,afterExpiry);
   expect((await listCheckouts(db,expired.customer.id))[0].orders[0].status).toBe('completed');
