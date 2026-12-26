@@ -1,0 +1,71 @@
+{
+  "lots": [
+    {
+      "id": "267989fa-1dfe-42b8-96e9-c11cfabbede0",
+      "code": "LO-THU-HOI-A",
+      "isolated": false,
+      "sku": "1ae2802a-b95b-452a-beee-b7a949349bcf",
+      "shop": "5a15e499-a375-43a8-8fba-29e6673a6080"
+    },
+    {
+      "id": "c893de55-43c2-48d6-801d-296f1bb2e877",
+      "code": "LO-THU-HOI-B",
+      "isolated": false,
+      "sku": "1ae2802a-b95b-452a-beee-b7a949349bcf",
+      "shop": "5a15e499-a375-43a8-8fba-29e6673a6080"
+    }
+  ],
+  "shipped": [
+    {
+      "lot": "267989fa-1dfe-42b8-96e9-c11cfabbede0",
+      "order": "49876998-1a05-4568-8ad7-c7fa088dad32"
+    },
+    {
+      "lot": "267989fa-1dfe-42b8-96e9-c11cfabbede0",
+      "order": "893fb982-120b-4b4f-baeb-3f74692f74da"
+    },
+    {
+      "lot": "c893de55-43c2-48d6-801d-296f1bb2e877",
+      "order": "7fa4ed46-f0cf-4591-821b-80f3f767fa6a"
+    }
+  ],
+  "reviewed": [
+    {
+      "id": "5921ba3a-3f83-4d54-aabc-43995640cb84",
+      "status": "completed",
+      "ocopStage": null
+    },
+    {
+      "id": "819d5a5f-8819-456f-a704-946e5f534124",
+      "status": "shipped",
+      "ocopStage": "shipping_notice"
+    },
+    {
+      "id": "50a9305a-3f67-40c2-b94c-64f470cabae0",
+      "status": "allocated",
+      "ocopStage": "waiting"
+    }
+  ],
+  "cases": [
+    {
+      "order": "49876998-1a05-4568-8ad7-c7fa088dad32",
+      "lot": "267989fa-1dfe-42b8-96e9-c11cfabbede0",
+      "quantity": 1
+    },
+    {
+      "order": "893fb982-120b-4b4f-baeb-3f74692f74da",
+      "lot": "267989fa-1dfe-42b8-96e9-c11cfabbede0",
+      "quantity": 1
+    }
+  ],
+  "after": [
+    {
+      "code": "LO-THU-HOI-A",
+      "isolated": true
+    },
+    {
+      "code": "LO-THU-HOI-B",
+      "isolated": false
+    }
+  ]
+}
