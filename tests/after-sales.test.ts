@@ -5,7 +5,7 @@ import { buyer,db,email } from './fixture';
 import type { DB } from '../src/server/account';
 import { checkoutPreview,confirmCheckout,listCheckouts,receiveDemoPayment } from '../src/server/checkout';
 import { applications,customerAddresses,deliveryRoutes,events,inventoryLots,phoneChecks,productCertificates,products,productSkus,refunds,settlementItems,settlementPeriods,shops } from '../src/server/schema';
-import { cancelOrder,changeOrderAddress,completeDeliveredOrders,completeRefund,confirmReceived,confirmSellerOrder,deliverOrder,fulfillOrder,listRefunds,openCase,recallLot,resolveCase,releaseOrderOcopHold,reviewOcopOrders,replyToOcopReview,sellerCaseResponse } from '../src/server/after-sales';
+import { cancelOrder,changeOrderAddress,completeDeliveredOrders,completeRefund,confirmReceived,confirmSellerOrder,deliverOrder,fulfillOrder,listRefunds,openCase,recallLot,resolveCase,releaseOrderOcopHold,recordOcopContact,reviewOcopOrders,replyToOcopReview,sellerCaseResponse } from '../src/server/after-sales';
 import { closeSettlement,monday,orderFinance,vietnamMidnight } from '../src/server/finance';
 
 const hour = 3_600_000;
@@ -110,6 +110,39 @@ it('keeps an OCOP contact timeline at exact deadlines without duplicating events
   const [{orders}] = await listCheckouts(db,s.customer.id);
   expect(orders.find(o=>o.id===s.order.id)?.status).toBe('cancelled');
   expect(orders.find(o=>o.id===s.other!.id)).toMatchObject({status:'allocated',captured:320000});
+  expect(await timeline(db,s.other!.id)).toEqual([]);
+});
+
+it.each([true,false])('handles both scan orders and the 48h boundary for choice %s', async proceed => {
+  for (const offset of [-1,0,1]) for (const scanFirst of [false,true]) {
+    const s = await sample(true,true), start = new Date(Date.now()+hour);
+    await db.update(productCertificates).set({expiresAt:start}).where(eq(productCertificates.product,s.items[0].product.id));
+    for (const h of [0,12,24]) await reviewOcopOrders(db,new Date(+start+h*hour));
+    const at = new Date(+start+48*hour+offset);
+    if (scanFirst) await reviewOcopOrders(db,at);
+    if (scanFirst && offset >= 0) await expect(replyToOcopReview(db,s.customer.id,s.order.id,proceed,at)).rejects.toThrow();
+    else expect(await replyToOcopReview(db,s.customer.id,s.order.id,proceed,at)).toBe('cancelled');
+    await reviewOcopOrders(db,at);
+    await reviewOcopOrders(db,at);
+    expect((await timeline(db,s.order.id)).map(e=>e.kind)).toEqual(['ocop_waiting','ocop_reminder','ocop_support',offset >= 0 ? 'ocop_timeout' : proceed ? 'ocop_unavailable' : 'ocop_declined']);
+    expect(await listRefunds(db,s.order.id)).toHaveLength(1);
+    const [{orders}] = await listCheckouts(db,s.customer.id);
+    expect(orders.find(o=>o.id===s.order.id)).toMatchObject({status:'cancelled',ocopStage:null});
+    expect(orders.find(o=>o.id===s.other!.id)).toMatchObject({status:'allocated',captured:320000});
+    expect(await timeline(db,s.other!.id)).toEqual([]);
+  }
+}, 30000);
+
+it('records actual support contact only for an authorized platform support role and affected order', async () => {
+  const s = await sample(true,true), start = new Date(Date.now()+hour);
+  await db.update(productCertificates).set({expiresAt:start}).where(eq(productCertificates.product,s.items[0].product.id));
+  await reviewOcopOrders(db,start);
+  await reviewOcopOrders(db,new Date(+start+24*hour));
+  const support = {role:'SupportStaff' as const,scope:{kind:'platform' as const}};
+  await expect(recordOcopContact(db,{role:'Customer',scope:{kind:'self',id:s.stranger.id}},s.stranger.id,s.order.id,'Không liên lạc được')).rejects.toThrow();
+  await expect(recordOcopContact(db,support,s.stranger.id,s.other!.id,'Không liên lạc được')).rejects.toThrow();
+  await recordOcopContact(db,support,s.stranger.id,s.order.id,'Không liên lạc được');
+  expect(await db.select().from(events).where(eq(events.target,`order/${s.order.id}/ocop-contact`))).toMatchObject([{actor:s.stranger.id,role:'SupportStaff',after:'contacted',reason:'Không liên lạc được'}]);
   expect(await timeline(db,s.other!.id)).toEqual([]);
 });
 

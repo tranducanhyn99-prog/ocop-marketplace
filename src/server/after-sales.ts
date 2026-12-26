@@ -56,7 +56,7 @@ async function queueApprovedCodRefunds(db:DB,order:Order) {
 export async function cancelLocked(db:DB,order:Order,reason:string) {
   if (order.status === 'cancelled') return;
   requireThat(beforeHandover.includes(order.status),'Chỉ được tự hủy trước bàn giao.');
-  await db.update(orders).set({status:'cancelled'}).where(eq(orders.id,order.id));
+  await db.update(orders).set({status:'cancelled',ocopStage:null,ocopSince:null}).where(eq(orders.id,order.id));
   if (!order.captured) return;
   const [used] = await db.select({goods:sql<number>`coalesce(sum(${refunds.goods}),0)`.mapWith(Number),shipping:sql<number>`coalesce(sum(${refunds.shipping}),0)`.mapWith(Number)})
     .from(refunds).where(eq(refunds.order,order.id));
@@ -273,6 +273,21 @@ export async function reviewOcopOrders(db:DB,now=new Date()) {
   });
   return candidates.length;
 }
+export async function recordOcopContact(db:DB,grant:Grant,actor:string,id:string,result:string) {
+  requireThat(canAccess(grant,{action:'support:resolve',target:{kind:'platform'}}),'Chỉ CSKH được ghi liên hệ.');
+  ids(id,actor);
+  const reason = result.trim();
+  requireThat(reason && reason.length <= 500,'Cần ghi kết quả liên hệ.');
+  await db.transaction(async tx => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id,id)).for('update');
+    requireThat(order && order.ocopStage === 'support' && beforeHandover.includes(order.status),'Đơn không chờ CSKH liên hệ.');
+    await tx.insert(events).values({actor,role:grant.role,target:`order/${id}/ocop-contact`,before:'support',after:'contacted',reason});
+  });
+}
+export async function ocopContacts(db:DB,ids:string[]) {
+  if (!ids.length) return [];
+  return db.select().from(events).where(inArray(events.target,ids.map(id=>`order/${id}/ocop-contact`))).orderBy(asc(events.at),asc(events.id));
+}
 export async function releaseOrderOcopHold(db:DB,grant:Grant,actor:string,id:string,decision:typeof ocopClearanceDecisions[number],reason:string) {
   requireThat(canAccess(grant,{action:'dispute:arbitrate',target:{kind:'platform'}}),'Chỉ quản trị viên được xử lý thu hồi OCOP.');
   ids(id);
@@ -298,6 +313,11 @@ export async function replyToOcopReview(db:DB,owner:string,id:string,proceed:boo
     requireThat(order.ocopSince && order.ocopStage && ['waiting','reminder','support'].includes(order.ocopStage) && beforeHandover.includes(order.status),'Đơn không đang chờ phản hồi OCOP.');
     const issue = await ocopIssue(tx,order,now);
     requireThat(issue !== 'revoked','Tạm dừng xử lý do OCOP bị thu hồi; chờ quản trị kiểm tra.');
+    if (+now >= +order.ocopSince + 48*hour) {
+      await cancelLocked(tx,order,'Hết thời hạn phản hồi OCOP');
+      await recordOcop(tx,order,'timeout',now);
+      return 'cancelled';
+    }
     const eta = new Date(order.snapshot.eta);
     let amendedHours:number|undefined;
     if (proceed && +now < +order.ocopSince + 48*hour && issue === 'expired') {
@@ -508,5 +528,5 @@ export async function caseDecisions(db:DB,caseIds:string[]) {
   return {history,amounts};
 }
 export const ocopIncidents = (db:DB) => db.select({id:orders.id,stage:orders.ocopStage,since:orders.ocopSince,status:orders.status}).from(orders)
-  .where(and(inArray(orders.ocopStage,['support','admin']),ne(orders.status,'cancelled'))).limit(100);
+  .where(sql`(${orders.ocopStage} in ('support','admin') and ${orders.status} <> 'cancelled') or exists (select 1 from ${events} e where e.target = 'order/' || ${orders.id}::text || '/ocop-contact')`).limit(100);
 export const financeRefunds = (db:DB,shop:string) => db.select({refund:refunds}).from(refunds).innerJoin(orders,eq(orders.id,refunds.order)).where(eq(orders.shop,shop)).limit(100);

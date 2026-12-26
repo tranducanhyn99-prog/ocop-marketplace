@@ -50,3 +50,28 @@ test('Admin can authorize delivery to continue after an OCOP revocation', async 
     await expect(delivery.getByText(/delivered/)).toBeVisible();
   } finally { await close(); }
 });
+
+test('CSKH records a real contact separately from escalation', async ({page,context,baseURL},info) => {
+  const url=process.env.TEST_DATABASE_URL;
+  if (!url || url!==process.env.DATABASE_URL || !['/mienviet_test','/mienviet_ci'].includes(new URL(url).pathname)) throw Error('Dedicated test database required');
+  const {db,close}=connectDb(url);
+  try {
+    const [seller,buyer,support] = await db.insert(users).values([undefined,undefined,'SupportStaff'].map(platform=>({email:crypto.randomUUID()+'@example.org',verified:true,platform}))).returning();
+    const [app]=await db.insert(applications).values({owner:seller.id,state:'approved',profile:{},files:{}}).returning();
+    const [shop]=await db.insert(shops).values({owner:seller.id,application:app.id,registration:crypto.randomUUID()}).returning();
+    const [batch]=await db.insert(checkoutBatches).values({owner:buyer.id,key:crypto.randomUUID(),request:'fixture'}).returning();
+    const [order]=await db.insert(checkoutOrders).values({batch:batch.id,shop:shop.id,total:0,status:'allocated',ocopStage:'support',ocopSince:new Date(Date.now()-25*3600000),snapshot:{address:'Mẫu',province:'46',service:'standard',eta:new Date().toISOString(),goods:0,fee:0,commissionBasisPoints:300,method:'cod',lines:[]}}).returning();
+    await context.addCookies([{name:'mv-session',value:await issue(db,support.id,'session'),url:baseURL!},{name:'mv-active-role',value:'SupportStaff:platform:',url:baseURL!}]);
+    await page.goto('/hau-mai');
+    const incident=page.getByRole('listitem').filter({hasText:order.id});
+    await expect(incident.getByText('Quá 24 giờ, CSKH cần liên hệ')).toBeVisible();
+    await incident.getByLabel('Kết quả liên hệ').fill('Đã gọi, khách sẽ phản hồi');
+    await incident.getByRole('button',{name:'Ghi nhận liên hệ'}).click();
+    await expect(incident.getByLabel('Lịch sử liên hệ CSKH')).toContainText('Đã gọi, khách sẽ phản hồi');
+    await expect(incident.getByLabel('Lịch sử liên hệ CSKH')).toContainText(support.id);
+    const element = await incident.elementHandle();
+    await element!.evaluate(el => { el.innerHTML = el.innerHTML.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi,'[đã ẩn]'); });
+    await element!.screenshot({path:info.outputPath('ocop-contact.png')});
+    expect(await db.select().from(events).where(eq(events.target,`order/${order.id}/ocop-contact`))).toMatchObject([{actor:support.id,role:'SupportStaff',reason:'Đã gọi, khách sẽ phản hồi'}]);
+  } finally {await close();}
+});
