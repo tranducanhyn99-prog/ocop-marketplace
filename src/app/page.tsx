@@ -23,7 +23,7 @@ export default async function Home() {
       <form action="/tim-kiem" className="home-search"><label htmlFor="home-query">Tìm đặc sản</label><input id="home-query" name="q" placeholder="Tìm đặc sản địa phương…" /><select name="destination" aria-label="Giao được đến"><option value="">Mọi nơi</option>{Object.entries(provinces).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select><button>Tìm kiếm</button></form>
       <nav aria-label="Tài khoản và giỏ hàng"><Link href="/dia-chi">Địa chỉ</Link><Link href="/dat-hang">Giỏ hàng</Link><Link href="/tai-khoan">Tài khoản</Link></nav>
     </header>
-    <nav className="home-nav" aria-label="Khám phá"><Link href="/tim-kiem">Danh mục</Link><Link href="/tim-kiem?stars=3">OCOP</Link><Link href="/bo-suu-tap">Bộ sưu tập</Link><Link href="/tim-kiem?group=cooperative">Hợp tác xã</Link></nav>
+    <nav className="home-nav" aria-label="Khám phá"><Link href="/tim-kiem">Danh mục</Link><Link href="/tim-kiem?stars=all">OCOP</Link><Link href="/bo-suu-tap">Bộ sưu tập</Link><Link href="/tim-kiem?group=cooperative">Hợp tác xã</Link></nav>
     <main className="home-main"><section className="home-hero"><p>Đặc sản địa phương · Sản phẩm OCOP</p><h1>Tinh hoa địa phương,<br /> kết nối mọi miền</h1><p>Khám phá sản vật theo mùa từ hợp tác xã và người sản xuất.</p><Link href="/tim-kiem">Khám phá ngay →</Link></section>
       <section aria-label="Khám phá danh mục đã công bố"><h2>Khám phá danh mục đã công bố</h2><div className="home-grid">
         {top.length > 0 && <article><h3>Sản phẩm bán chạy</h3><ol>{top.map(item => <li key={item.id}><Link href={'/san-pham/' + item.id}>{item.name}</Link></li>)}</ol></article>}
@@ -31,6 +31,6 @@ export default async function Home() {
         <article><h3>Vùng miền và hợp tác xã</h3><p>Gặp gỡ người làm nên đặc sản từng địa phương.</p><Link href="/bo-suu-tap">Bộ sưu tập theo mùa và vùng miền</Link> · <Link href="/tim-kiem?group=cooperative">Khám phá HTX</Link></article>
       </div></section>
       {articles.length > 0 && <section aria-label="Bài viết"><h2>Câu chuyện và bài viết</h2><div className="home-grid">{articles.map(({ id, content }) => <article key={id}><h3><Link href={'/bo-suu-tap/' + id}>{content.title}</Link></h3></article>)}</div></section>}
-    </main><footer className="home-footer">Miền Việt · Dữ liệu, chứng nhận và đơn hàng giả lập <Link href="/bo-suu-tap">Chính sách và câu hỏi thường gặp</Link></footer>
+    </main><footer className="home-footer">Miền Việt · Dữ liệu, chứng nhận và đơn hàng giả lập <Link href="/bo-suu-tap">Hỗ trợ và câu hỏi thường gặp</Link><span>Liên hệ: thông tin đang cập nhật</span></footer><nav className="home-bottom" aria-label="Điều hướng điện thoại"><Link href="/">Trang chủ</Link><Link href="/tim-kiem">Khám phá</Link><Link href="/dat-hang">Giỏ hàng</Link><Link href="/thong-bao">Thông báo</Link><Link href="/tai-khoan">Tài khoản</Link></nav>
   </div>;
 }

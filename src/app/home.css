@@ -17,3 +17,10 @@
 .home-grid article { background: white; padding: 1.25rem; border: 1px solid #d7e2d7; border-radius: .75rem; }
 .home-grid li { margin: .5rem 0; }
 .home-footer { display: flex; flex-wrap: wrap; gap: 1rem; background: #e6efe5; }
+
+.home-bottom { display: none; }
+@media (max-width: 700px) {
+  .home-page { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  .home-bottom { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; align-items: center; gap: .25rem; padding: .8rem .25rem calc(.8rem + env(safe-area-inset-bottom)); background: #e6efe5; border-top: 1px solid #a5b9a8; }
+  .home-bottom a { font-size: .75rem; text-align: center; }
+}

@@ -22,7 +22,7 @@ test('điều hướng trang chủ và trạng thái không có dữ liệu côn
   await expect(shelf.getByRole('heading', { name: 'OCOP 3 sao còn hiệu lực' })).toHaveCount(0);
   await expect(shelf.getByRole('heading', { name: 'Sản phẩm bán chạy' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Bài viết' })).toHaveCount(0);
-  for (const [name, href] of [['Danh mục', '/tim-kiem'], ['OCOP', '/tim-kiem?stars=3'], ['Bộ sưu tập', '/bo-suu-tap'], ['Hợp tác xã', '/tim-kiem?group=cooperative']] as const) {
+  for (const [name, href] of [['Danh mục', '/tim-kiem'], ['OCOP', '/tim-kiem?stars=all'], ['Bộ sưu tập', '/bo-suu-tap'], ['Hợp tác xã', '/tim-kiem?group=cooperative']] as const) {
     const link = page.getByRole('navigation', { name: 'Khám phá' }).getByRole('link', { name, exact: true });
     await expect(link).toHaveAttribute('href', href);
     await link.click();
@@ -30,8 +30,12 @@ test('điều hướng trang chủ và trạng thái không có dữ liệu côn
     await page.goto('/');
   }
   await expect(page.getByRole('link', { name: 'Địa chỉ', exact: true })).toHaveAttribute('href', '/dia-chi');
-  await expect(page.getByRole('link', { name: 'Giỏ hàng', exact: true })).toHaveAttribute('href', '/dat-hang');
+  await expect(page.getByRole('navigation', { name: 'Tài khoản và giỏ hàng' }).getByRole('link', { name: 'Giỏ hàng', exact: true })).toHaveAttribute('href', '/dat-hang');
   await expect(shelf.getByRole('link', { name: 'Khám phá HTX' })).toHaveAttribute('href', '/tim-kiem?group=cooperative');
+  const bottom = page.locator('.home-bottom');
+  for (const name of ['Trang chủ', 'Khám phá', 'Giỏ hàng', 'Thông báo', 'Tài khoản']) await expect(bottom.getByRole('link', { name, exact: true, includeHidden: true })).toHaveCount(1);
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: /Hỗ trợ/ })).toHaveCount(1);
+  await expect(page.getByRole('contentinfo')).toContainText('Liên hệ');
   await page.screenshot({ path: info.outputPath('trang-chu-rong.png'), fullPage: true });
 });
 

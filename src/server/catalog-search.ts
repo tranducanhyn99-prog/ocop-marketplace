@@ -32,7 +32,7 @@ export const sorting = {
   rating: 'Đánh giá cao',
 };
 export type SearchFilters = {
-  stars?: number;
+  stars?: number | 'all';
   category?: string;
   season?: string;
   province?: string;
@@ -52,7 +52,7 @@ export function parseSearchFilters(params: URLSearchParams): SearchFilters {
     rating = Number(params.get('rating')),
     sort = params.get('sort') || 'relevance';
   return {
-    stars: [3, 4, 5].includes(stars) ? stars : undefined,
+    stars: params.get('stars') === 'all' ? 'all' : [3, 4, 5].includes(stars) ? stars : undefined,
     rating: rating > 0 && rating <= 5 ? rating : undefined,
     sort: Object.hasOwn(sorting, sort) ? (sort as keyof typeof sorting) : 'relevance',
     category: params.get('category')?.slice(0, 100) || undefined,
@@ -116,7 +116,7 @@ export async function searchCatalog(
   const filteredCatalog = and(
     publicProductPredicate(),
     filters.stars
-      ? sql`exists (select 1 from ${productCertificates} where ${productCertificates.product} = ${products.id} and ${validOcop()} and ${productCertificates.stars} = ${filters.stars})`
+      ? sql`exists (select 1 from ${productCertificates} where ${productCertificates.product} = ${products.id} and ${validOcop()} and ${filters.stars === 'all' ? sql`${productCertificates.stars} in (3, 4, 5)` : sql`${productCertificates.stars} = ${filters.stars}`})`
       : undefined,
     filters.season ? sql`${products.published}->>'season' = ${filters.season}` : undefined,
     filters.province ? sql`${applications.profile}->>'province' = ${filters.province}` : undefined,
