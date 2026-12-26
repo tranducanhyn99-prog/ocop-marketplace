@@ -21,7 +21,8 @@ test('seed OCOP hết hạn và thu hồi đúng lô', async ({ browser, baseURL
     execFileSync('node',['--import','tsx','scripts/review-ocop-orders.ts'],{env:process.env});
     const reviewed = (await db.query(`select id,status,"ocopStage" from checkout_order where id=any($1::uuid[])`,[expiry.map(row=>row.id)])).rows;
     expect(reviewed.filter(row=>row.ocopStage==='shipping_notice')).toHaveLength(1);
-    expect(reviewed.filter(row=>row.status==='completed' && row.ocopStage===null)).toHaveLength(2);
+    expect(reviewed.filter(row=>row.status==='completed' && row.ocopStage===null)).toHaveLength(1);
+    expect(reviewed.filter(row=>row.status==='allocated' && row.ocopStage==='waiting')).toHaveLength(1);
     let page = await context.newPage();
     await page.goto('/tai-khoan');
     await page.getByLabel('Email',{exact:true}).first().fill('demo-buyer-2@example.org');
