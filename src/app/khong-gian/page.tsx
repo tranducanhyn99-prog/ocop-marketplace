@@ -45,6 +45,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
     {active.role === 'Moderator' && <><Link href="/duyet-san-pham">Duyệt sản phẩm</Link> · <Link href="/xac-minh-ocop">Xác minh OCOP</Link></>}
     {['Producer', 'CooperativeManager'].includes(active.role) && <Link href="/lien-ket-san-pham">Liên kết từng sản phẩm với HTX</Link>}
     {['Admin','Seller','CooperativeManager'].includes(active.role)&&<Link href="/danh-muc">Danh mục ngành hàng</Link>}
+    {canAccess(active,{action:'marketplace:administer',target:{kind:'platform'}}) && <Link href="/quan-tri-noi-dung">Quản trị nội dung</Link>}
     {['Seller','CooperativeManager'].includes(active.role)&&<Link href="/ho-so-ocop">Hồ sơ và gia hạn OCOP</Link>}
     {['Producer','CooperativeManager'].includes(active.role)&&<Link href="/nhat-ky-lo">Nhật ký sản xuất theo lô</Link>}
     <Link href="/ho-so-san-xuat">Hồ sơ sản xuất và liên kết HTX</Link>
