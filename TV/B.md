@@ -104,3 +104,5 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-23 | T63 · Kiểm tra giỏ từ seed | Build, lint đạt; Vitest reset/guard 3/3 và Playwright 2/2 desktop/mobile cho giỏ tách 230.000đ + 320.000đ trên PostgreSQL riêng, ảnh trong `tests/evidence/TV_B/T63/scenario/`. | Chưa xác minh thanh toán, năm ngoại lệ hoặc tệp riêng. | Tiếp tục hoàn thiện T63 trước T67. |
 
 | 2026-12-23 | T67 · Tích hợp và kiểm tra lại | T63 `0ce1483` đã ghép; Compose sạch, phục hồi DB/tệp, Playwright 28/28; ghép thử T65 `c42965f` build, Vitest 26/26 và Playwright 10/10. Số đo và head đầy đủ trong `docs/t67-dong-goi-demo-dang-lam.md`. | #64 và #66 còn mở; chưa chứng minh cải thiện hiệu năng trước/sau, chưa kiểm chứng VPS/HTTPS. | Đo tải đại diện và xử lý nút thắt nếu có; chờ phụ thuộc và review. |
+
+| 2026-12-26 | T67 · Kiểm tra bản ghép cục bộ | Compose sạch, phục hồi DB/tệp và Playwright 34/34 desktop/mobile; đo tìm kiếm, giỏ có hàng và báo cáo tại `docs/t67-dong-goi-demo-dang-lam.md`. | T63/T65 còn mở; chưa xác định nút thắt hoặc chứng minh cải thiện trước/sau. | Profile dưới tải đại diện và kiểm tra lại bản tích hợp cuối trước review. |

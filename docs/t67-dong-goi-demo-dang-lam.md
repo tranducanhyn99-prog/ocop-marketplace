@@ -65,3 +65,11 @@ Sau reset, dùng browser Chrome cục bộ, ứng dụng build Compose và dữ 
 | 2 | 93,5 / 184,5 | 50,4 / 91,2 | 48,2 / 91,0 | 70,5 / 80,2 |
 
 Lượt 2 chạy đồng thời với build/test ghép T65 nên không phải so sánh trước/sau tối ưu. Đây là phép đo điều hướng cục bộ, mẫu nhỏ, không phải tải đồng thời hay đo toàn bộ thao tác tính giỏ/báo cáo. Chưa xác định điểm chậm thực tế cần sửa; không có thay đổi tối ưu và chưa đáp ứng tiêu chí chứng minh cải thiện trước/sau của #68. Cần đo tải đại diện, xác định nút thắt, cải thiện và so sánh trong cùng điều kiện trước nghiệm thu. Các phụ thuộc #64 và #66 còn mở, VPS/HTTPS chưa được kiểm chứng; giữ PR nháp và issue mở.
+
+### Kiểm tra ghép cục bộ ngày 2026-12-26
+
+Bản ghép thử `78b468c77e06d805c3c7afb9877978351f93d4cf` gồm T67 `1b9ce090563dbd6e634f049a19ebaf65a26515b6`, T63 `4f130b3811600af0f053e010d14a14021622778f` và T65 `97fe071cece952eeae22a6076afaafb4cb578032`. Các commit ghép chỉ để kiểm thử, không thuộc PR. T63 còn có thay đổi tiếp theo đang thực hiện nên kết quả không thay thế lượt xác minh cuối.
+
+Compose project và volume mới trên loopback, PostgreSQL `58787`, app `44811`: build thành công; trước migration readiness 503, sau migration và hai lần reset 200. Dừng app, sao lưu PostgreSQL và thư mục riêng, xóa schema và sửa tệp giả lập, sau đó phục hồi: nội dung tệp khớp và readiness 200. Playwright `MV_P0_EXTERNAL=1 npx playwright test --config=playwright.demo.config.ts --workers=1` đạt 34/34 desktop/mobile trên app Compose. Log cục bộ `/tmp/t67-run-20261226-fifth.log`; các container và volume kiểm thử đã được xóa. Một lượt đầu bị chiếm cổng và một lượt thiếu biến bảo vệ DB nên chưa chạy Playwright; không tính là lượt đạt.
+
+Sau reset, chạy `node scripts/benchmark-p0.mjs` theo thiết lập ở trên: tìm kiếm p50/p95 73,6/153,4 ms; giỏ rỗng 44,9/123,5 ms; giỏ ba sản phẩm 44,2/141,4 ms; báo cáo doanh thu 46,8/55,7 ms. Mỗi phép đo chỉ có 10 lần điều hướng tuần tự đã làm nóng. Tìm kiếm có p50 cao nhất trong lượt này, nhưng chưa phân tách thời gian DB, server và browser, chưa đo tải đồng thời; không đủ chứng cứ chọn nút thắt hay chứng minh cải thiện trước/sau. Cần profile và đo lặp trong cùng điều kiện trước khi sửa hiệu năng. #64 và #66 còn mở; chưa nghiệm thu T67.
