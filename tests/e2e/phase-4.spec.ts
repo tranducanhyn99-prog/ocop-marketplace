@@ -95,8 +95,34 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page.getByText(/OCOP 3 sao/)).toBeVisible();
     await page.screenshot({ path: info.outputPath('san-pham-ocop.png'), fullPage: true });
+    const productUrl = new URL(`/san-pham/${rows[0].id}`, baseURL).href;
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => { (window as unknown as { shared: ShareData }).shared = data; } });
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+    });
+    await page.getByRole('button', { name: 'Chia sẻ qua ứng dụng' }).click();
+    expect(await page.evaluate(() => (window as unknown as { shared: ShareData }).shared)).toEqual({ url: productUrl });
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async () => { throw new DOMException('Cancelled', 'AbortError'); } });
+    });
+    await page.getByRole('button', { name: 'Chia sẻ qua ứng dụng' }).click();
+    await expect(page.getByLabel('Liên kết sản phẩm')).toHaveCount(0);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('unavailable'); } } });
+    });
+    await page.getByRole('button', { name: 'Chia sẻ qua ứng dụng' }).click();
+    await expect(page.getByLabel('Liên kết sản phẩm')).toHaveValue(productUrl);
+    await expect(page.getByRole('status')).toHaveText('Bạn có thể sao chép liên kết bên dưới.');
     await page.getByRole('button', { name: 'Sao chép liên kết' }).click();
-    await expect(page.getByLabel('Liên kết sản phẩm')).toHaveValue(new RegExp(`/san-pham/${rows[0].id}$`));
+    await expect(page.getByLabel('Liên kết sản phẩm')).toHaveValue(productUrl);
+    await expect(page.getByRole('status')).toHaveText('Bạn có thể sao chép liên kết bên dưới.');
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (value: string) => { (window as unknown as { copied: string }).copied = value; } } });
+    });
+    await page.getByRole('button', { name: 'Sao chép liên kết' }).click();
+    await expect(page.getByRole('status')).toHaveText('Đã sao chép liên kết.');
+    expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(productUrl);
     const productQR = '/san-pham/' + rows[0].id + '/qr';
     expect((await page.request.get(productQR)).headers()['content-type']).toContain('image/svg+xml');
     await page.goto('/bo-suu-tap');
@@ -197,6 +223,8 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     await expect(page.getByText(/Tồn đủ điều kiện: 0/)).toBeVisible();
     expect(await stockSearch()).not.toContainEqual({ id: rows[0].id, name: title });
     const publicUrl = await lot.getByRole('link', { name: 'Trang truy xuất LO-01' }).getAttribute('href');
+    expect(new URL(publicUrl!, baseURL).href).not.toBe(productUrl);
+    expect(publicUrl).toMatch(/^\/truy-xuat\//);
     await context.clearCookies();
     await page.goto(publicUrl!);
     await expect(page.getByRole('main').getByRole('alert')).toContainText('Lô đang bị cách ly');

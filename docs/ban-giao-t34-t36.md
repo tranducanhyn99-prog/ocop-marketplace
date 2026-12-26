@@ -22,3 +22,16 @@ Chuẩn bị PostgreSQL test theo [README](../README.md#kiểm-thử-tích-hợp
 | **T36 #37** · Khối bán chạy | T36 hiển thị xếp hạng từ dữ liệu đơn demo đã ghi nhận theo [T40 #41](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/41), mốc hoàn thành của [T51 #52](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/52) và dữ liệu tiền hàng thực bán sau hoàn/hủy của [T56 #57](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/57). Không dùng catalog/giỏ mẫu để giả lập xếp hạng. | So sánh các sản phẩm có lượng bán khác nhau; kiểm tra ca đơn hủy/hoàn, đơn chưa hoàn thành và sản phẩm không còn đủ điều kiện hiển thị. Trên DB không có giao dịch đủ điều kiện, không hiện thẻ bán chạy giả. |
 
 Tổng duyệt desktop/mobile tại [T68 #69](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/69) không thay cho nghiệm thu riêng ở #35 và #37.
+
+## T34 · Kiểm tra Zalo trên điện thoại thật (PR #111)
+
+Chưa có kết quả gửi Zalo thật trong phiên này: chưa có điện thoại với Zalo, tài khoản thử do B kiểm soát và môi trường HTTPS mà điện thoại truy cập được. Playwright giả lập Web Share, không chứng minh menu hệ điều hành hay Zalo nhận và gửi được liên kết.
+
+Khi có môi trường HTTPS demo riêng đã được cho phép, dùng dữ liệu giả và đặt `MV_PUBLIC_ORIGIN` đúng origin HTTPS đó; không công bố môi trường hoặc dùng thông tin thật. Trên điện thoại có Zalo và tài khoản thử do B kiểm soát:
+
+1. Mở trang sản phẩm công khai `/san-pham/<id>` bằng HTTPS, ghi thiết bị, hệ điều hành và phiên bản trình duyệt; ghi URL sản phẩm và URL truy xuất của một lô mẫu `/truy-xuat/<id>` để đối chiếu.
+2. Chọn **Chia sẻ qua ứng dụng → Zalo**, gửi cho tài khoản thử mà không dán thủ công. Trên bên nhận, mở liên kết và xác nhận đúng sản phẩm, không phải URL truy xuất hay QR lô.
+3. Mở lại chia sẻ rồi hủy; xác nhận trang vẫn hoạt động. Trên thiết bị/trình duyệt không hỗ trợ Web Share, chọn chia sẻ rồi sao chép URL được hiển thị và kiểm tra URL đó.
+4. Ghi ngày, thiết bị, phiên bản hệ điều hành/trình duyệt/Zalo, kết quả từng bước, URL đã đối chiếu và ảnh hoặc video che thông tin cá nhân. Nếu không thực hiện được, ghi chính xác bước bị chặn và thông báo thực tế; không đánh dấu đạt.
+
+Kiểm thử tự động: `PLAYWRIGHT_PORT=36534 npm run test:e2e -- tests/e2e/phase-4.spec.ts` sau migration, seed và build với PostgreSQL test riêng. Desktop và mobile kiểm tra URL truyền vào Web Share, hủy, fallback và phân biệt URL sản phẩm với trang truy xuất lô; không thay cho thử điện thoại thật.
