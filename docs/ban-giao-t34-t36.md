@@ -25,7 +25,7 @@ Tổng duyệt desktop/mobile tại [T68 #69](https://github.com/tranducanhyn99-
 
 ## T34 · Kiểm tra Zalo trên điện thoại thật (PR #111)
 
-Chưa có kết quả gửi Zalo thật trong phiên này: chưa có điện thoại với Zalo, tài khoản thử do B kiểm soát và môi trường HTTPS mà điện thoại truy cập được. Playwright giả lập Web Share, không chứng minh menu hệ điều hành hay Zalo nhận và gửi được liên kết.
+Ngày 2026-12-27, B xác nhận đã gửi liên kết qua Zalo và mở đúng **Cà phê thử nghiệm CF-587debfe** trên điện thoại và PC. [Ảnh PC](../tests/evidence/TV_B/T34/zalo-product-desktop.png) giữ thanh địa chỉ và phần trang sản phẩm; đã cắt các tab và thanh trạng thái. Ảnh chứng minh trang đích, không ghi lại thao tác gửi trong Zalo. Chrome hiển thị `Not secure` trên HTTPS nội bộ; không dùng kết quả này để xác nhận chứng chỉ được thiết bị tin cậy. Chưa ghi phiên bản hệ điều hành, trình duyệt hoặc Zalo. Playwright giả lập Web Share và không thay thế bước kiểm tra ứng dụng thật.
 
 Khi có môi trường HTTPS demo riêng đã được cho phép, dùng dữ liệu giả và đặt `MV_PUBLIC_ORIGIN` đúng origin HTTPS đó; không công bố môi trường hoặc dùng thông tin thật. Trên điện thoại có Zalo và tài khoản thử do B kiểm soát:
 
