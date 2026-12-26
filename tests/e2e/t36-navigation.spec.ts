@@ -34,8 +34,19 @@ test('điều hướng trang chủ và trạng thái không có dữ liệu côn
   await expect(shelf.getByRole('link', { name: 'Khám phá HTX' })).toHaveAttribute('href', '/tim-kiem?group=cooperative');
   const bottom = page.locator('.home-bottom');
   for (const name of ['Trang chủ', 'Khám phá', 'Giỏ hàng', 'Thông báo', 'Tài khoản']) await expect(bottom.getByRole('link', { name, exact: true, includeHidden: true })).toHaveCount(1);
-  await expect(page.getByRole('contentinfo').getByRole('link', { name: /Hỗ trợ/ })).toHaveCount(1);
-  await expect(page.getByRole('contentinfo')).toContainText('Liên hệ');
+  const footer = page.getByRole('contentinfo');
+  await footer.getByRole('link', { name: 'Hỗ trợ và câu hỏi thường gặp' }).click();
+  await expect(page).toHaveURL(/\/bo-suu-tap$/);
+  await page.goto('/');
+  await footer.getByRole('link', { name: 'Liên hệ mô phỏng' }).click();
+  await expect(page).toHaveURL(/\/lien-he$/);
+  await expect(page.getByRole('heading', { name: 'Liên hệ mô phỏng' })).toBeVisible();
+  await expect(page.getByText('Không có thông tin nào được gửi đi.')).toBeVisible();
+  await page.getByLabel('Nội dung cần hỗ trợ').fill('Tôi cần hỗ trợ về đơn hàng');
+  await page.getByRole('button', { name: 'Xem nội dung mô phỏng' }).click();
+  await expect(page.getByRole('status')).toContainText('Tôi cần hỗ trợ về đơn hàng');
+  await page.screenshot({ path: info.outputPath('lien-he-mo-phong.png'), fullPage: true });
+  await page.goto('/');
   await page.screenshot({ path: info.outputPath('trang-chu-rong.png'), fullPage: true });
 });
 

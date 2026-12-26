@@ -31,6 +31,6 @@ export default async function Home() {
         <article><h3>Vùng miền và hợp tác xã</h3><p>Gặp gỡ người làm nên đặc sản từng địa phương.</p><Link href="/bo-suu-tap">Bộ sưu tập theo mùa và vùng miền</Link> · <Link href="/tim-kiem?group=cooperative">Khám phá HTX</Link></article>
       </div></section>
       {articles.length > 0 && <section aria-label="Bài viết"><h2>Câu chuyện và bài viết</h2><div className="home-grid">{articles.map(({ id, content }) => <article key={id}><h3><Link href={'/bo-suu-tap/' + id}>{content.title}</Link></h3></article>)}</div></section>}
-    </main><footer className="home-footer">Miền Việt · Dữ liệu, chứng nhận và đơn hàng giả lập <Link href="/bo-suu-tap">Hỗ trợ và câu hỏi thường gặp</Link><span>Liên hệ: thông tin đang cập nhật</span></footer><nav className="home-bottom" aria-label="Điều hướng điện thoại"><Link href="/">Trang chủ</Link><Link href="/tim-kiem">Khám phá</Link><Link href="/dat-hang">Giỏ hàng</Link><Link href="/thong-bao">Thông báo</Link><Link href="/tai-khoan">Tài khoản</Link></nav>
+    </main><footer className="home-footer">Miền Việt · Dữ liệu, chứng nhận và đơn hàng giả lập <Link href="/bo-suu-tap">Hỗ trợ và câu hỏi thường gặp</Link><Link href="/lien-he">Liên hệ mô phỏng</Link></footer><nav className="home-bottom" aria-label="Điều hướng điện thoại"><Link href="/">Trang chủ</Link><Link href="/tim-kiem">Khám phá</Link><Link href="/dat-hang">Giỏ hàng</Link><Link href="/thong-bao">Thông báo</Link><Link href="/tai-khoan">Tài khoản</Link></nav>
   </div>;
 }

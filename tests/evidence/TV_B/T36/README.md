@@ -15,3 +15,9 @@ Chạy trên PostgreSQL 17 test riêng (cổng 55444 do 55441 đã có container
 ## Phản hồi review A · 2026-12-26
 
 Sau khi ghép head #111 `8602533`, chạy PostgreSQL 17 riêng trên cổng tạm 32770, migration và build; lint đạt. `t36-navigation.spec.ts --workers=1` chạy trước trên DB trống đạt 4/4 desktop/mobile, sau đó `t36-home.spec.ts` và `phase-4.spec.ts` đạt 4/4. Các ảnh trên đã cập nhật từ lượt này. `npm test -- tests/best-sellers.test.ts` đạt 2/2: bán 10 trả 2 xếp sau bán 9, không trừ hai lần khi có nhiều bản ghi hoàn, trả hết và lọc OCOP còn hiệu lực 3–5 sao. Chưa chạy lại toàn bộ Vitest. PR #111 và Issue #35 còn mở; chờ A review lại và CI.
+
+## Phản hồi review A · 2026-12-27
+
+Chân trang mở FAQ và trang liên hệ mô phỏng; nhập nội dung rồi xem trước tại chỗ, không gửi dữ liệu. Thanh dưới không che liên kết trên điện thoại. Ảnh liên hệ: [desktop](lien-he-mo-phong-desktop.png), [mobile](lien-he-mo-phong-mobile.png).
+
+PostgreSQL 17 riêng cổng 55536, DB mới chỉ migration, Chromium hệ thống và server cổng 36536: `t36-navigation.spec.ts --workers=1` đạt 4/4, gồm cả hai ca DB trống không bỏ qua; sau đó `t36-home.spec.ts` và `phase-4.spec.ts --workers=1` đạt 4/4. Lint và build đạt. #111 vẫn mở, PR #118 giữ base T34; kiểm thử cuối trên dev chờ #111 hợp nhất.
