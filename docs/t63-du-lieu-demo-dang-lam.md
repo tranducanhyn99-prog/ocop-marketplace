@@ -71,3 +71,7 @@ Trên HEAD T63, sau hủy trường `ocopStage` vẫn là `support`: chưa đạ
 Tái hiện trên máy sạch bằng các lệnh ở đầu tài liệu, chọn cổng DB rảnh; chạy thêm `MV_TEST_P0_RESET=1 npx vitest run tests/demo-p0.integration.test.ts tests/demo-p0-guard.test.ts` với các biến môi trường demo đã xuất. Kiểm thử sẽ reset DB hai lần và một lần nữa cho OCOP. Các thao tác đặt hàng, hủy, tranh tồn, tuyến, thu hồi và quyền có trong các tệp `tests/demo-e2e/`; chạy một worker như lệnh trên. Các kiểm thử này chứng minh những phần đã mô tả, chưa thay thế toàn bộ luồng giao diện và đối chứng T64/T65/T66. T63 còn phụ thuộc kiểm tra lại sau tích hợp T48 và review A; không đánh dấu hoàn tất.
 
 Lần chạy này: lint và build đạt; Vitest reset/guard 5/5 đạt. Playwright một worker: lượt đầu 32/34 đạt, hai ca thu hồi thất bại vì kiểm thử cũ còn kỳ vọng hai đơn hoàn tất; sau cập nhật đối chứng, chạy lại riêng desktop/mobile đạt 2/2. Không khẳng định có một lượt 34/34 sau sửa.
+
+## Xác minh sau khi tích hợp T48 · 2026-12-27
+
+Trên head PR #117 `fbaf264` đã chứa `dev` `c2887dc`, PostgreSQL 17 Compose riêng cổng 56317: migration và Vitest `tests/demo-p0.integration.test.ts tests/demo-p0-guard.test.ts` đạt 5/5. Bổ sung assertion trực tiếp: sau hai lần quét tại đúng 48 giờ, đơn seed bị hủy và `ocopStage` bằng null; một hoàn 50.000 đồng, tồn khả dụng và đơn đối chứng được kiểm tra trong cùng test. Đây là kiểm tra đồng hồ giả lập, không phải chờ 48 giờ thực. Review A và các điều kiện nghiệm thu khác vẫn còn.
