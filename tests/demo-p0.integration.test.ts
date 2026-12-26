@@ -73,7 +73,7 @@ describe.skipIf(process.env.MV_TEST_P0_RESET !== '1')('P0 demo reset', () => {
       }
       await reviewOcopOrders(connection.db,new Date(+start + 48*3600000));
       await reviewOcopOrders(connection.db,new Date(+start + 48*3600000));
-      expect((await client.query('select status from checkout_order where id=$1',[id])).rows[0]).toEqual({status:'cancelled'});
+      expect((await client.query('select status, "ocopStage" from checkout_order where id=$1',[id])).rows[0]).toEqual({status:'cancelled',ocopStage:null});
       expect((await checkoutLotBalances(connection.db,sku))[0].quantity).toBe(98);
       expect((await client.query('select goods, shipping from checkout_refund where "order"=$1',[id])).rows).toEqual([{goods:50000,shipping:0}]);
       expect((await client.query('select id, status, captured, "ocopStage" from checkout_order where id=$1',[control.rows[0].id])).rows).toEqual(control.rows);
