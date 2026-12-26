@@ -11,3 +11,7 @@ Chạy trên PostgreSQL 17 test riêng (cổng 55444 do 55441 đã có container
 | Địa chỉ không hỗ trợ | [Ảnh](dia-chi-khong-ho-tro-desktop.png) | [Ảnh](dia-chi-khong-ho-tro-mobile.png) | Không trả sản phẩm và hiển thị không tìm thấy. |
 
 `tests/e2e/t36-navigation.spec.ts` và `tests/e2e/t36-home.spec.ts`: 6/6 đạt; `tests/e2e/phase-4.spec.ts`: 2/2 đạt, gồm tìm sản phẩm và giữ SKU/số lượng đến giỏ. Build và lint đạt. Ca dữ liệu trống cần DB test mới; test tự bỏ qua ca này nếu DB đã có sản phẩm, bài viết hoặc đơn. Chạy nó trước các bộ tạo fixture khác, với `--workers=1`. Ảnh giỏ và trang chủ trước đó vẫn giữ tại đây. Chưa có review A; PR #118 còn nháp và phụ thuộc PR #111.
+
+## Phản hồi review A · 2026-12-26
+
+Sau khi ghép head #111 `8602533`, chạy PostgreSQL 17 riêng trên cổng tạm 32770, migration và build; lint đạt. `t36-navigation.spec.ts --workers=1` chạy trước trên DB trống đạt 4/4 desktop/mobile, sau đó `t36-home.spec.ts` và `phase-4.spec.ts` đạt 4/4. Các ảnh trên đã cập nhật từ lượt này. `npm test -- tests/best-sellers.test.ts` đạt 2/2: bán 10 trả 2 xếp sau bán 9, không trừ hai lần khi có nhiều bản ghi hoàn, trả hết và lọc OCOP còn hiệu lực 3–5 sao. Chưa chạy lại toàn bộ Vitest. PR #111 và Issue #35 còn mở; chờ A review lại và CI.
