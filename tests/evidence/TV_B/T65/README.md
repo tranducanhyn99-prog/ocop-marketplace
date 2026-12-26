@@ -74,3 +74,9 @@ npm run test:e2e -- --config=playwright.t65.config.ts tests/e2e/residual-t65.spe
 ```
 
 Script build kiểm thử tạm cấu hình Next để tải `google-auth-library` bên ngoài bundle, khôi phục cấu hình ngay khi kết thúc; preload trong `tests/support` thay thế bước đổi mã/xác minh token và cố định đồng hồ chỉ trong máy chủ Playwright. Không thêm nhánh xác thực vào mã sản xuất. Không chạy hai build đồng thời trong cùng checkout. Kết quả chưa phải review độc lập; PR vẫn nháp và Issue còn mở.
+
+### 2026-12-26 · Sửa CI theo review A
+
+Đã đồng bộ `origin/dev`, giữ lịch sử hai phía và cổng mặc định/cấu hình. Bộ mặc định bỏ riêng `residual-t65.spec.ts`; CI build giả lập rồi chạy lại tệp này bằng `playwright.t65.config.ts`. Mốc `T65_NOW` được cấp cho cả test và máy chủ; callback kiểm tra `Location`, origin Google và `redirect_uri` theo cổng. Provider và thông tin đăng nhập là giả; không gọi Google thật.
+
+PostgreSQL 17 riêng, migrate và seed đạt. Log lượt trước ghi `npm run lint`, `npm test` (40 tệp, 128/128) và `npm run build` đạt. Lượt tiếp tục: `PLAYWRIGHT_PORT=35965 npm run test:e2e -- --workers=1` đạt 60/60; `sh tests/support/t65-build.sh` đạt; `PLAYWRIGHT_PORT=35965 npm run test:e2e -- --config=playwright.t65.config.ts --workers=1` đạt 4/4 desktop/mobile. Hai lượt dùng `DATABASE_URL` và `TEST_DATABASE_URL` trỏ DB thử riêng và Chrome cục bộ. Chờ CI GitHub và A review độc lập; chưa đóng #66.

@@ -42,7 +42,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 09 | [T60 · #61](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/61) | Đối chiếu đóng góp theo thành viên HTX | Chờ review | Biểu đồ thể hiện lượng thực bán sau hoàn trả. Đã kiểm tra kỳ, lịch sử và quyền xem tiền · [#61](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/61) |
 | 09 | [T62 · #63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63) | Xuất sáu báo cáo tài chính, HTX, kho và hậu mãi | Chờ phụ thuộc | Chờ #61 để đối chiếu báo cáo · [#63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63#issuecomment-7892955026) |
 | 10 | [T63 · #64](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/64) | Tạo và khôi phục bộ dữ liệu trình diễn đầy đủ | Chờ phụ thuộc | Chờ #61 |
-| 10 | [T65 · #66](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/66) | Kiểm thử tích hợp quyền, thời hạn và giao dịch lặp | Chờ phụ thuộc | Chờ #55 |
+| 10 | [T65 · #66](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/66) | Kiểm thử tích hợp quyền, thời hạn và giao dịch lặp | Chờ review | #55 đã đóng; chờ CI và A review [PR #116](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/116) |
 | 10 | [T67 · #68](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/68) | Đóng gói và kiểm tra bản demo cục bộ | Chờ phụ thuộc | Chờ #66, #64 |
 
 ## Nhật ký theo ngày
@@ -106,3 +106,7 @@ PR #116: kiểm thử script hết giữ hàng, quét xác nhận, tự hoàn th
 ### 2026-12-23 · T65 — hai kiểm thử còn lại
 
 Bàn giao trước/tại/sau qua Server Action và callback Google thành công qua HTTP: 4/4 Playwright desktop/mobile trên PostgreSQL 17 riêng; lint và build đạt. [Cách chạy và bằng chứng](../tests/evidence/TV_B/T65/README.md). Provider và client giả; PR nháp, chưa có review độc lập, Issue #66 và phụ thuộc #55 còn mở. Chờ A chạy lại và review; giữ trạng thái Chờ phụ thuộc đến khi #55 đóng.
+| 2026-12-23 | T62 · Kiểm tra #63 sau T60 | PostgreSQL riêng 55443: migrate/seed, lint, build, 6 Vitest và 2 Playwright desktop/mobile đạt; tải 12 tệp, kiểm tra hoàn một phần và hai thành viên. [Minh chứng](../tests/evidence/TV_B/T62/README.md). | T60 #61 và review A còn mở; chưa nghiệm thu đủ 14 báo cáo. | A kiểm tra PR nháp sau #108 và đối chiếu tám báo cáo vận hành. |
+| 2026-12-23 | T62 · #63 | Bổ sung Playwright đọc XLSX/PDF cho sáu báo cáo, hoàn một phần, hai thành viên, phạm vi và từ chối quyền; 2/2 desktop/mobile đạt, lint và build đạt. Chi tiết `tests/evidence/TV_B/T62/README.md`. | Chờ A review, ghép tám báo cáo vận hành và nhánh nền T60; PDF đối chiếu giá trị hiện diện, XLSX đối chiếu theo dòng. | A chạy lại và đối chiếu đủ 14 báo cáo trước khi hợp nhất. |
+
+| 2026-12-26 | T65 · Sửa CI và đồng bộ dev #66 | PostgreSQL 17 riêng: lint, build và 128 Vitest đạt ở lượt trước; Playwright mặc định 60/60 và T65 riêng 4/4 desktop/mobile, mỗi lượt một worker. [Minh chứng](../tests/evidence/TV_B/T65/README.md). | Chờ CI GitHub và A review lại PR #116. | A chạy lại và review; giữ Issue mở. |

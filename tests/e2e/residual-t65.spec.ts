@@ -65,7 +65,12 @@ test('Google callback creates a usable session over HTTP', async ({ browser, bas
   try {
     const start = await context.request.get(`${baseURL}/api/google?start=1`, { maxRedirects: 0 });
     expect(start.status()).toBe(307);
-    const state = new URL(start.headers().location).searchParams.get('state');
+    const location = start.headers().location;
+    expect(location).toBeTruthy();
+    const authorization = new URL(location, baseURL);
+    expect(authorization.origin).toBe('https://accounts.google.com');
+    expect(authorization.searchParams.get('redirect_uri')).toBe(`${baseURL}/api/google`);
+    const state = authorization.searchParams.get('state');
     expect(state).toBeTruthy();
     const callback = await context.request.get(`${baseURL}/api/google?code=t65-test-code&state=${state}`, { maxRedirects: 0 });
     expect(callback.status()).toBe(307);
