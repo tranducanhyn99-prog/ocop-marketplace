@@ -5,7 +5,7 @@ import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
 import { applications, products, productSkus, shops, users } from '../../src/server/schema';
 
-test('seller previews a private product draft and duplicate SKU rolls back', async ({ context, page, baseURL }, info) => {
+test('seller previews a private product draft and duplicate SKU rolls back', async ({ context, page, baseURL, browser }, info) => {
   const url = process.env.TEST_DATABASE_URL;
   if (!url || url !== process.env.DATABASE_URL || !['/mienviet_test', '/mienviet_ci'].includes(new URL(url).pathname)) throw new Error('Dedicated test database required.');
   const { db, close } = connectDb(url);
@@ -160,6 +160,22 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     const stockSearch = async () => (await (await page.request.get(`/api/tim-kiem?group=product&q=${query}&inStock=1`)).json()).items;
     expect(await stockSearch()).toContainEqual({ id: rows[0].id, name: title });
     await page.screenshot({ path: info.outputPath('tuyen-giao-fefo.png'), fullPage: true });
+    // T36: a guest starts at the homepage and keeps SKU and quantity in checkout.
+    const guest = await browser.newContext({ baseURL });
+    try {
+      const buyer = await guest.newPage();
+      await buyer.goto('/');
+      await buyer.getByLabel('Tìm đặc sản').fill(title);
+      await buyer.getByRole('button', { name: 'Tìm kiếm' }).click();
+      await buyer.getByRole('link', { name: title, exact: true }).click();
+      await buyer.getByLabel('Số lượng').fill('2');
+      await buyer.getByRole('button', { name: 'Cập nhật phí và số lượng' }).click();
+      await buyer.getByRole('button', { name: 'Thêm vào giỏ đã công bố' }).click();
+      await buyer.getByRole('link', { name: /Đã thêm · Xem giỏ/ }).click();
+      await expect(buyer.getByLabel(new RegExp(title))).toHaveValue('2');
+      expect(JSON.parse(await buyer.evaluate(() => localStorage.getItem('mv-catalog-cart') || '[]'))[0].sku).toBe(skus.find((item) => item.code === code.toUpperCase())!.id);
+      await buyer.screenshot({ path: info.outputPath('t36-gio-hang.png'), fullPage: true });
+    } finally { await guest.close(); }
     // T28: a dated lot wins over an undated lot, but never at its expiry instant.
     const expiry = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(Date.now() + 2 * 86_400_000);
     await stock.getByLabel('Mã lô').fill('LO-CAN-HAN');
