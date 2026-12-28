@@ -1,4 +1,6 @@
-# T67 · Đóng gói demo đang triển khai
+# T67 · Nhật ký các bản thử của B
+
+Xem [hướng dẫn hiện hành](t67-demo.md) để chạy bản tích hợp. Các giới hạn bên dưới mô tả từng bản cũ.
 
 Bản này dùng dữ liệu giả lập và chỉ mở cổng trên loopback. T63 còn thiếu kịch bản và tệp giả lập; chưa ghép T65. Chưa đủ điều kiện nghiệm thu T67.
 
