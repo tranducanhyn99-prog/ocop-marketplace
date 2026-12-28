@@ -339,3 +339,20 @@ export const productViews = pgTable('product_view', {
   shop: uuid().notNull().references(()=>shops.id),
   at: timestamp({withTimezone:true}).notNull().defaultNow(),
 });
+
+export type EditorialContent = {
+  kind: 'article' | 'story' | 'collection' | 'policy' | 'faq';
+  title: string;
+  body: string;
+  province: string;
+  shop: string;
+  products: string[];
+};
+export const editorialContent = pgTable('editorial_content', {
+  id: uuid().defaultRandom().primaryKey(),
+  revision: uuid().defaultRandom().notNull(),
+  draft: jsonb().$type<EditorialContent>().notNull(),
+  approved: boolean().default(false).notNull(),
+  published: jsonb().$type<EditorialContent>(),
+  publishedAt: timestamp({ withTimezone: true }),
+});
