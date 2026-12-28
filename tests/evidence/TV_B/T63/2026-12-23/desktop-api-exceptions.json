@@ -1,0 +1,64 @@
+{
+  "statuses": [
+    200,
+    409
+  ],
+  "rejected": {
+    "ok": false,
+    "preview": {
+      "groups": [],
+      "blocked": [
+        {
+          "sku": "2e598ffc-2d6c-455a-ab08-7b16e1ffc7e1",
+          "reason": "Không đủ tồn đạt hạn giao.",
+          "available": 1
+        }
+      ],
+      "revision": "[\"36c59cc4-ff13-45d5-8062-e6894a5399d1\",\"Địa chỉ mô phỏng Huế\",\"46\",\"standard\",[],[{\"sku\":\"2e598ffc-2d6c-455a-ab08-7b16e1ffc7e1\",\"reason\":\"Không đủ tồn đạt hạn giao.\",\"available\":1}]]"
+    }
+  },
+  "far": {
+    "groups": [
+      {
+        "key": "[\"a1a62569-8660-43e5-86fd-c10037379b21\",\"regular\",\"khô\",\"\",48]",
+        "shop": "a1a62569-8660-43e5-86fd-c10037379b21",
+        "hours": 36,
+        "preparationHours": 48,
+        "etaHours": 84,
+        "goods": 320000,
+        "fee": 0,
+        "total": 320000,
+        "lines": [
+          {
+            "sku": "5ef53f5c-9f30-4e57-a8bb-ac01eb138f27",
+            "code": "KICH-BAN-MAT-ONG",
+            "product": "e0a82488-6b7b-44d6-ac15-5cbfc3de2fba",
+            "name": "[MÔ PHỎNG] Mật ong",
+            "unitPrice": 200000,
+            "quantity": 1,
+            "grams": 500,
+            "remainingHours": 0
+          },
+          {
+            "sku": "a59b35c1-ea34-4fca-858c-96cab652ed17",
+            "code": "KICH-BAN-CA-PHE",
+            "product": "d0e0a57a-cda1-4c87-ba6d-ba69cd5bc86c",
+            "name": "[MÔ PHỎNG] Cà phê",
+            "unitPrice": 120000,
+            "quantity": 1,
+            "grams": 500,
+            "remainingHours": 0
+          }
+        ]
+      }
+    ],
+    "blocked": [
+      {
+        "sku": "0e68c567-2a11-4793-8c21-653c0bcccd97",
+        "reason": "Không có tuyến giao đáp ứng điều kiện của SKU.",
+        "available": 0
+      }
+    ],
+    "revision": "[\"afd4d7e6-0b45-4dd3-8197-0c2f3a8df2ca\",\"Địa chỉ mô phỏng Đà Nẵng\",\"48\",\"standard\",[{\"key\":\"[\\\"a1a62569-8660-43e5-86fd-c10037379b21\\\",\\\"regular\\\",\\\"khô\\\",\\\"\\\",48]\",\"shop\":\"a1a62569-8660-43e5-86fd-c10037379b21\",\"hours\":36,\"preparationHours\":48,\"etaHours\":84,\"goods\":320000,\"fee\":0,\"total\":320000,\"lines\":[{\"sku\":\"5ef53f5c-9f30-4e57-a8bb-ac01eb138f27\",\"code\":\"KICH-BAN-MAT-ONG\",\"product\":\"e0a82488-6b7b-44d6-ac15-5cbfc3de2fba\",\"name\":\"[MÔ PHỎNG] Mật ong\",\"unitPrice\":200000,\"quantity\":1,\"grams\":500,\"remainingHours\":0},{\"sku\":\"a59b35c1-ea34-4fca-858c-96cab652ed17\",\"code\":\"KICH-BAN-CA-PHE\",\"product\":\"d0e0a57a-cda1-4c87-ba6d-ba69cd5bc86c\",\"name\":\"[MÔ PHỎNG] Cà phê\",\"unitPrice\":120000,\"quantity\":1,\"grams\":500,\"remainingHours\":0}]}],[{\"sku\":\"0e68c567-2a11-4793-8c21-653c0bcccd97\",\"reason\":\"Không có tuyến giao đáp ứng điều kiện của SKU.\",\"available\":0}]]"
+  }
+}
