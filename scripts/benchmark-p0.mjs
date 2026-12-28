@@ -1,6 +1,9 @@
 import { chromium } from '@playwright/test';
 
-// Local, simulated data only. This is a baseline, not a load test.
+import { Client } from 'pg';
+import { demoDatabaseUrl } from './demo-p0-guard.ts';
+const connectionString = demoDatabaseUrl(process.env);
+const runs = 30;
 const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
 const base = `http://127.0.0.1:${process.env.MV_P0_APP_PORT || '35444'}`;
 async function login(page, email) {
@@ -12,25 +15,26 @@ async function login(page, email) {
 }
 async function measure(page, name, path, expected) {
   await page.goto(base + path);
-  await page.getByText(expected).first().waitFor();
+  const target = typeof expected === 'string' ? page.getByText(expected).first() : expected;
+  await target.waitFor();
   const samples = [];
-  for (let i=0;i<10;i++) {
+  for (let i=0;i<runs;i++) {
     const start = performance.now();
     const response = await page.goto(base + path, {waitUntil:'load'});
     if (response?.status() !== 200) throw new Error(`${name}: HTTP ${response?.status()}`);
-    await page.getByText(expected).first().waitFor();
+    await target.waitFor();
     samples.push(performance.now()-start);
   }
   samples.sort((a,b)=>a-b);
-  console.log(`${name}: p50=${samples[4].toFixed(1)} ms, p95=${samples[9].toFixed(1)} ms (10 lần, đã làm nóng)`);
+  const percentile = p => samples[Math.ceil(p * runs) - 1].toFixed(1);
+  console.log(`${name}: p50=${percentile(.5)} ms, p95=${percentile(.95)} ms (${runs} lần, đã làm nóng)`);
 }
 try {
   const buyer = await browser.newPage();
   await login(buyer, 'demo-buyer@example.org');
   await measure(buyer, 'Tìm kiếm', '/tim-kiem?q=com', '[MÔ PHỎNG] Cốm Hà Nội 1');
-  await measure(buyer, 'Giỏ rỗng', '/dat-hang', 'Đặt hàng');
-  const { Client } = await import('pg');
-  const client = new Client({connectionString: process.env.DATABASE_URL});
+  await measure(buyer, 'Giỏ rỗng', '/dat-hang', 'Giỏ chưa có sản phẩm đã công bố.');
+  const client = new Client({connectionString});
   await client.connect();
   const ids = (await client.query("select product from catalog_sku where code = any($1::text[]) order by code", [['KICH-BAN-DAU','KICH-BAN-CA-PHE','KICH-BAN-MAT-ONG']])).rows.map(row => row.product);
   await client.end();
@@ -40,7 +44,7 @@ try {
     await buyer.getByRole('button', {name:'Thêm vào giỏ đã công bố'}).click();
     await buyer.getByRole('link', {name:/Đã thêm/}).waitFor();
   }
-  await measure(buyer, 'Giỏ 3 sản phẩm', '/dat-hang', 'Đặt hàng');
+  await measure(buyer, 'Giỏ 3 sản phẩm', '/dat-hang', buyer.getByText(/Tạm tính/).nth(2));
   const finance = await browser.newPage();
   await login(finance, 'demo-finance@example.org');
   await finance.goto(base+'/khong-gian');
@@ -49,5 +53,5 @@ try {
   await finance.selectOption('select[name=grant]', option);
   await finance.getByRole('button', {name:'Chuyển vai trò'}).click();
   await finance.locator('strong').filter({hasText:'FinanceStaff'}).waitFor();
-  await measure(finance, 'Báo cáo doanh thu', '/bao-cao?kind=revenue&from=2026-01-01&to=2026-01-31', 'Báo cáo Phase 9');
+  await measure(finance, 'Báo cáo doanh thu', '/bao-cao?kind=revenue&from=2026-01-01&to=2026-01-31', finance.locator('tbody tr').first());
 } finally { await browser.close(); }
