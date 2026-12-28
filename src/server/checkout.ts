@@ -18,8 +18,9 @@ type Input = z.infer<typeof checkoutInput>;
 type Confirm = z.infer<typeof confirmInput>;
 const hour = 3_600_000;
 
-export async function checkoutLotBalances(db: DB, sku: string, lock = false) {
-  const query = db.select().from(inventoryLots).where(eq(inventoryLots.sku,sku)).orderBy(asc(inventoryLots.id));
+export async function checkoutLotBalances(db: DB, sku: string | string[], lock = false) {
+  const filter = Array.isArray(sku) ? inArray(inventoryLots.sku, sku) : eq(inventoryLots.sku, sku);
+  const query = db.select().from(inventoryLots).where(filter).orderBy(asc(inventoryLots.id));
   const lots = await (lock ? query.for('update') : query);
   if (!lots.length) return [];
   const reserved = await db.select({lot:holds.lot, quantity:sql<number>`sum(${holds.quantity})`.mapWith(Number)})

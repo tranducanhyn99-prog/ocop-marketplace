@@ -20,6 +20,13 @@ export function financeAmounts(order:typeof orders.$inferSelect, returnedGoods:n
   return {sold,commission:fee,net:sold-fee};
 }
 
+export async function deliveredFinance(db: DB, shop: string, start: Date, end: Date) {
+  const list = await db.select().from(orders).where(and(
+    eq(orders.shop, shop), gte(orders.deliveredAt, start), lt(orders.deliveredAt, end),
+  ));
+  return financeRows(db, list, end);
+}
+
 export async function orderFinance(db:DB,shop?:string,cutoff?:Date) {
   const list = await db.select().from(orders).where(shop ? eq(orders.shop,shop) : undefined);
   return financeRows(db,list,cutoff);

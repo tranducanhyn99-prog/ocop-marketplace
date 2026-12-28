@@ -24,14 +24,14 @@ export async function cartCatalog(ids: string[]) {
     .innerJoin(shops, eq(products.shop, shops.id))
     .innerJoin(applications, eq(shops.application, applications.id))
     .where(and(inArray(productSkus.id, ids), publicProductPredicate()));
-  return Promise.all(
-    rows.map(async (r) => ({
+  const lots = await checkoutLotBalances(db, rows.map(row => row.sku));
+  const now = new Date();
+  return rows.map(r => ({
       sku: r.sku,
       shop: r.shop,
       store: r.profile.name,
       name: r.content!.name + ' · ' + r.pack,
       price: r.price,
-      available: planLots(await checkoutLotBalances(db, r.sku), 1, new Date()).available,
-    })),
-  );
+      available: planLots(lots.filter(lot => lot.sku === r.sku), 1, now).available,
+  }));
 }
