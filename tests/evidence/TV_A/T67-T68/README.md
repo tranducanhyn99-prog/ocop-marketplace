@@ -1,6 +1,10 @@
 # T67 và T68 · Kết quả thử ngày 28/12/2026
 
-Nhánh A `feature/t67-t68-demo-a` tích hợp dev `3647d47`, nhật ký `65d2638` và phần đóng gói của B tại `f2dfde8` (#120). [Cách chạy T67](../../../../docs/t67-demo.md) · [Phân vai T68](../../../../docs/t68-tong-duyet.md). Bản kiểm tra cục bộ, chưa có CI của nhánh tích hợp hoặc xác nhận của người thứ hai.
+Nhánh A `feature/t67-t68-demo-a` tích hợp dev `3647d47`, nhật ký `65d2638` và phần đóng gói của B tại `f2dfde8` (#120). [Cách chạy T67](../../../../docs/t67-demo.md) · [Phân vai T68](../../../../docs/t68-tong-duyet.md). [CI 6c9576e](https://github.com/tranducanhyn99-prog/ocop-marketplace/actions/runs/52337845017) đạt. [Kết quả mới nhất trên PR #124](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/124/checks). Chưa có xác nhận của người thứ hai.
+
+### Kiểm tra bổ sung theo bàn giao T34 và T36
+
+Ngày 28/12, chạy `npx playwright test --config=playwright.demo.config.ts home.spec --workers=1` trên PostgreSQL riêng, dữ liệu T63. Đạt 2/2 trên Chrome desktop và Pixel 7 mô phỏng. Đối chiếu năm sản phẩm bán chạy với các dòng đơn hoàn tất, điều hướng bốn liên kết thật, tạo và duyệt bài qua giao diện Admin. Khách chỉ xem được bài trên trang chủ sau công bố, liên kết biến mất sau khi ẩn. Kịch bản này reset dữ liệu, chỉ chạy trên bản thử riêng.
 
 ## T67
 
