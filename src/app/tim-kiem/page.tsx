@@ -86,6 +86,7 @@ export default async function Page({
               Hạng sao OCOP
               <select name="stars" defaultValue={filters.stars ?? ''}>
                 <option value="">Tất cả</option>
+                <option value="all">OCOP còn hiệu lực</option>
                 {[3, 4, 5].map((stars) => (
                   <option key={stars} value={stars}>
                     {stars} sao

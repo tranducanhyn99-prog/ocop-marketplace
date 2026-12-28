@@ -5,7 +5,7 @@ import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
 import { applications, products, productSkus, shops, users } from '../../src/server/schema';
 
-test('seller previews a private product draft and duplicate SKU rolls back', async ({ context, page, baseURL }, info) => {
+test('seller previews a private product draft and duplicate SKU rolls back', async ({ context, page, baseURL, browser }, info) => {
   const url = process.env.TEST_DATABASE_URL;
   if (!url || url !== process.env.DATABASE_URL || !['/mienviet_test', '/mienviet_ci'].includes(new URL(url).pathname)) throw new Error('Dedicated test database required.');
   const { db, close } = connectDb(url);
@@ -95,8 +95,34 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page.getByText(/OCOP 3 sao/)).toBeVisible();
     await page.screenshot({ path: info.outputPath('san-pham-ocop.png'), fullPage: true });
+    const productUrl = new URL(`/san-pham/${rows[0].id}`, baseURL).href;
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => { (window as unknown as { shared: ShareData }).shared = data; } });
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+    });
+    await page.getByRole('button', { name: 'Chia sẻ qua ứng dụng' }).click();
+    expect(await page.evaluate(() => (window as unknown as { shared: ShareData }).shared)).toEqual({ url: productUrl });
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async () => { throw new DOMException('Cancelled', 'AbortError'); } });
+    });
+    await page.getByRole('button', { name: 'Chia sẻ qua ứng dụng' }).click();
+    await expect(page.getByLabel('Liên kết sản phẩm')).toHaveCount(0);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('unavailable'); } } });
+    });
+    await page.getByRole('button', { name: 'Chia sẻ qua ứng dụng' }).click();
+    await expect(page.getByLabel('Liên kết sản phẩm')).toHaveValue(productUrl);
+    await expect(page.getByRole('status')).toHaveText('Bạn có thể sao chép liên kết bên dưới.');
     await page.getByRole('button', { name: 'Sao chép liên kết' }).click();
-    await expect(page.getByLabel('Liên kết sản phẩm')).toHaveValue(new RegExp(`/san-pham/${rows[0].id}$`));
+    await expect(page.getByLabel('Liên kết sản phẩm')).toHaveValue(productUrl);
+    await expect(page.getByRole('status')).toHaveText('Bạn có thể sao chép liên kết bên dưới.');
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (value: string) => { (window as unknown as { copied: string }).copied = value; } } });
+    });
+    await page.getByRole('button', { name: 'Sao chép liên kết' }).click();
+    await expect(page.getByRole('status')).toHaveText('Đã sao chép liên kết.');
+    expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(productUrl);
     const productQR = '/san-pham/' + rows[0].id + '/qr';
     expect((await page.request.get(productQR)).headers()['content-type']).toContain('image/svg+xml');
     await page.goto('/bo-suu-tap');
@@ -134,6 +160,22 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     const stockSearch = async () => (await (await page.request.get(`/api/tim-kiem?group=product&q=${query}&inStock=1`)).json()).items;
     expect(await stockSearch()).toContainEqual({ id: rows[0].id, name: title });
     await page.screenshot({ path: info.outputPath('tuyen-giao-fefo.png'), fullPage: true });
+    // T36: a guest starts at the homepage and keeps SKU and quantity in checkout.
+    const guest = await browser.newContext({ baseURL });
+    try {
+      const buyer = await guest.newPage();
+      await buyer.goto('/');
+      await buyer.getByLabel('Tìm đặc sản').fill(title);
+      await buyer.getByRole('button', { name: 'Tìm kiếm' }).click();
+      await buyer.getByRole('link', { name: title, exact: true }).click();
+      await buyer.getByLabel('Số lượng').fill('2');
+      await buyer.getByRole('button', { name: 'Cập nhật phí và số lượng' }).click();
+      await buyer.getByRole('button', { name: 'Thêm vào giỏ đã công bố' }).click();
+      await buyer.getByRole('link', { name: /Đã thêm · Xem giỏ/ }).click();
+      await expect(buyer.getByLabel(new RegExp(title))).toHaveValue('2');
+      expect(JSON.parse(await buyer.evaluate(() => localStorage.getItem('mv-catalog-cart') || '[]'))[0].sku).toBe(skus.find((item) => item.code === code.toUpperCase())!.id);
+      await buyer.screenshot({ path: info.outputPath('t36-gio-hang.png'), fullPage: true });
+    } finally { await guest.close(); }
     // T28: a dated lot wins over an undated lot, but never at its expiry instant.
     const expiry = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(Date.now() + 2 * 86_400_000);
     await stock.getByLabel('Mã lô').fill('LO-CAN-HAN');
@@ -181,6 +223,8 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     await expect(page.getByText(/Tồn đủ điều kiện: 0/)).toBeVisible();
     expect(await stockSearch()).not.toContainEqual({ id: rows[0].id, name: title });
     const publicUrl = await lot.getByRole('link', { name: 'Trang truy xuất LO-01' }).getAttribute('href');
+    expect(new URL(publicUrl!, baseURL).href).not.toBe(productUrl);
+    expect(publicUrl).toMatch(/^\/truy-xuat\//);
     await context.clearCookies();
     await page.goto(publicUrl!);
     await expect(page.getByRole('main').getByRole('alert')).toContainText('Lô đang bị cách ly');
