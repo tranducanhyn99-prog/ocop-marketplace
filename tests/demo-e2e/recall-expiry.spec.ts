@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { scanQr } from '../e2e/p0-flow';
 import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
 
@@ -51,8 +52,10 @@ test('seed OCOP hết hạn và thu hồi đúng lô', async ({ browser, baseURL
     const after = (await db.query(`select code,isolated from inventory_lot where id=any($1::uuid[]) order by code`,[lots.map(l=>l.id)])).rows;
     expect(after.map(l=>l.isolated)).toEqual([true,false]);
     await page.goto(`/truy-xuat/${lots[0].id}`);
+    await scanQr(page, lots[0].id);
     await expect(page.locator('main').getByRole('alert')).toContainText('cách ly');
     await page.goto(`/truy-xuat/${lots[1].id}`);
+    await scanQr(page, lots[1].id);
     await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
     writeFileSync(info.outputPath('recall-expiry.json'),JSON.stringify({lots,shipped,reviewed,cases,after},null,2));
   } finally { await context.close(); await sellerContext.close(); await db.end(); }

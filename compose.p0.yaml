@@ -23,6 +23,7 @@ services:
       APP_ENV: demo
       POSTGRES_DB: mienviet_p0_demo
       MV_P0_COMPOSE: '1'
+      MV_PUBLIC_ORIGIN: "http://127.0.0.1:${MV_P0_APP_PORT:-35444}"
       DATABASE_URL: postgresql://mienviet:mienviet_local@db:5432/mienviet_p0_demo
       MV_DEMO_OTP: '1'
     depends_on:

@@ -37,7 +37,8 @@ test('giỏ dữ liệu demo tách hàng tươi và hàng thường', async ({pa
   await page.getByRole('button',{name:'Gửi kết quả thanh toán mẫu'}).click();
   await expect(page.getByText(/Đã thu 230.000 đ/).first()).toBeVisible();
   await expect(page.getByText(/Đã thu 320.000 đ/).first()).toBeVisible();
-  await page.screenshot({path:info.outputPath('demo-payment.png'),fullPage:true});
+  const fresh = page.getByRole('article').filter({hasText:'Dâu tây'}).filter({hasText:'Đã thu 230.000 đ'});
+  await fresh.screenshot({path:info.outputPath('demo-payment.png')});
   const sellerContext = await page.context().browser()!.newContext({baseURL:info.project.use.baseURL as string});
   try {
     const seller = await sellerContext.newPage();
@@ -55,10 +56,9 @@ test('giỏ dữ liệu demo tách hàng tươi và hàng thường', async ({pa
     await order.getByRole('button',{name:'Xác nhận đơn',exact:true}).click();
     await order.getByRole('button',{name:'Tạo mã vận đơn'}).click();
     await expect(order.getByText(/Vận đơn MV-/)).toBeVisible();
-    const fresh = page.getByRole('article').filter({hasText:'Dâu tây'}).filter({hasText:'Đã thu 230.000 đ'});
     await fresh.getByRole('button',{name:'Hủy riêng đơn này'}).click();
     await expect(fresh.getByText(/Hoàn tiền: 230.000 đ/)).toBeVisible();
     await expect(page.getByText(/Đã thu 320.000 đ/).first()).toBeVisible();
-    await page.screenshot({path:info.outputPath('demo-cancellation.png'),fullPage:true});
+    await fresh.screenshot({path:info.outputPath('demo-cancellation.png')});
   } finally { await sellerContext.close(); }
 });

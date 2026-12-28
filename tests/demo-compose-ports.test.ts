@@ -7,4 +7,5 @@ it('maps configurable demo ports only to loopback', () => {
   }));
   expect(config.services.db.ports[0]).toMatchObject({ host_ip: '127.0.0.1', published: '55449', target: 5432 });
   expect(config.services.app.ports[0]).toMatchObject({ host_ip: '127.0.0.1', published: '35449', target: 3000 });
+  expect(config.services.app.environment.MV_PUBLIC_ORIGIN).toBe('http://127.0.0.1:35449');
 });
