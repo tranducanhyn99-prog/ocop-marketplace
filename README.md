@@ -6,6 +6,12 @@ Miền Việt là đồ án sàn thương mại điện tử kết nối ngườ
 
 [Đặc tả và phân công](SPEC.md) · [Tiến độ A](TV/A.md) · [Tiến độ B](TV/B.md) · [GitHub Issues](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/1)
 
+## Trình diễn P0
+
+1. [Khởi động, sao lưu và khôi phục bằng Docker Compose](docs/t67-demo.md).
+2. [Tổng duyệt theo vai trò và kiểm tra 14 báo cáo](docs/t68-tong-duyet.md).
+3. [Kết quả đo và minh chứng trên desktop, mobile](tests/evidence/TV_A/T67-T68/README.md).
+
 ## Bắt đầu cùng nhóm
 
 Hai thành viên cùng làm full-stack theo tính năng. Mỗi người phụ trách 34 ticket trong 10 phase và review phần của người còn lại.
