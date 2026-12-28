@@ -169,12 +169,12 @@ export async function dashboard(db:DB,grant:Grant,p:ReportPeriod) {
 }
 
 export async function bestSellers(db:DB,shop?:string) {
-  const sold=sql<number>`sum((line->>'quantity')::int)`.mapWith(Number);
+  const sold=sql<number>`sum(greatest(0, (line->>'quantity')::int - coalesce((select sum(${orderCases.quantity}) from ${orderCases} where ${orderCases.order}=${checkoutOrders.id} and ${orderCases.sku}::text=line->>'sku' and ${orderCases.status}='approved' and exists (select 1 from ${refunds} where ${refunds.case}=${orderCases.id} and ${refunds.order}=${checkoutOrders.id} and ${refunds.status}='completed')), 0)))`.mapWith(Number);
   return db.select({id:products.id,name:sql<string>`${products.published}->>'name'`,sold}).from(products)
     .innerJoin(shops,eq(shops.id,products.shop)).innerJoin(applications,eq(applications.id,shops.application))
     .innerJoin(checkoutOrders,eq(checkoutOrders.shop,shops.id))
     .innerJoin(sql`lateral jsonb_array_elements(${checkoutOrders.snapshot}->'lines') as line`,
       sql`line->>'product'=${products.id}::text`)
     .where(and(publicProductPredicate(),shop?eq(shops.id,shop):undefined,eq(checkoutOrders.status,'completed')))
-    .groupBy(products.id).orderBy(sql`${sold} desc`,products.id).limit(5);
+    .groupBy(products.id).having(sql`${sold} > 0`).orderBy(sql`${sold} desc`,products.id).limit(5);
 }
