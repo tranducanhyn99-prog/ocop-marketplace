@@ -4,7 +4,7 @@ test('T02 and T04 · prototype delivery and cooperative review',async({page},inf
   const mobile=info.project.name==='mobile';
   const button=(name:string)=>page.getByRole('button',{name,exact:true}).first();
   const click=(name:string)=>button(name).click();
-  await page.goto('/');
+  await page.goto('/nguyen-mau');
   await expect(button('Thêm Dâu tây Đà Lạt')).toBeVisible();
   await page.keyboard.press('Tab');
   expect(await page.evaluate(()=>document.activeElement!==document.body)).toBe(true);
