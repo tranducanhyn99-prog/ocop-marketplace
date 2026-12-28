@@ -42,7 +42,7 @@ Cập nhật **Trạng thái** và **Bằng chứng** trên dòng tương ứng.
 | 09 | [T60 · #61](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/61) | Đối chiếu đóng góp theo thành viên HTX | Chờ review | Biểu đồ thể hiện lượng thực bán sau hoàn trả. Đã kiểm tra kỳ, lịch sử và quyền xem tiền · [#61](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/61) |
 | 09 | [T62 · #63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63) | Xuất sáu báo cáo tài chính, HTX, kho và hậu mãi | Chờ phụ thuộc | Chờ #61 để đối chiếu báo cáo · [#63](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/63#issuecomment-7892955026) |
 | 10 | [T63 · #64](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/64) | Tạo và khôi phục bộ dữ liệu trình diễn đầy đủ | Chờ review | Đã xử lý review A, kiểm thử và giới hạn tại tài liệu T63 · [PR #117](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/117) |
-| 10 | [T65 · #66](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/66) | Kiểm thử tích hợp quyền, thời hạn và giao dịch lặp | Chờ phụ thuộc | Chờ #55 |
+| 10 | [T65 · #66](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/66) | Kiểm thử tích hợp quyền, thời hạn và giao dịch lặp | Chờ review | #55 đã đóng; chờ CI và A review [PR #116](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/116) |
 | 10 | [T67 · #68](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/68) | Đóng gói và kiểm tra bản demo cục bộ | Chờ phụ thuộc | Chờ #66, #64 |
 
 ## Nhật ký theo ngày
@@ -91,12 +91,27 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 
 | 2026-12-23 | T54 · Bổ sung bằng chứng hoàn #55 | PostgreSQL riêng 55442: 19 Vitest và 2 Playwright desktop/mobile đạt; build đạt. Kiểm tra thu chung, hủy riêng, ghi hoàn và nhật ký tài chính; ảnh `tests/evidence/TV_B/T54`. | #53 còn mở, PR dựa trên #110; chờ A review, không đóng issue. | A chạy lại và đối chiếu COD, điều chỉnh kỳ sau. |
 | 2026-12-23 | T54 · Đối chiếu COD và kỳ chi #55 | PostgreSQL 55442: `npm test -- tests/after-sales.test.ts tests/finance.test.ts` đạt 20/20. Bổ sung kiểm tra từ chối hoàn COD khi chưa xác minh hoặc sai tham chiếu; hai yêu cầu đồng thời chỉ ghi một khoản hoàn và một nhật ký. Các test hiện có kiểm tra COD chưa thu và điều chỉnh kỳ sau. | PR #112 vẫn chờ review A và phụ thuộc #110; chưa đóng #55. | A chạy lại và review các trường hợp COD, điều chỉnh kỳ đã chi. |
+| 2026-12-23 | T65 · Tranh tồn và thanh toán qua HTTP #66 | PostgreSQL 55442, ứng dụng 35965: build đạt, `PLAYWRIGHT_PORT=35965 npm run test:e2e -- tests/e2e/concurrency-t65.spec.ts --workers=1` đạt 2/2; một đơn giữ một đơn vị, thu 230.000 đồng một lần khi gửi lặp. | Chưa đủ các mốc thời gian, khởi động lại hoàn/chi trả và kiểm tra quyền qua HTTP; #55 còn mở. | Tiếp tục bổ sung bằng chứng theo checklist T65 trước khi gửi A review. |
+
+| 2026-12-23 | T65 · Bằng chứng bước đầu #66 | PostgreSQL riêng: 57 Vitest, 2 Playwright desktop/mobile; lint và build đạt. Xem `tests/evidence/TV_B/T65`. | #55 còn mở; chưa đủ các mốc/API và khởi động lại quy trình. | Bổ sung kiểm thử còn thiếu trước khi gửi A nghiệm thu. |
+
+| 2026-12-23 | T65 · Hủy cạnh tranh bàn giao và quyền riêng tư #66 | PostgreSQL 17 riêng: build và 4 Playwright desktop/mobile đạt; hai Server Action đồng thời, đối chiếu tồn xuất/hoàn và tiền, kiểm tra QR và giấy tờ qua HTTP. Log tại `tests/evidence/TV_B/T65`. | Chưa đủ mốc trước/tại/sau, khởi động lại hoàn/chi trả và quyền phiên còn lại; #55 vẫn mở. | Tiếp tục các ca còn thiếu trước review A. |
+
+| 2026-12-23 | T65 · Khởi động lại và mốc thời gian #66 | PostgreSQL 17 riêng: 3 Vitest đạt, hoàn và chi trả chạy lại qua tiến trình riêng; xác nhận và hoàn thành kiểm tra trước/tại/sau 1 ms. Lint và build đạt; bằng chứng `tests/evidence/TV_B/T65`. | Chưa kiểm tra đủ mọi mốc qua lối vào sản xuất và phiên Google/email qua HTTP; #55 còn mở, chưa review A. | Bổ sung các trường hợp còn thiếu trước khi bàn giao. |
 
 | 2026-12-27 | T36 · Phản hồi review [PR #118](https://github.com/tranducanh99-prog/ocop-marketplace/pull/118) | Thêm liên hệ mô phỏng, sửa liên kết chân trang bị che trên mobile; PostgreSQL mới: 8/8 Playwright desktop/mobile, lint và build đạt. Minh chứng tại `tests/evidence/TV_B/T36`. | #111 chưa merge; chưa kiểm thử cuối trên dev và chờ A review. | Khi T34 hợp nhất, chuyển base sang dev, kiểm thử lại và gửi A. |
 
 <!-- Mẫu để sao chép vào cuối bảng khi có hoạt động mới
 | YYYY-MM-DD | Txx · Triển khai hoặc review | Kết quả, liên kết PR hoặc kiểm thử | Trở ngại và người hỗ trợ hoặc — | Hành động tiếp theo |
 -->
+
+### 2026-12-23 · T65 — bổ sung kiểm thử lối vào sản xuất
+
+PR #116: kiểm thử script hết giữ hàng, quét xác nhận, tự hoàn thành và rà OCOP ở trước/tại/sau hạn trên PostgreSQL riêng đạt 3/3; xem ma trận và lệnh tại `tests/evidence/TV_B/T65/README.md`. Còn thiếu mốc bàn giao qua Server Action và callback phiên Google qua HTTP; tiếp tục giữ trạng thái Chờ review, chưa coi nghiệm thu hoàn tất.
+
+### 2026-12-23 · T65 — hai kiểm thử còn lại
+
+Bàn giao trước/tại/sau qua Server Action và callback Google thành công qua HTTP: 4/4 Playwright desktop/mobile trên PostgreSQL 17 riêng; lint và build đạt. [Cách chạy và bằng chứng](../tests/evidence/TV_B/T65/README.md). Provider và client giả; PR nháp, chưa có review độc lập, Issue #66 và phụ thuộc #55 còn mở. Chờ A chạy lại và review; giữ trạng thái Chờ phụ thuộc đến khi #55 đóng.
 
 | 2026-12-23 | T63 · Seed/reset ban đầu | Hai lần kiểm đếm và Playwright tìm kiếm/đăng nhập desktop, mobile; xem `docs/t63-du-lieu-demo-dang-lam.md`. | Thiếu kịch bản P0, khôi phục tệp, kiểm tra đủ vai trò; T60 #61 còn mở. | Hoàn thiện fixture và kiểm thử trước khi gửi A review. |
 
@@ -121,3 +136,5 @@ Ghi cả việc thực hiện và việc review cho A. Dùng ngày theo giờ Vi
 | 2026-12-27 | T63 · Xác minh T48 trên head hiện hành | PR #117 `fbaf264` chứa dev `c2887dc`; PostgreSQL riêng, migration và Vitest reset/guard 5/5. Tại đúng 48 giờ đơn seed hủy, `ocopStage` null, hoàn một lần; xem `docs/t63-du-lieu-demo-dang-lam.md`. | Chờ review A và các điều kiện nghiệm thu còn lại. | Kiểm tra T67 trên bản tích hợp hiện hành. |
 | 2026-12-27 | T63 · Xử lý review A | Loader dùng URL cho Windows; Linux PostgreSQL riêng: 8/8 Vitest, lint, build và 34/34 Playwright desktop/mobile một worker đạt, gồm hai trường OCOP null, đơn cùng SKU và hoàn; chi tiết tại `docs/t63-du-lieu-demo-dang-lam.md`. | Chưa chạy Windows trên commit này; symlink có thể EPERM khi thiếu quyền. | A kiểm tra lại trên Windows và review PR #117. |
 | 2026-12-27 | T34 · Xác nhận Zalo #35 | B xác nhận gửi qua Zalo và mở đúng sản phẩm trên điện thoại và PC; [ảnh trang đích trên PC](../tests/evidence/TV_B/T34/zalo-product-desktop.png) đã cắt tab riêng, giữ thanh địa chỉ. | Ảnh không ghi thao tác gửi; HTTPS nội bộ chưa được Chrome tin cậy. Giữ #35 mở. | A đối chiếu minh chứng trên PR #111 và review lại. |
+| 2026-12-26 | T65 · Sửa CI và đồng bộ dev #66 | PostgreSQL 17 riêng: lint, build và 128 Vitest đạt ở lượt trước; Playwright mặc định 60/60 và T65 riêng 4/4 desktop/mobile, mỗi lượt một worker. [Minh chứng](../tests/evidence/TV_B/T65/README.md). | Chờ CI GitHub và A review lại PR #116. | A chạy lại và review; giữ Issue mở. |
+| 2026-12-27 | T65 · Xử lý review A #66 | Cô lập các tệp quét toàn DB theo project Vitest; hai lượt DB PostgreSQL 17 tạo mới, migrate/seed và `npm test -- --maxWorkers=3` đều đạt 132/132; lint, build, Playwright mặc định 62/62 và T65 riêng 4/4 đạt. [Minh chứng](../tests/evidence/TV_B/T65/README.md). | Chờ A review lại và CI PR #116; Issue còn mở. | A kiểm tra thay đổi và kết quả trước khi tích hợp. |

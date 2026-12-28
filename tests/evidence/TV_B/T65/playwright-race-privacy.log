@@ -1,0 +1,19 @@
+
+> mien-viet@0.1.0 test:e2e
+> playwright test tests/e2e/concurrency-t65.spec.ts --workers=1
+
+[WebServer] (node:174491) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:174538) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/e2e/concurrency-t65.spec.ts:9:5 › HTTP concurrent checkout and repeated payment preserve stock and captured money (237ms)
+  ✓  2 [desktop] › tests/e2e/concurrency-t65.spec.ts:44:5 › buyer cancellation races seller handover through application actions (857ms)
+(node:175035) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [mobile] › tests/e2e/concurrency-t65.spec.ts:9:5 › HTTP concurrent checkout and repeated payment preserve stock and captured money (162ms)
+  ✓  4 [mobile] › tests/e2e/concurrency-t65.spec.ts:44:5 › buyer cancellation races seller handover through application actions (660ms)
+
+  4 passed (4.1s)
