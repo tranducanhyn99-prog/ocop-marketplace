@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
 import { connectDb } from '../src/server/db';
@@ -62,7 +63,7 @@ describe.skipIf(process.env.MV_TEST_P0_RESET !== '1')('P0 demo reset', () => {
       const found = await client.query(`select o.id from checkout_order o where o.status='allocated' and o.snapshot::text like '%KICH-BAN-OCOP-HET-HAN%'`);
       expect(found.rowCount).toBe(1);
       const id = found.rows[0].id;
-      const control = await client.query(`select id, status, captured, "ocopStage" from checkout_order where status='completed' and snapshot::text like '%KICH-BAN-OCOP-HET-HAN%' order by id limit 1`);
+      const control = await client.query(`select id, status, captured, "ocopStage", "ocopSince" from checkout_order where status='completed' and snapshot::text like '%KICH-BAN-OCOP-HET-HAN%' order by id limit 1`);
       expect(control.rowCount).toBe(1);
       const sku = (await client.query(`select id from catalog_sku where code='KICH-BAN-OCOP-HET-HAN'`)).rows[0].id;
       expect((await checkoutLotBalances(connection.db,sku))[0].quantity).toBe(97);
@@ -73,16 +74,16 @@ describe.skipIf(process.env.MV_TEST_P0_RESET !== '1')('P0 demo reset', () => {
       }
       await reviewOcopOrders(connection.db,new Date(+start + 48*3600000));
       await reviewOcopOrders(connection.db,new Date(+start + 48*3600000));
-      expect((await client.query('select status, "ocopStage" from checkout_order where id=$1',[id])).rows[0]).toEqual({status:'cancelled',ocopStage:null});
+      expect((await client.query('select status, "ocopStage", "ocopSince" from checkout_order where id=$1',[id])).rows[0]).toEqual({status:'cancelled',ocopStage:null,ocopSince:null});
       expect((await checkoutLotBalances(connection.db,sku))[0].quantity).toBe(98);
       expect((await client.query('select goods, shipping from checkout_refund where "order"=$1',[id])).rows).toEqual([{goods:50000,shipping:0}]);
-      expect((await client.query('select id, status, captured, "ocopStage" from checkout_order where id=$1',[control.rows[0].id])).rows).toEqual(control.rows);
+      expect((await client.query('select id, status, captured, "ocopStage", "ocopSince" from checkout_order where id=$1',[control.rows[0].id])).rows).toEqual(control.rows);
     } finally { await client.end(); await connection.close(); }
   },120000);
   it('recovers its private document and refuses collisions before changing the database', async () => {
     const root = mkdtempSync(join(tmpdir(), 'mv-p0-recovery-'));
     const script = resolve('scripts/demo-p0-reset.ts');
-    const run = (override = env) => execFileSync(process.execPath, ['--import', resolve('node_modules/tsx/dist/loader.mjs'), script], {cwd:root,env:override,stdio:'pipe'});
+    const run = (override = env) => execFileSync(process.execPath, ['--import', pathToFileURL(resolve('node_modules/tsx/dist/loader.mjs')).href, script], {cwd:root,env:override,stdio:'pipe'});
     const client = new Client({connectionString:env.DATABASE_URL});
     await client.connect();
     try {
