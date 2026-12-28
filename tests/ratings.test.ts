@@ -2,7 +2,7 @@ import { it, expect } from 'vitest';
 import { db } from './fixture';
 import { placed } from './placed';
 import { dispatch } from '../src/server/dispatch';
-import { rate, respond, feedback } from '../src/server/ratings';
+import { rate, respond, feedback, ratingSummaries } from '../src/server/ratings';
 import { searchCatalog } from '../src/server/catalog-search';
 it('only rates actual purchases once, permits one edit, scopes replies and excludes hidden feedback', async () => {
   const s = await placed();
@@ -18,6 +18,9 @@ it('only rates actual purchases once, permits one edit, scopes replies and exclu
   await expect(submit(true)).rejects.toThrow();
   const [r] = await feedback(db, s.product.id);
   expect(r.stars).toBe(5);
+  const other = crypto.randomUUID();
+  expect(await ratingSummaries(db, [s.product.id, other])).toEqual(new Map([[s.product.id, '5.0/5 · 1 đánh giá']]));
+  expect(await ratingSummaries(db, [])).toEqual(new Map());
   const search = async () => (await searchCatalog(db, 'product', s.product.draft.name, 1, { rating: 4 })).items;
   expect(await search()).toHaveLength(1);
   const seller = { role: 'Seller', scope: { kind: 'shop', id: s.shop.id } } as const;
@@ -29,6 +32,7 @@ it('only rates actual purchases once, permits one edit, scopes replies and exclu
   await expect(respond(db, seller, r.id, 'hide', 'Ẩn')).rejects.toThrow();
   await respond(db, { role: 'Moderator', scope: { kind: 'platform' } }, r.id, 'hide', 'Nội dung vi phạm');
   expect(await feedback(db, s.product.id)).toHaveLength(0);
+  expect(await ratingSummaries(db, [s.product.id])).toEqual(new Map());
   expect(await search()).toHaveLength(0);
 });
 it('withholds unapproved photos and rejects a sixth attachment', async () => {
