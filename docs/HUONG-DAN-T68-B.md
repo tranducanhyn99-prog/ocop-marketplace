@@ -24,7 +24,7 @@ Mục tiêu là B tự dựng bản sạch, hai người thực hành trên cùn
 
 ### Phân biệt lab cũ và bản sạch
 
-Lab A tại trên máy của A, project mv-t68-a-20261229-1100 đã dừng và còn hai volume. B không tự bật, reset hoặc dọn lab này. Nếu A muốn kiểm tra tiếp hai đơn cũ, A mở đúng lab và cho B kiểm tra **trước mọi reset**. B vào /don-hang, tìm đúng lần đặt 3a9fcd95 và hai mã sau.
+Trên máy A, project mv-t68-a-20261229-1100 đã dừng và còn hai volume. B không tự bật, reset hoặc dọn lab này. Nếu A muốn kiểm tra tiếp hai đơn cũ, A mở đúng lab và cho B kiểm tra **trước mọi reset**. B vào /don-hang, tìm đúng lần đặt 3a9fcd95 và hai mã sau.
 
 | Đơn COD cũ | Giá trị | Trạng thái A đã thấy |
 |---|---:|---|
