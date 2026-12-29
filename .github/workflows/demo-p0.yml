@@ -1,0 +1,57 @@
+name: Demo P0
+on:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - '.github/workflows/demo-p0.yml'
+      - '.dockerignore'
+      - 'Dockerfile.demo'
+      - 'compose.p0.yaml'
+      - 'playwright.demo.config.ts'
+      - 'scripts/demo-*.ts'
+      - 'scripts/verify-demo-backup.ps1'
+      - 'tests/demo-e2e/**'
+      - 'docs/t67-demo.md'
+      - 'docs/t68-tong-duyet.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: mv-rehearsal
+      COMPOSE_FILE: compose.p0.yaml
+      MV_P0_APP_PORT: '35671'
+      MV_P0_DB_PORT: '55671'
+      APP_ENV: demo
+      POSTGRES_DB: mienviet_p0_demo
+      POSTGRES_PORT: '55671'
+      PLAYWRIGHT_PORT: '35671'
+      MV_P0_EXTERNAL: '1'
+      DATABASE_URL: postgresql://mienviet:mienviet_local@127.0.0.1:55671/mienviet_p0_demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: docker compose up -d --build --wait
+      - run: docker compose exec -T app npm run db:migrate
+      - run: docker compose exec -T app node --import tsx scripts/demo-p0-reset.ts
+      - name: Verify backup in a fresh Compose project
+        shell: pwsh
+        run: ./scripts/verify-demo-backup.ps1 -Project $env:COMPOSE_PROJECT_NAME -BackupDirectory "$env:RUNNER_TEMP/mv-backup"
+      - run: npx playwright install --with-deps chromium
+      - run: curl --fail --retry 8 --retry-connrefused http://127.0.0.1:35671/api/health/ready
+      - name: Verify reset and readiness on the isolated demo
+        env:
+          MV_TEST_P0_RESET: '1'
+          MV_TEST_P0_COMPOSE: '1'
+        run: npx vitest run tests/demo-p0.integration.test.ts tests/demo-compose.integration.test.ts --maxWorkers=1
+      - run: npx playwright test --config=playwright.demo.config.ts --workers=1
+      - if: always()
+        run: docker compose down --volumes

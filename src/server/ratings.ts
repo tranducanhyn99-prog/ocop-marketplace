@@ -1,4 +1,4 @@
-import { and, eq, isNull, desc, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, desc, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DB, requireThat } from './account';
 import { type Grant, canAccess } from './authorization';
@@ -129,10 +129,27 @@ export function feedback(db: DB, product: string) {
     .where(and(eq(r.product, product), isNull(r.hidden)))
     .orderBy(desc(r.created));
 }
-export function ratingText(rows: { stars: number }[]) {
-  return rows.length
-    ? (rows.reduce((a, x) => a + x.stars, 0) / rows.length).toFixed(1) + '/5 · ' + rows.length + ' đánh giá'
+function formatRating(total: number, count: number) {
+  return count
+    ? (total / count).toFixed(1) + '/5 · ' + count + ' đánh giá'
     : 'Chưa có đánh giá';
+}
+export function ratingText(rows: { stars: number }[]) {
+  return formatRating(rows.reduce((a, x) => a + x.stars, 0), rows.length);
+}
+
+export async function ratingSummaries(db: DB, ids: string[]) {
+  if (!ids.length) return new Map<string, string>();
+  const rows = await db
+    .select({
+      product: r.product,
+      total: sql`sum(${r.stars})`.mapWith(Number),
+      count: sql`count(*)`.mapWith(Number),
+    })
+    .from(r)
+    .where(and(inArray(r.product, ids), isNull(r.hidden)))
+    .groupBy(r.product);
+  return new Map(rows.map(row => [row.product, formatRating(row.total, row.count)]));
 }
 export async function reputation(db: DB, id: string) {
   const [orders, questions, scores, certs, [store], history] = await Promise.all([

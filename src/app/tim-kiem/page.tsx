@@ -1,4 +1,4 @@
-import {feedback,ratingText} from '../../server/ratings';
+import { ratingSummaries, ratingText } from '../../server/ratings';
 import { Typeahead } from './typeahead';
 import { categories } from '../../server/categories';
 import Link from 'next/link';
@@ -22,7 +22,6 @@ export default async function Page({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const sampleCategories = (await categories(database())).map((x) => x.name);
   const q = typeof params.q === 'string' ? params.q.slice(0, 120) : '';
   const group = searchGroups.includes(params.group as SearchGroup) ? (params.group as SearchGroup) : 'product';
   const index = Number(params.page ?? 1);
@@ -32,7 +31,11 @@ export default async function Page({
       Object.entries(params).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : [])),
     ),
   );
-  const { items, hasNext, suggestions, relatedCategories } = await searchCatalog(database(), group, q, page, filters);
+  const [sampleCategories, { items, hasNext, suggestions, relatedCategories }] = await Promise.all([
+    categories(database()).then(rows => rows.map(x => x.name)),
+    searchCatalog(database(), group, q, page, filters),
+  ]);
+  const scores = await ratingSummaries(database(), group === 'product' ? items.map(item => item.id) : []);
   const href = (target: SearchGroup, index = 1, category?: string) => {
     const query = new URLSearchParams({ q: category ? '' : q, group: target, page: String(index) });
     if (target === 'product')
@@ -156,14 +159,12 @@ export default async function Page({
         <p role="status">Không tìm thấy kết quả.</p>
       ) : (
         <ul>
-          {items.map(async (item) => (
+          {items.map((item) => (
             <li key={item.id}>
               {group === 'product' ? (
                 <>
                   <Link href={`/san-pham/${item.id}${filters.destination?`?province=${encodeURIComponent(filters.destination)}`:""}`}>{item.name}</Link>
-                  <small>
-{ratingText(await feedback(database(),item.id))}
-                  </small>
+                  <small>{scores.get(item.id) ?? ratingText([])}</small>
                 </>
               ) : (
                 <Link href={`/${group === 'shop' ? 'gian-hang' : 'htx'}/${item.id}`}>{item.name}</Link>

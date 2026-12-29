@@ -1,7 +1,7 @@
 import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import type { DB } from './account';
 import { canAccess, type Grant } from './authorization';
-import { contributions, orderFinance, settlementDetails, settlementHistory } from './finance';
+import { contributions, deliveredFinance, settlementDetails, settlementHistory } from './finance';
 import { applications, checkoutOrders, inventoryLots, orderCases, productSkus, refunds, shops } from './schema';
 import type { ReportPeriod } from './report-period';
 import { operationalTitles, operationalKinds, readOperational } from './operational-reports';
@@ -36,7 +36,7 @@ export async function readReport(db:DB,active:Grant,kind:Kind,period:ReportPerio
   const title=reportTitles[kind], caption=`${first} đến ${last} · giờ Việt Nam · dữ liệu P0`;
   if (Object.hasOwn(operationalTitles,kind)) return readOperational(db,active,kind as keyof typeof operationalTitles,period);
   if (kind==='revenue') {
-    const rows=(await orderFinance(db,shop,end)).filter(r => r.order.deliveredAt && +r.order.deliveredAt >= +start && +r.order.deliveredAt < +end);
+    const rows=await deliveredFinance(db,shop!,start,end);
     return {title,caption,headers:['Đơn','Giao lúc','Đã thu','Hoàn hàng','Hoàn phí','Thực bán','Hoa hồng','Phần người bán','Đối soát'],
       rows:rows.map(r=>[r.order.id,localStamp(r.order.deliveredAt),r.order.captured,r.goodsReturned,r.shippingReturned,r.sold,r.commission,r.net,r.readiness])};
   }
