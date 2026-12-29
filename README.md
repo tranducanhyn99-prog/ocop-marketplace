@@ -9,7 +9,7 @@ Miền Việt là đồ án sàn thương mại điện tử kết nối ngườ
 ## Trình diễn P0
 
 1. [Khởi động, sao lưu và khôi phục bằng Docker Compose](docs/t67-demo.md).
-2. [Tổng duyệt theo vai trò và kiểm tra 14 báo cáo](docs/t68-tong-duyet.md).
+2. [Phiếu tổng duyệt T68 để A và B điền](docs/t68-phieu-tong-duyet.md) · [Kịch bản theo vai trò và 14 báo cáo](docs/t68-tong-duyet.md).
 3. [Kết quả đo và minh chứng trên desktop, mobile](tests/evidence/TV_A/T67-T68/README.md).
 
 ## Bắt đầu cùng nhóm

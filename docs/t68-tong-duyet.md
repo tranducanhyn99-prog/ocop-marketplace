@@ -1,5 +1,7 @@
 # T68 · Tổng duyệt Miền Việt theo hai vai
 
+Mở [phiếu tổng duyệt T68](t68-phieu-tong-duyet.md) để lưu bản điền riêng, kết nối điện thoại và ghi kết quả từng tiêu chí.
+
 Đây là kịch bản thực hành. [Bằng chứng tự động](../tests/evidence/TV_A/T67-T68/README.md) ghi riêng phần đã kiểm tra. Mỗi lần bắt đầu lại, dùng [T67](t67-demo.md) để khôi phục dữ liệu rồi mở hai hồ sơ trình duyệt riêng. Chỉ chạy trên máy thử. Dùng tiền, chứng nhận và mã vận đơn giả lập. Không chuyển khoản.
 
 ## Phân vai
