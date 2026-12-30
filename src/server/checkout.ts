@@ -1,3 +1,4 @@
+import { transferReference } from './vietqr';
 import { settings } from './settings';
 import {baseRate,deliveryTiming} from './delivery';
 import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
@@ -151,7 +152,8 @@ export async function listCheckouts(db:DB, owner:string) {
 export async function getDemoPayment(db:DB, owner:string, id:string) {
   if (!z.uuid().safeParse(id).success) return;
   const [row] = await db.select({id:payments.id,method:payments.method,amount:payments.amount}).from(payments).innerJoin(batches,eq(batches.id,payments.batch))
-    .where(and(eq(payments.id,id),eq(batches.owner,owner)));
+    .where(and(eq(payments.id,id),eq(batches.owner,owner),isNull(payments.receivedAt),gt(payments.expiresAt,new Date()),
+      exists(db.select({id:orders.id}).from(orders).where(and(eq(orders.payment,payments.id),eq(orders.status,'held_online'))))));
   return row;
 }
 
@@ -170,11 +172,12 @@ export async function getVnpaySandboxPayment(db:DB, owner:string, id:string, now
 
 export async function receiveDemoPayment(db:DB, owner:string, id:string, reference:string, amount:number, capturedAt=new Date(), observedAt=capturedAt) {
   requireThat(process.env.APP_ENV !== 'production','Không nhận giao dịch mô phỏng trong production.');
-  requireThat(z.uuid().safeParse(id).success && id === reference && Number.isSafeInteger(amount) && Number.isFinite(+capturedAt) && +capturedAt <= +observedAt,'Giao dịch mẫu không khớp.');
+  requireThat(z.uuid().safeParse(id).success && Number.isSafeInteger(amount) && Number.isFinite(+capturedAt) && +capturedAt <= +observedAt,'Giao dịch mẫu không khớp.');
   return db.transaction(async tx => {
     const [row] = await tx.select({payment:payments}).from(payments).innerJoin(batches,eq(batches.id,payments.batch))
       .where(and(eq(payments.id,id),eq(batches.owner,owner),inArray(payments.method,['vietqr','sandbox']))).for('update',{of:payments});
-    requireThat(row && row.payment.amount === amount,'Mã tham chiếu hoặc số tiền không khớp.');
+    requireThat(row && row.payment.amount === amount &&
+      (reference === id || (row.payment.method === 'vietqr' && reference === transferReference(id))),'Mã tham chiếu hoặc số tiền không khớp.');
     if (row.payment.receivedAt) return;
     await reconcileReceipt(tx,id,capturedAt,observedAt);
   });

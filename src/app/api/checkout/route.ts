@@ -4,7 +4,7 @@ import { checkoutInput, checkoutPreview, confirmCheckout, confirmInput, receiveD
 import { workspace } from '../../../server/session';
 
 const command = z.discriminatedUnion('action', [checkoutInput.extend({action:z.literal('preview')}),confirmInput.extend({action:z.literal('confirm')}),
-  z.object({action:z.literal('demo-payment'),id:z.uuid(),reference:z.uuid(),amount:z.number().int().positive()})]);
+  z.object({action:z.literal('demo-payment'),id:z.uuid(),reference:z.union([z.uuid(),z.string().regex(/^[A-Z0-9]{25}$/)]),amount:z.number().int().positive()})]);
 
 export async function POST(request:Request) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) return Response.json({error:'Chỉ nhận JSON.'},{status:415});
