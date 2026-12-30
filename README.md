@@ -6,6 +6,8 @@ Miền Việt là đồ án sàn thương mại điện tử kết nối ngườ
 
 [Đặc tả và phân công](SPEC.md) · [Tiến độ A](TV/A.md) · [Tiến độ B](TV/B.md) · [GitHub Issues](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/1)
 
+[Ảnh công khai, Cloudinary và chế độ không có Internet](docs/cloudinary-local.md)
+
 ## Trình diễn P0
 
 1. [Khởi động, sao lưu và khôi phục bằng Docker Compose](docs/t67-demo.md).

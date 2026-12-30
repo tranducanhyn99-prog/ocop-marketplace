@@ -7,6 +7,9 @@
   },
   "scripts": {
     "dev": "next dev",
+    "images:sync": "node --env-file-if-exists=.env.cloudinary.local --import tsx scripts/sync-images.ts",
+    "images:check": "node --env-file-if-exists=.env.cloudinary.local scripts/check-cloudinary.mjs",
+    "dev:images": "node --env-file=.env.cloudinary.local node_modules/next/dist/bin/next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start",
     "lint": "eslint . && tsc --noEmit",
@@ -26,6 +29,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5.108.8",
     "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.12.1",
     "dejavu-fonts-ttf": "^2.37.3",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
@@ -37,6 +41,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
     "write-excel-file": "^4.1.21",
     "zod": "^4.6.7"
   },

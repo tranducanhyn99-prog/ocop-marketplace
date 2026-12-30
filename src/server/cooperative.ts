@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { requireThat, type DB } from './account';
 import type { Grant } from './authorization';
+import { uploaded } from './product-images';
 import { confirmCooperativeDraft, createCooperativeDraft, declareProductionSite } from './producer-profile';
 import { applications, cooperativeRecords as records, productionSites, shops, users } from './schema';
 import { provinces, validProvince } from './provinces';
@@ -38,7 +39,7 @@ export async function publicShop(db: DB, id: string) {
   const row = await approvedShop(db, id);
   if (!row) return;
   const p = row.profile;
-  return { id, isNew: !!row.activatedAt && row.activatedAt.getTime() <= Date.now() && Date.now() - row.activatedAt.getTime() < 30 * 86_400_000, photo: p.publicPhoto === 'hills' ? '/market/hills.webp' : undefined, name: p.name, kind: p.kind, provinceCode: validProvince(p.province) ? p.province : undefined, province: provinces[p.province], story: p.publicStory, region: p.publicRegion, contact: p.publicContact };
+  return { id, isNew: !!row.activatedAt && row.activatedAt.getTime() <= Date.now() && Date.now() - row.activatedAt.getTime() < 30 * 86_400_000, cover: p.publicPhoto === 'hills' || uploaded.test(p.publicPhoto) ? p.publicPhoto : undefined, photo: p.publicPhoto === 'hills' ? '/market/hills.webp' : undefined, name: p.name, kind: p.kind, provinceCode: validProvince(p.province) ? p.province : undefined, province: provinces[p.province], story: p.publicStory, region: p.publicRegion, contact: p.publicContact };
 }
 
 export async function phase3Data(db: DB, active: Grant) {

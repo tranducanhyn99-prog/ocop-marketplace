@@ -1,3 +1,4 @@
+import { CatalogPhoto } from '../catalog-photo';
 import { labels, shop } from '../../server/review';
 import { decision } from './decision';
 import Link from 'next/link';
@@ -64,7 +65,10 @@ export default async function Seller({ searchParams }: { searchParams: Promise<{
           </select>
         </label>
         <label>Tỉnh/thành sản xuất<select name="province" defaultValue={p.province ?? ''}><option value="">Chọn tỉnh/thành</option>{Object.entries(provinces).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
-        <label>Ảnh công khai mẫu<select name="publicPhoto" defaultValue={p.publicPhoto ?? ''}><option value="">Không ảnh</option><option value="hills">Đồi và vùng nguyên liệu</option></select></label>
+        {a && p.publicPhoto && <CatalogPhoto shop draft id={String(a.id)} photo={p.publicPhoto} width={240} height={135} alt="Ảnh bìa đã chọn"/>}
+        <label>Ảnh bìa công khai sau duyệt · tối đa 1 MB<input type="file" name="cover" accept="image/jpeg,image/png,image/webp"/></label>
+        <small>Chỉ dùng ảnh giới thiệu. Ảnh này tách riêng với ảnh cơ sở và hồ sơ nguồn gốc.</small>
+        <label>Ảnh công khai mẫu<select name="publicPhoto" defaultValue="keep"><option value="keep">Giữ ảnh hiện tại</option><option value="">Không ảnh</option><option value="hills">Đồi và vùng nguyên liệu</option></select></label>
         <label>Câu chuyện công khai<input name="publicStory" defaultValue={p.publicStory}/></label>
         <label>Vùng nguyên liệu công khai<input name="publicRegion" defaultValue={p.publicRegion}/></label>
         <label>Liên hệ công khai<input name="publicContact" defaultValue={p.publicContact}/></label>

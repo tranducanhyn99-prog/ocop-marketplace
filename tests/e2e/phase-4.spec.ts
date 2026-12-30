@@ -25,11 +25,19 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     }
     const code = 'CF-' + randomUUID().slice(0, 8);
     const title = `Cà phê thử nghiệm ${code}`;
+    await page.locator('main > form input[name=productFile]').setInputFiles('public/market/coffee.webp');
     await save(title, code);
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     const preview = page.getByRole('article', { name: title, exact: true });
+    const photo = preview.getByRole('img',{name:title, exact:true});
+    await expect.poll(()=>photo.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+    const privateUrl = (await photo.getAttribute('src'))!;
+    expect(privateUrl).toContain('&draft=1');
+    const photoUrl = privateUrl.replace('&draft=1','');
+    expect((await context.request.get(photoUrl)).status()).toBe(404);
     await preview.getByText('Thêm biến thể', { exact: true }).click();
     const variant = preview.getByRole('form', { name: 'Thêm SKU' });
+    await variant.locator('input[name=variantFile]').setInputFiles('public/market/dau.webp');
     await variant.getByLabel('Mã SKU').fill(code + '-B');
     await variant.getByLabel('Giá (đồng)').fill('150000');
     await variant.getByLabel('Quy cách').fill('Gói lớn');
@@ -54,11 +62,13 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     await expect(page).toHaveURL(/khong-gian/);
     const [moderator] = await db.insert(users).values({ email: `${randomUUID()}@example.org`, verified: true, platform: 'Moderator' }).returning();
     await context.clearCookies();
+    expect((await context.request.get(privateUrl)).status()).toBe(404);
     await context.addCookies([{ name: 'mv-session', value: await issue(db, moderator.id, 'session'), url: baseURL!, httpOnly: true }]);
     await page.goto('/khong-gian');
     await page.getByLabel('Vai trò và phạm vi').selectOption('Moderator:platform:');
     await page.getByRole('button', { name: 'Chuyển vai trò' }).click();
     await page.getByRole('link', { name: 'Duyệt sản phẩm' }).click();
+    expect((await context.request.get(privateUrl)).status()).toBe(200);
     await page.getByRole('article', { name: title, exact: true }).getByRole('button', { name: 'Công bố sản phẩm' }).click();
     await expect.poll(async () => (await (await search()).json()).items).toContainEqual({ id: rows[0].id, name: title });
     await page.goto(publicShop);
@@ -75,6 +85,8 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     expect((await (await page.request.get(`/api/tim-kiem?group=product&q=${query}&stars=3`)).json()).items).toContainEqual({ id: rows[0].id, name: title });
     await context.clearCookies();
     await page.goto(publicShop);
+    expect((await context.request.get(photoUrl)).headers()['content-type']).toBe('image/webp');
+    expect((await context.request.get(privateUrl)).status()).toBe(404);
     const product = page.getByRole('article', { name: title });
     await expect(product.getByRole('link', { name: title })).toHaveAttribute('href', `/san-pham/${rows[0].id}`);
     await expect(product.getByRole('listitem').filter({ hasText: code.toUpperCase() })).toHaveCount(2);
@@ -94,6 +106,7 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     await page.getByRole('link', { name: title, exact: true }).click();
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page.getByText(/OCOP 3 sao/)).toBeVisible();
+    await expect.poll(()=>page.locator('img.crop').evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
     await page.screenshot({ path: info.outputPath('san-pham-ocop.png'), fullPage: true });
     const productUrl = new URL(`/san-pham/${rows[0].id}`, baseURL).href;
     await page.evaluate(() => {
@@ -236,6 +249,7 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     expect(response.headers()['content-type']).toContain('image/svg+xml');
     await page.goto(qr!);
     await page.screenshot({ path: info.outputPath('ma-qr.png') });
+    expect((await context.request.get(privateUrl)).status()).toBe(404);
     await context.addCookies([{ name: 'mv-session', value: await issue(db, moderator.id, 'session'), url: baseURL!, httpOnly: true },
       { name: 'mv-active-role', value: 'Moderator:platform:', url: baseURL!, httpOnly: true }]);
     await page.goto('/xac-minh-ocop');
