@@ -6,10 +6,10 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
-    "images:sync": "node --env-file-if-exists=.env.cloudinary.local --import tsx scripts/sync-images.ts",
-    "images:check": "node --env-file-if-exists=.env.cloudinary.local scripts/check-cloudinary.mjs",
-    "dev:images": "node --env-file=.env.cloudinary.local node_modules/next/dist/bin/next dev --hostname 127.0.0.1",
+    "dev": "next dev --hostname 127.0.0.1",
+    "images:sync": "node --env-file-if-exists=.env.local --import tsx scripts/sync-images.ts",
+    "images:check": "node --env-file-if-exists=.env.local scripts/check-cloudinary.mjs",
+    "dev:images": "npm run dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint . && tsc --noEmit",

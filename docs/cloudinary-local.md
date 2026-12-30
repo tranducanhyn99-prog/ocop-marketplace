@@ -4,18 +4,20 @@ Mặc định `IMAGE_STORAGE=local`. Không cần tài khoản Cloudinary để 
 
 ## Lấy khóa cho máy A hoặc B
 
+Dùng chung `.env.local` với Next.js và PostgreSQL. Nếu từng dùng `.env.cloudinary.local`, chuyển năm dòng cấu hình ảnh sang `.env.local`. Các lệnh không đọc tệp cũ nữa.
+
 1. Đăng nhập [Cloudinary Console](https://console.cloudinary.com/). Chọn đúng Product Environment của đồ án. Trong Settings → API Keys, lấy Cloud name và cặp API Key, API Secret của cùng môi trường. Nếu không thấy secret cũ, tạo cặp riêng cho máy này khi có quyền, không thay khóa của người khác.
 2. Tại gốc checkout, chạy lệnh sau bằng PowerShell. Tệp đích được Git bỏ qua.
 
 ~~~powershell
-if (!(Test-Path .env.cloudinary.local)) { Copy-Item .env.cloudinary.example .env.cloudinary.local }
-notepad .env.cloudinary.local
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
+notepad .env.local
 ~~~
 
 3. Điền CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET. Đặt CLOUDINARY_FOLDER riêng như mienviet/a hoặc mienviet/b. Không chép nguyên CLOUDINARY_URL vào ô secret. Không dùng NEXT_PUBLIC_, không chia sẻ khóa qua Git, chat, log hay ảnh. Tránh in docker compose config khi có khóa.
 4. Sau npm ci với Node 24, chạy `npm run images:check`. Lệnh gọi ping của Admin API, không tải ảnh. Nếu khóa bị giới hạn quyền, kiểm tra quyền ping trước khi kết luận khóa sai. Chỉ bật IMAGE_STORAGE=cloudinary khi muốn gửi ảnh công khai tới dịch vụ ngoài máy.
-5. Với Next.js đã cấu hình DB riêng trong .env.local theo README, chạy `npm run dev:images` rồi mở http://127.0.0.1:3000. Khi cần thử lại ảnh cũ, chạy `npm run images:sync` từ cùng checkout, đúng DB và thư mục ảnh.
-6. Với Compose P0, giữ nguyên project, cổng, volume và biến của phiên T67. Thêm `--env-file .env.cloudinary.local` vào lệnh docker compose hiện có, trước `up`. Build lại app khi cập nhật mã. Dùng cùng tùy chọn với `exec app npm run images:sync` để đọc đúng DB và volume trong container. Biến môi trường shell có thể ưu tiên hơn tệp. Không thực hiện reset.
+5. Với Next.js đã cấu hình DB riêng trong .env.local theo README, chạy `npm run dev` rồi mở http://127.0.0.1:3000. Khi cần thử lại ảnh cũ, chạy `npm run images:sync` từ cùng checkout, đúng DB và thư mục ảnh.
+6. Với Compose P0, giữ nguyên project, cổng, volume và biến của phiên T67. Thêm `--env-file .env.local` vào lệnh docker compose hiện có, trước `up`. Build lại app khi cập nhật mã. Dùng cùng tùy chọn với `exec app npm run images:sync` để đọc đúng DB và volume trong container. Biến môi trường shell có thể ưu tiên hơn tệp. Không thực hiện reset.
 
 ## Thử từ giao diện
 

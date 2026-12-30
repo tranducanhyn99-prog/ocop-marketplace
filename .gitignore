@@ -1,7 +1,6 @@
 .env
 .env.*
 !.env.example
-!.env.cloudinary.example
 !.env.test.example
 !.env.demo.example
 .pi/*
