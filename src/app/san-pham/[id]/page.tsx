@@ -1,8 +1,10 @@
+import { grantKey } from '../../../server/access';
+import { selectWorkspace, workspace } from '../../../server/session';
 import {feedback,ratingText} from '../../../server/ratings';
 import {Discussion} from '../../social';
 import Link from 'next/link';
 import { CatalogPhoto } from '../../catalog-photo';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { database } from '../../../server/account';
 import { publicProduct } from '../../../server/public-product';
 import { publicShop } from '../../../server/cooperative';
@@ -46,6 +48,16 @@ export default async function Page({
     supported.find((x) => x.service === query.service)?.service ?? supported[0]?.service ?? 'standard';
   const qty = Number(query.quantity),
     quantity = Number.isSafeInteger(qty) && qty >= 1 && qty <= 1000 ? qty : 1;
+  const ctx = await workspace();
+  const selectedSku = sku.id;
+  const needsCustomer = ctx && ctx.active.role !== 'Customer';
+  async function switchToCustomer() {
+    'use server';
+    const customer = (await workspace())?.grants.find(g => g.role === 'Customer');
+    if (!customer || !await selectWorkspace(grantKey(customer))) redirect('/khong-gian?invalid=1');
+    const params = new URLSearchParams({ sku: selectedSku, province, service, quantity: String(quantity) });
+    redirect('/san-pham/' + id + '?' + params);
+  }
   const choice = await offer(db, sku, province, service, quantity);
   const photo = sku.photo || content.photo || 'hills';
   const kind = content.shippingClass ?? (content.category === 'Nông sản' ? 'fresh' : 'regular');
@@ -57,7 +69,7 @@ export default async function Page({
       <VisibleProduct key={id} product={id}/>
       <nav>
         <Link href="/tim-kiem">← Tìm đặc sản</Link>
-        <Link href="/dat-hang">Giỏ hàng</Link>
+         {needsCustomer ? <Link href="/khong-gian">Không gian làm việc</Link> : <Link href="/dat-hang">Giỏ hàng</Link>}
       </nav>
       <div className="showcase">
         <section>
@@ -157,13 +169,19 @@ export default async function Page({
               <p>
                 {quantity} × {sku.package} · Tiền hàng {money(quantity * sku.price)}
               </p>
-              <AddToCart
+              {needsCustomer ? (
+                <form action={switchToCustomer}>
+                  <p>Để thêm vào giỏ hoặc mua ngay, hãy chuyển sang vai trò người mua.</p>
+                  <button>Chuyển sang người mua</button>
+                </form>
+              ) : <AddToCart
+                owner={ctx?.user.id ?? 'guest'}
                 key={sku.id + quantity}
                 sku={sku.id}
                 name={content.name + ' · ' + sku.package}
                 quantity={quantity}
                 limit={choice.available}
-              />
+              />}
             </>
           )}
           <p>

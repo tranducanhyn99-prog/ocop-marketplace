@@ -94,7 +94,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
         <p>Tiền hàng {vnd(o.snapshot.goods)} · Phí giao {vnd(o.snapshot.fee)} · Đã thu {vnd(o.captured)}</p>
         <ol>{(await timeline(db,o.id)).map(e=><li key={e.id}>{e.at.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} · {e.message}</li>)}</ol>
  {['completed','delivered'].includes(o.status)&&<ReviewForms id={o.id} lines={o.snapshot.lines}/>}
- {['completed','delivered'].includes(o.status)&&<Repurchase lines={o.snapshot.lines.map(({sku,quantity,name})=>({sku,quantity,name}))}/>}
+ {['completed','delivered'].includes(o.status)&&<Repurchase owner={user.id} lines={o.snapshot.lines.map(({sku,quantity,name})=>({sku,quantity,name}))}/>}
  {o.tracking && <p>Vận đơn {o.tracking}</p>}
         {['held_online','held_cod','allocated'].includes(o.status) && <form action={update}><input type="hidden" name="id" value={o.id}/><button name="action" value="cancel">Hủy riêng đơn này</button></form>}
         {!o.sellerConfirmedAt && ['held_online','held_cod','allocated'].includes(o.status) && <form action={update}><input type="hidden" name="id" value={o.id}/>

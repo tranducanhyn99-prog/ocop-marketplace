@@ -26,3 +26,15 @@
   .home-bottom { position: fixed; z-index: 10; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; align-items: center; gap: .25rem; padding: .8rem .25rem calc(.8rem + env(safe-area-inset-bottom)); background: #e6efe5; border-top: 1px solid #a5b9a8; }
   .home-bottom a { font-size: .75rem; text-align: center; }
 }
+
+@media (max-width: 700px) {
+  .home-search {
+    display: grid;
+    flex-basis: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .home-search input { grid-column: 1 / -1; font-size: 1rem; }
+  .home-search select { min-width: 0; width: 100%; min-height: 44px; font-size: 1rem; }
+  .home-search button { min-height: 44px; }
+}

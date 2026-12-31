@@ -186,7 +186,7 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
       await buyer.getByRole('button', { name: 'Thêm vào giỏ đã công bố' }).click();
       await buyer.getByRole('link', { name: /Đã thêm · Xem giỏ/ }).click();
       await expect(buyer.getByLabel(new RegExp(title))).toHaveValue('2');
-      expect(JSON.parse(await buyer.evaluate(() => localStorage.getItem('mv-catalog-cart') || '[]'))[0].sku).toBe(skus.find((item) => item.code === code.toUpperCase())!.id);
+      expect(JSON.parse(await buyer.evaluate(() => localStorage.getItem('mv-catalog-cart:guest') || '[]'))[0].sku).toBe(skus.find((item) => item.code === code.toUpperCase())!.id);
       await buyer.screenshot({ path: info.outputPath('t36-gio-hang.png'), fullPage: true });
     } finally { await guest.close(); }
     // T28: a dated lot wins over an undated lot, but never at its expiry instant.

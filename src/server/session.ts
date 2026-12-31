@@ -36,6 +36,10 @@ export async function selectWorkspace(key: string) {
 export async function session(t: string) {
   (await cookies()).delete('mv-active-role');
   const h = await headers();
+  (await cookies()).set('mv-cart-session', crypto.randomUUID(), {
+    path: '/', sameSite: 'lax', maxAge: 604800,
+    secure: process.env.MV_HTTPS === '1' || h.get('x-forwarded-proto') === 'https',
+  });
   (await cookies()).set('mv-session', t, {
     httpOnly: true,
     path: '/',

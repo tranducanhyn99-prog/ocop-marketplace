@@ -15,7 +15,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <main className="account">
       <h1>Đặt hàng</h1>
       <CheckoutCart
-        guest={!ctx}
+        key={ctx?.user.id ?? 'guest'}
+        owner={ctx?.user.id ?? 'guest'}
         sandbox={process.env.MV_VNPAY_SANDBOX === "1"}
         addresses={addresses
           .filter((a) => a.province && provinces[a.province])
