@@ -1,3 +1,4 @@
+import { savePhoto } from './product-images';
 import { eq, and, or } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Grant } from './authorization';
@@ -18,7 +19,7 @@ export function shopId(g: Grant) {
   );
   return g.scope.id;
 }
-export async function revise(db: DB, g: Grant, actor: string, input: Record<string, unknown>) {
+export async function revise(db: DB, g: Grant, actor: string, input: Record<string, unknown>, image?:File) {
   const shop = shopId(g),
     id = z.uuid().safeParse(input.id);
   requireThat(id.success);
@@ -45,14 +46,15 @@ export async function revise(db: DB, g: Grant, actor: string, input: Record<stri
         .for('share');
       requireThat(consent, 'Thành viên chưa cho phép nhập hộ.');
     }
-    const changed = content.safeParse({ ...p.draft, ...input });
+    const keep = input.photo === undefined || input.photo === 'keep';
+    const changed = content.safeParse({ ...p.draft, ...input, photo:keep ? '' : input.photo });
     requireThat(changed.success, 'Kiểm tra lại thông tin sản phẩm.');
     await requireCategory(tx, changed.data.category);
     await tx.delete(decisions).where(or(eq(decisions.left, p.id), eq(decisions.right, p.id)));
     await tx
       .update(products)
       .set({
-        draft: changed.data,
+        draft: {...changed.data, photo: await savePhoto(image) ?? (keep ? p.draft.photo : changed.data.photo)},
         reviewState: 'pending',
         feedback: null,
         submittedAt: new Date(),

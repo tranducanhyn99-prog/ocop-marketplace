@@ -26,6 +26,12 @@ services:
       MV_PUBLIC_ORIGIN: "http://127.0.0.1:${MV_P0_APP_PORT:-35444}"
       DATABASE_URL: postgresql://mienviet:mienviet_local@db:5432/mienviet_p0_demo
       MV_DEMO_OTP: '1'
+      MV_VIETQR_DEMO_ACCOUNT: "${MV_VIETQR_DEMO_ACCOUNT:-DEMO0001}"
+      IMAGE_STORAGE: "${IMAGE_STORAGE:-local}"
+      CLOUDINARY_CLOUD_NAME: "${CLOUDINARY_CLOUD_NAME:-}"
+      CLOUDINARY_API_KEY: "${CLOUDINARY_API_KEY:-}"
+      CLOUDINARY_API_SECRET: "${CLOUDINARY_API_SECRET:-}"
+      CLOUDINARY_FOLDER: "${CLOUDINARY_FOLDER:-mienviet/demo}"
     depends_on:
       db:
         condition: service_healthy

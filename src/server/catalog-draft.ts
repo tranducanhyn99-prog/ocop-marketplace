@@ -1,3 +1,4 @@
+import { savePhoto } from './product-images';
 import {checkPublishing,restricted} from './publishing-policy';
 import {requireCategory} from './categories';
 import { and, eq, gt,isNull, sql } from 'drizzle-orm';
@@ -19,11 +20,11 @@ export const content = z.object({ name: line, category: line, tags: z.string().m
   shippingClass: z.enum(['fresh','regular','fragile']).optional(), packingGroup: z.string().trim().max(60).optional(),
   maxDeliveryHours: z.coerce.number().int().min(1).max(720).optional(),
   remainingHours: z.coerce.number().int().min(0).max(8760).optional() });
-export type ProductContent = z.infer<typeof content>;
+export type ProductContent = Omit<z.infer<typeof content>, 'photo'> & {photo:string};
 const sku = z.object({ code: z.string().trim().regex(/^[a-zA-Z0-9_-]{1,40}$/), price: z.coerce.number().int().positive().max(2_000_000_000),
   package: line, grams: z.coerce.number().int().positive().max(2_000_000), skuPhoto: photo });
 
-export async function saveDraft(db: DB, active: Grant, userId: string, input: Record<string, string>) {
+export async function saveDraft(db: DB, active: Grant, userId: string, input: Record<string, string>, image?:File, variantImage?:File) {
   const isCooperative = active.role === 'CooperativeManager' && active.scope.kind === 'cooperative';
   requireThat(isCooperative || (active.role === 'Seller' && active.scope.kind === 'shop'), 'Chọn vai trò gian hàng hoặc quản lý HTX.');
   if (!('id' in active.scope)) throw new Invalid();
@@ -46,9 +47,9 @@ export async function saveDraft(db: DB, active: Grant, userId: string, input: Re
           eq(cooperativeRecords.cooperative, shop), eq(cooperativeRecords.kind, 'consent'), eq(cooperativeRecords.status, 'allow')));
         requireThat(permission, 'Producer chưa cho phép HTX nhập hộ.');
       }
-      const [row] = await tx.insert(products).values({ shop, producer, draft: draft.data, confirmed: !isCooperative }).returning();
+      const [row] = await tx.insert(products).values({ shop, producer, draft: {...draft.data, photo: await savePhoto(image) ?? draft.data.photo}, confirmed: !isCooperative }).returning();
       const { skuPhoto, ...fields } = variant.data;
-      await tx.insert(productSkus).values({ ...fields, code: fields.code.toUpperCase(), product: row.id, shop, photo: skuPhoto });
+      await tx.insert(productSkus).values({ ...fields, code: fields.code.toUpperCase(), product: row.id, shop, photo: await savePhoto(variantImage) ?? skuPhoto });
       return row.id;
     });
   } catch (error) {
@@ -57,7 +58,7 @@ export async function saveDraft(db: DB, active: Grant, userId: string, input: Re
   }
 }
 
-export async function addDraftSku(db: DB, active: Grant, id: string, input: Record<string, string>) {
+export async function addDraftSku(db: DB, active: Grant, id: string, input: Record<string, string>, variantImage?:File) {
   requireThat((active.role === 'Seller' || active.role === 'CooperativeManager') && 'id' in active.scope && z.uuid().safeParse(id).success);
   const shop = active.scope.id;
   const parsed = sku.safeParse(input);
@@ -73,7 +74,7 @@ export async function addDraftSku(db: DB, active: Grant, id: string, input: Reco
         requireThat(consent, 'Producer chưa cho phép HTX nhập hộ.');
         await tx.update(products).set({ confirmed: false }).where(eq(products.id, id));
       }
-      await tx.insert(productSkus).values({ ...fields, code: fields.code.toUpperCase(), product: id, shop, photo: skuPhoto });
+      await tx.insert(productSkus).values({ ...fields, code: fields.code.toUpperCase(), product: id, shop, photo: await savePhoto(variantImage) ?? skuPhoto });
     });
   } catch (error) {
     if (error instanceof Error && (error.cause as { code?: string })?.code === '23505') throw new Invalid('code: Mã SKU đã tồn tại trong gian hàng.');

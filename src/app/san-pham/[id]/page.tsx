@@ -1,7 +1,7 @@
 import {feedback,ratingText} from '../../../server/ratings';
 import {Discussion} from '../../social';
 import Link from 'next/link';
-import Image from 'next/image';
+import { CatalogPhoto } from '../../catalog-photo';
 import { notFound } from 'next/navigation';
 import { database } from '../../../server/account';
 import { publicProduct } from '../../../server/public-product';
@@ -61,12 +61,10 @@ export default async function Page({
       </nav>
       <div className="showcase">
         <section>
-          <Image
-            src={'/market/' + photo + '.webp'}
+          <CatalogPhoto id={id} photo={photo}
             width={720}
             height={680}
             alt={sku.photo || content.photo ? content.name : 'Vùng nguyên liệu minh họa'}
-            unoptimized
             className="crop"
           />
           <Link href={'/gian-hang/' + product.shop}>

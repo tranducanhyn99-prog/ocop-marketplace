@@ -5,7 +5,7 @@ import { demoDocument, resetDemoFiles } from './demo-p0-files';
 import { readinessFixture } from './readiness-fixture';
 import { encode } from '../src/server/account';
 import { connectDb } from '../src/server/db';
-import { applications, checkoutBatches, checkoutHolds, checkoutOrders, cooperativeRecords, customerAddresses, deliveryRoutes, inventoryLots, invitations, phoneChecks, productCertificates, productCooperations, productionSites, products, productSkus, readinessChecks, shops, shippedLots, users } from '../src/server/schema';
+import { taxonomy, applications, checkoutBatches, checkoutHolds, checkoutOrders, cooperativeRecords, customerAddresses, deliveryRoutes, inventoryLots, invitations, phoneChecks, productCertificates, productCooperations, productionSites, products, productSkus, readinessChecks, shops, shippedLots, users } from '../src/server/schema';
 
 const places = [ ['01','Hà Nội','Cốm'], ['31','Hải Phòng','Bánh đa'], ['46','Huế','Trà sen'], ['48','Đà Nẵng','Mè xửng'], ['79','TP Hồ Chí Minh','Cà phê'], ['92','Cần Thơ','Gạo'], ['68','Lâm Đồng','Dâu tây'], ['56','Khánh Hòa','Mật ong'], ['24','Bắc Ninh','Bánh phu thê'], ['91','An Giang','Đường thốt nốt'] ] as const;
 
@@ -23,6 +23,9 @@ async function main() {
       if (!tables.rows.some(row => row.name === 'mv_user')) throw new Error('Chưa chạy migration.');
       const identifiers = sql.join(tables.rows.map(({name}) => sql.identifier(name)), sql`, `);
       await tx.execute(sql`truncate table ${identifiers} restart identity cascade`);
+      // TRUNCATE also clears the reference data installed by 0019_t19.sql.
+      const categoryNames = ['Nông sản', 'Thực phẩm chế biến', 'Đồ uống', 'Dược liệu và chăm sóc cá nhân', 'Thủ công', 'Quà tặng'];
+      await tx.insert(taxonomy).values(categoryNames.map((name, i) => ({name, rank:i+1})));
       await tx.insert(readinessChecks).values(readinessFixture);
       const accounts = await tx.insert(users).values([
         ...Array.from({length:15},(_,i)=>({email:`demo-chuthe-${i+1}@example.org`,password,verified:true,producer:true})),

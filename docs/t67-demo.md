@@ -2,6 +2,14 @@
 
 Dùng Docker Desktop với Linux containers và Docker Compose v2.24 trở lên. Cần mạng khi lấy image và cài gói. Chỉ dùng dữ liệu mô phỏng, đăng nhập demo và cổng loopback. Không dùng tệp .env cá nhân. Dùng một bản sao mới của nhánh tích hợp có T67 và T68. Các lệnh dưới đây chạy ở gốc dự án trong cùng cửa sổ PowerShell 7.4 trở lên.
 
+## Danh mục và VietQR sau khi khởi tạo
+
+Mỗi lần đặt lại dữ liệu P0, sáu danh mục gốc được nạp lại theo thứ tự của migration 0019. Người bán kiểm tra tại **Sản phẩm bản nháp → Danh mục chính**. Không đặt lại DB đang sử dụng để thử tính năng này.
+
+VietQR chạy ngoại tuyến, dùng mã ngân hàng giả `000000` và tài khoản mẫu `DEMO0001`. Có thể đặt `MV_VIETQR_DEMO_ACCOUNT` bằng DEMO kèm 4–12 chữ số trước khi khởi động. Giá trị khác trở về mặc định. Không dùng ứng dụng ngân hàng, không chuyển tiền. Mã dùng cấu trúc [VietQR chuyển khoản](https://kiemtrabank.com/documents/QR_Format_T%26C_v1.0_VN_092021.pdf), không gọi API ngân hàng.
+
+Người mua chọn trả chung hoặc từng đơn, mở **Đơn của tôi**, kiểm tra số tiền và nội dung 25 ký tự của từng khoản rồi gửi kết quả mẫu. Nội dung là mã tham chiếu UUID biểu diễn ở cơ số 36. Quét QR không tự ghi nhận tiền. Ảnh QR ngừng phục vụ khi đã thu, hết hạn hoặc không còn đơn chờ thanh toán.
+
 ## Khởi động
 
 Chọn tên project mới và hai cổng trống. Kiểm tra bằng `docker compose ls -a` trước khi dùng lại tên. Không chạy reset trên phiên người khác đang trình diễn.

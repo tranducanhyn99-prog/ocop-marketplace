@@ -6,6 +6,7 @@ import { database } from '../../server/account';
 import { viewer } from '../../server/session';
 import { settings } from '../../server/settings';
 import { labels } from '../../server/review';
+import { CatalogPhoto } from '../catalog-photo';
 import { attachments, fields } from '../../server/seller';
 import { decision } from '../ban-hang/decision';
 import { provinces } from '../../server/provinces';
@@ -33,6 +34,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
           <h2>
             {a.profile.kind} · {a.profile.name}
           </h2>
+          {a.profile.publicPhoto && <CatalogPhoto shop draft id={String(a.id)} photo={a.profile.publicPhoto} width={240} height={135} alt="Ảnh bìa sẽ công khai"/>}
           {(+now - +a.created >= rules.review*3600000) && <strong>Quá hạn {rules.review} giờ</strong>}
           {a.reason && <p>{a.reason}</p>}
           <p>Tỉnh/thành sản xuất · {provinces[a.profile.province] ?? 'Chưa khai báo'}</p>

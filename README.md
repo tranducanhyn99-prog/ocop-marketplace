@@ -6,6 +6,8 @@ Miền Việt là đồ án sàn thương mại điện tử kết nối ngườ
 
 [Đặc tả và phân công](SPEC.md) · [Tiến độ A](TV/A.md) · [Tiến độ B](TV/B.md) · [GitHub Issues](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/1)
 
+[Ảnh công khai, Cloudinary và chế độ không có Internet](docs/cloudinary-local.md)
+
 ## Trình diễn P0
 
 1. [Khởi động, sao lưu và khôi phục bằng Docker Compose](docs/t67-demo.md).
@@ -42,7 +44,7 @@ Bảo vệ nhánh `main` trên GitHub yêu cầu PR, kiểm tra nguồn `dev` c�
 
 ## Chạy nền ứng dụng Phase 1
 
-Cần Node.js 24, npm và Docker Compose. T03 chạy bằng Next.js App Router, TypeScript, PostgreSQL 17 và Drizzle với dữ liệu mẫu cục bộ. Giữ cấu hình thực và bí mật bên ngoài Git. Lần đầu, sao chép `.env.example` thành `.env.local`.
+Cần Node.js 24, npm và Docker Compose. T03 chạy bằng Next.js App Router, TypeScript, PostgreSQL 17 và Drizzle với dữ liệu mẫu cục bộ. Giữ cấu hình thực và bí mật bên ngoài Git. Lần đầu, sao chép [`.env.example`](.env.example) thành `.env.local` nếu chưa có tệp này. Dùng một tệp cho Next.js, DB phát triển, OTP giả lập, Google OAuth, ảnh và cấu hình thanh toán thử. Sau khi chỉnh sửa, khởi động lại ứng dụng. Giữ `.env.test.local` và `.env.demo` riêng cho các lệnh kiểm thử và đặt lại dữ liệu. Không đưa khóa thật vào mẫu.
 
 ```text
 npm ci
@@ -52,7 +54,7 @@ npm run db:seed
 npm run dev
 ```
 
-Mở <http://localhost:3000/technical> hoặc <http://localhost:3000/api/health/ready>. API trả `200` khi đọc được bản ghi giả lập và `503` nếu PostgreSQL hoặc bản ghi chưa sẵn sàng. Có thể dừng DB với `docker compose -p mienviet-dev --env-file .env.local stop db` để kiểm tra ca lỗi, rồi khởi động lại bằng lệnh `up` ở trên. [Hợp đồng OpenAPI](docs/openapi.yaml)
+Mở <http://127.0.0.1:3000/technical> hoặc <http://127.0.0.1:3000/api/health/ready>. API trả `200` khi đọc được bản ghi giả lập và `503` nếu PostgreSQL hoặc bản ghi chưa sẵn sàng. Có thể dừng DB với `docker compose -p mienviet-dev --env-file .env.local stop db` để kiểm tra ca lỗi, rồi khởi động lại bằng lệnh `up` ở trên. [Hợp đồng OpenAPI](docs/openapi.yaml)
 
 ### Kiểm thử tích hợp với PostgreSQL
 
@@ -108,9 +110,9 @@ Ví dụ, khách mua dâu tây, cà phê và mật ong của cùng một HTX. D�
 
 ### Tài khoản demo
 
-Mở [/tai-khoan](http://localhost:3000/tai-khoan) sau khi chạy migration. Đăng ký bằng email giả và mật khẩu từ 8 ký tự. Mở đường dẫn tương đối trong thư mới tại `.mv-private/mail` trên cùng máy chủ, xác nhận rồi đăng nhập. Dùng `?next=/` để trở về sàn. Không chia sẻ thư hoặc phục vụ thư mục riêng qua HTTP. Chỉ dùng dữ liệu giả. Đặt MV_HTTPS=1 trên máy chủ HTTPS. bcryptjs xử lý mật khẩu, google-auth-library dành cho OAuth, PostgreSQL giữ mã băm của phiên có thể thu hồi.
+Mở [/tai-khoan](http://127.0.0.1:3000/tai-khoan) sau khi chạy migration. Đăng ký bằng email giả và mật khẩu từ 8 ký tự. Mở đường dẫn tương đối trong thư mới tại `.mv-private/mail` trên cùng máy chủ, xác nhận rồi đăng nhập. Dùng `?next=/` để trở về sàn. Không chia sẻ thư hoặc phục vụ thư mục riêng qua HTTP. Chỉ dùng dữ liệu giả. Đặt MV_HTTPS=1 trên máy chủ HTTPS. bcryptjs xử lý mật khẩu, google-auth-library dành cho OAuth, PostgreSQL giữ mã băm của phiên có thể thu hồi.
 
-T11 dùng GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET và GOOGLE_REDIRECT_URI (ví dụ http://localhost:3000/api/google) cấu hình riêng phía máy chủ. Đăng ký đúng URL callback ở Google. CI thay thế bước đổi mã bằng danh tính giả. Không tự nối danh tính với tài khoản mật khẩu trùng email.
+T11 dùng GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET và GOOGLE_REDIRECT_URI (ví dụ http://127.0.0.1:3000/api/google) cấu hình riêng phía máy chủ. Đăng ký đúng URL callback ở Google. CI thay thế bước đổi mã bằng danh tính giả. Không tự nối danh tính với tài khoản mật khẩu trùng email.
 
 T13–T15 dùng /ban-hang và /kiem-duyet. Dùng ảnh PNG/JPEG và tài liệu TXT/PDF giả lập dưới 400 KB mỗi tệp. Để thử duyệt trên PostgreSQL demo, tạo hai tài khoản đã xác minh khác chủ hồ sơ. Trong bảng mv_user, người quản lý DB đặt platform cho từng tài khoản bằng Moderator hoặc Admin. Đây là cấu hình test tạm thời chờ tích hợp T08/T10. Chỉ Moderator xử lý hồ sơ mới, chỉ Admin giải quyết yêu cầu xem xét lại. Quyết định lưu trong mv_event. Bản đã duyệt được tham chiếu bởi mv_shop.
 

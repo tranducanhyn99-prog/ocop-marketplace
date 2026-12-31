@@ -1,3 +1,4 @@
+import { savePhoto } from './product-images';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { eq, desc } from 'drizzle-orm';
 import { z } from 'zod';
@@ -67,6 +68,9 @@ export async function apply(
       }
       if (send) requireThat(files[k], 'Cần bổ sung ' + label);
     }
+    const cover = uploads?.get('cover');
+    profile.publicPhoto = await savePhoto(cover instanceof File ? cover : undefined) ??
+      (profile.publicPhoto==='keep' ? prev?.profile.publicPhoto ?? '' : profile.publicPhoto==='hills' ? 'hills' : '');
     return (
       await tx
         .insert(applications)

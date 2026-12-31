@@ -23,7 +23,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
-    env: { MV_DEMO_OTP: '1', MV_PUBLIC_ORIGIN: baseURL },
+    env: { IMAGE_STORAGE: 'local', MV_DEMO_OTP: '1', MV_PUBLIC_ORIGIN: baseURL },
     url: baseURL,
   },
 });

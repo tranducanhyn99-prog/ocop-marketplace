@@ -16,6 +16,7 @@ async function ReviewForms({id,lines:items}:{id:string;lines:{sku:string;name:st
  <button name="action" value={old?'edit':'rate'}>{old?'Sửa một lần trong 7 ngày':'Gửi đánh giá'}</button></form>;
  });
 }
+import { demoRecipient, transferReference } from '../../server/vietqr';
 import {Repurchase} from '../dat-hang/cart';
 import {timeline} from '../../server/dispatch';
 import Image from 'next/image';
@@ -112,13 +113,19 @@ export default async function Page({searchParams}:{searchParams:Promise<{msg?:st
         {b.refunds?.filter(r => r.order === o.id).map(r => <p key={r.id}>Hoàn tiền: {vnd(r.goods + r.shipping)} · {r.status === 'completed' ? 'Đã hoàn mô phỏng' : 'Chờ hoàn mô phỏng'}</p>)}
         {o.reviewAmount > 0 && <p>Đang tra soát phần tiền thu không thể tiếp tục xử lý: {vnd(o.reviewAmount)}</p>}
       </article>)}
-      {b.payments.map(p => <article key={p.id}><h3>{p.method === 'vietqr' ? 'QR mô phỏng' : p.method === VNPAY_SANDBOX_METHOD ? 'VNPAY Sandbox' : 'Trình mô phỏng VNPAY'} · {vnd(p.amount)}</h3>
+      {b.payments.map(p => <article key={p.id}><h3>{p.method === 'vietqr' ? 'VietQR mô phỏng' : p.method === VNPAY_SANDBOX_METHOD ? 'VNPAY Sandbox' : 'Trình mô phỏng VNPAY'} · {vnd(p.amount)}</h3>
         <p>Mã tham chiếu: {p.id} · Hạn: {p.expiresAt.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
-        {p.receivedAt ? <p>Đã ghi nhận giao dịch thử nghiệm.</p> : p.method === VNPAY_SANDBOX_METHOD ?
+        {p.receivedAt ? <p>Đã ghi nhận giao dịch thử nghiệm.</p> :
+        p.method==='vietqr' && (p.expiresAt <= new Date() || !b.orders.some(o=>o.payment===p.id && o.status==='held_online'))
+          ? <p>VietQR đã hết hạn hoặc đơn không còn chờ thanh toán.</p> : p.method === VNPAY_SANDBOX_METHOD ?
           (p.expiresAt > new Date() ? <a href={`/api/checkout/vnpay/${p.id}/start`}>Thanh toán qua VNPAY Sandbox</a> : <p>Phiên VNPAY Sandbox đã hết hạn.</p>) : <>
           <p>Chỉ dùng dữ liệu thử nghiệm. Mã QR không phải lệnh chuyển khoản ngân hàng.</p>
-          {p.method === 'vietqr' && <Image unoptimized src={`/don-hang/${p.id}/qr`} width={160} height={160} alt="Mã QR thanh toán mô phỏng"/>}
-          <form action={demo}><input type="hidden" name="id" value={p.id}/><label>Mã giao dịch mẫu<input name="reference" defaultValue={p.id} required/></label>
+          {p.method === 'vietqr' && <>
+            <p>Người nhận giả lập · Miền Việt · {demoRecipient()}</p>
+            <p>Nội dung chuyển khoản mẫu · <strong>{transferReference(p.id)}</strong></p>
+            <Image unoptimized src={`/don-hang/${p.id}/qr`} width={220} height={220} alt="Mã QR thanh toán mô phỏng"/>
+          </>}
+          <form action={demo}><input type="hidden" name="id" value={p.id}/><label>Mã giao dịch mẫu<input name="reference" defaultValue={p.method === 'vietqr' ? transferReference(p.id) : p.id} required/></label>
             <label>Số tiền mẫu<input name="amount" type="number" min={1} defaultValue={p.amount} required/></label><button>Gửi kết quả thanh toán mẫu</button></form>
         </>}
       </article>)}
