@@ -1,8 +1,24 @@
 # Miền Việt · Phiếu tổng duyệt T68
 
-**Bản thử** [dev d1649ad](https://github.com/tranducanhyn99-prog/ocop-marketplace/commit/d1649adb088582f1e945a68e26d63f4b834a696c) · [PR #125](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/125) · [CI sau merge](https://github.com/tranducanhyn99-prog/ocop-marketplace/actions/runs/52441073094) · [Tiêu chí #1](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/1) · [Nộp biên bản #69](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/69)
+**Bản thử** [dev d1649ad](https://github.com/tranducanhyn99-prog/ocop-marketplace/commit/d1649adb088582f1e945a68e26d63f4b834a696c) · [PR #125](https://github.com/tranducanhyn99-prog/ocop-marketplace/pull/125) · [CI sau merge](https://github.com/tranducanhyn99-prog/ocop-marketplace/actions/runs/52441073094) · [Tiêu chí #1](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/1) · [Biên bản #69](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/69#issuecomment-8254609144)
 
-Đây là mẫu để điền khi chạy thật. Ghi **Đạt**, **Lỗi** hoặc **Chưa thử**, kèm ảnh hoặc video và tên người xác nhận. Không dùng thông tin thật hoặc chuyển tiền.
+## Biên bản nghiệm thu ngày 31/12/2026
+
+**Chủ dự án chấp nhận P0 và miễn phần A/B trực tiếp đổi vai trình diễn.** Hai người đã kiểm tra riêng. Không ghi nhận buổi đổi vai hoặc chữ ký nghiệm thu thay B.
+
+| Phạm vi | Bằng chứng và giới hạn |
+|---|---|
+| Nền kiểm tra | A và B dùng d1649ad. Bản vá quyền Docker Linux #128 đã vào dev tại 428d563. A chạy lại 4/4 Vitest và 44/44 Playwright demo trên bản vá. [CI dev 2664f9c](https://github.com/tranducanhyn99-prog/ocop-marketplace/actions/runs/52723447062) đạt. |
+| A · 29/12 | Các phiên demo trên máy tính. Lượt COD 3a9fcd95 thu riêng 230.000 đ và 320.000 đ, chưa xác nhận nhận đủ ở phiên mua. Lượt 745980c3 trả chung 550.000 đ giả lập. Lượt dc520aef kết hợp COD 230.000 đ và VietQR 320.000 đ. Hai lượt sau đã nhận đủ và đánh giá cà phê. Có nhật ký thao tác, thiếu ảnh trực tiếp ba lượt. |
+| B · 30/12 | Theo [nhật ký B](https://github.com/tranducanhyn99-prog/ocop-marketplace/blob/2664f9c25f40f3b5abab2deb16cb6311d002c9f0/TV/B.md), cài sạch Linux, hai lần reset khớp 200 đơn và 10.000.000 đ, khôi phục DB và tệp riêng, Playwright 74/74 gồm T64, T66 và kiểm tra nội dung. Đã đối chiếu 14/14 báo cáo trên web, XLSX và PDF. Kỳ 01/2026 có 0 sản phẩm 3 sao do ngày nộp hồ sơ trong dữ liệu mẫu. |
+| T34/T36 | [Kiểm tra bàn giao](https://github.com/tranducanhyn99-prog/ocop-marketplace/blob/2664f9c25f40f3b5abab2deb16cb6311d002c9f0/tests/evidence/TV_A/T67-T68/README.md) đạt 2/2 trên desktop và mobile mô phỏng, gồm bài viết, bán chạy và bốn liên kết điều hướng. |
+| iPhone · 31/12 | Người thử xác nhận dùng Camera quét QR và mở Safari, thấy LO-1-2, Cà phê, HTX Hà Nội 1. Máy chủ trả HTTP 200 lúc 19:54:22 giờ Việt Nam. Bộ đếm PostgreSQL tăng 4 → 5. QR được tạo lại với HTTPS tạm cho cùng đường dẫn lô thực xuất COD. Đã tắt tunnel thử. Không có ảnh Safari, chưa thử toàn bộ luồng mua hàng hay QR loopback gốc trên iPhone. |
+
+**Kết luận của A.** Đã đóng 68/68 ticket con và [Issue cha #1](https://github.com/tranducanhyn99-prog/ocop-marketplace/issues/1#issuecomment-8254618342) theo phạm vi chủ dự án chấp nhận. Không ghi nhận lỗi chặn còn mở trong phạm vi này. Các tích hợp riêng trên nhánh Cloudinary chưa thuộc bản dev được nghiệm thu.
+
+## Phiếu dùng khi chạy lại
+
+Các bảng trống bên dưới là mẫu cho lần chạy mới. Ghi **Đạt**, **Lỗi** hoặc **Chưa thử**, kèm ảnh hoặc video và tên người xác nhận. Không dùng thông tin thật hoặc chuyển tiền.
 
 | Ngày, giờ | Người A | Người B | Máy cài mới, hệ điều hành | Điện thoại, trình duyệt | Thư mục minh chứng |
 |---|---|---|---|---|---|
