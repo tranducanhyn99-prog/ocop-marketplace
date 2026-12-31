@@ -33,6 +33,16 @@ describe.skipIf(process.env.MV_TEST_P0_RESET !== '1')('P0 demo reset', () => {
           (select count(*)::int from inventory_lot) lots,
           (select coalesce(sum(captured),0)::int from checkout_order) captured,
           (select count(*)::int from inventory_lot l where l."receivedQuantity" <> l.quantity + coalesce((select sum(s.quantity) from checkout_shipped_lot s where s.lot = l.id),0)) inconsistent_lots`);
+        const catalog = await client.query(`select published->>'name' as name, published->>'photo' as photo,
+          profile->>'name' as seller from catalog_product p join mv_shop s on p.shop=s.id
+          join seller_application a on a.id=s.application`);
+        expect(new Set(catalog.rows.map(row => row.name)).size).toBe(90);
+        expect(new Set(catalog.rows.map(row => row.seller)).size).toBe(15);
+        for (const {name, photo, seller} of catalog.rows) {
+          expect(name + seller).not.toContain('[MÔ PHỎNG]');
+          expect(photo).toBeTruthy();
+          expect(readFileSync(resolve('public/market', photo + '.webp')).toString('ascii',8,12)).toBe('WEBP');
+        }
         snapshots.push(result.rows[0]);
         const scenarios = await client.query(`select code, price from catalog_sku where code like 'KICH-BAN-%' order by code`);
         expect(scenarios.rows).toEqual([

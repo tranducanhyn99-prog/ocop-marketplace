@@ -162,3 +162,10 @@ main.account .public-cover { width: 100%; max-height: 320px; object-fit: cover; 
   .wrap.links > :is(a,button) { font-size: .84rem; padding: .66rem 0; }
   .wrap.links > a { flex-shrink: 1; }
 }
+
+.study-note { display: none; }
+body:has(main.account) .study-note {
+  display: block; padding: 1rem 5%; text-align: center;
+  font-size: .875rem; color: var(--muted); background: #edf2e9;
+}
+.account .trial-note { padding: .8rem 1rem; border-radius: 8px; background: #fff3d6; color: #6a370c; }

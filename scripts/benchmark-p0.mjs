@@ -32,7 +32,7 @@ async function measure(page, name, path, expected) {
 try {
   const buyer = await browser.newPage();
   await login(buyer, 'demo-buyer@example.org');
-  await measure(buyer, 'Tìm kiếm', '/tim-kiem?q=com', '[MÔ PHỎNG] Cốm Hà Nội 1');
+  await measure(buyer, 'Tìm kiếm', '/tim-kiem?q=com', 'Cốm Hà Nội lá sen');
   await measure(buyer, 'Giỏ rỗng', '/dat-hang', 'Giỏ chưa có sản phẩm đã công bố.');
   const client = new Client({connectionString});
   await client.connect();

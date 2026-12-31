@@ -92,7 +92,7 @@ export default async function Page({
           <h1>{content.name}</h1>
           {ocop && (
             <p className="seal">
-              OCOP {ocop.stars} sao · Đến {date(new Date(+ocop.expiresAt - 1))}
+              OCOP {ocop.stars} sao · Chứng nhận giả lập · Đến {date(new Date(+ocop.expiresAt - 1))}
             </p>
           )}
           <p>Đánh giá người mua · {ratingText(reviews)}</p>

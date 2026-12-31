@@ -107,7 +107,7 @@ Chụp kết quả khớp số đơn, danh sách mã đơn, tổng thu và tệp
    ~~~
 
 2. Mở http://127.0.0.1:35681 trên Chrome điện thoại. Đối chiếu cùng mã đơn mới trên hai màn hình. Không chuyển tiếp PostgreSQL. Với iPhone chỉ dùng đường kết nối thử đã được duyệt. Nếu không kết nối được, ghi Chưa thử điện thoại và QR thật. Vẫn có thể kiểm tra hai phiên desktop.
-3. A dùng demo-chuthe-1 ở CooperativeManager giới thiệu HTX Hà Nội 1, demo-thanhvien-1 ở Producer, nguồn gốc, lô và OCOP. B kiểm tra hồ sơ có sẵn. Nếu diễn tập từ đầu, dùng hồ sơ giả mới, A gửi, B dùng demo-moderator duyệt, A liên kết và nhập lô. Lưu riêng bằng chứng gửi, duyệt và thay đổi tồn. Không ghi nhận seed là tự đăng ký.
+3. A dùng demo-chuthe-1 ở CooperativeManager giới thiệu HTX Nông sản Vườn Sông Hồng, demo-thanhvien-1 ở Producer, nguồn gốc, lô và OCOP. B kiểm tra hồ sơ có sẵn. Nếu diễn tập từ đầu, dùng hồ sơ giả mới, A gửi, B dùng demo-moderator duyệt, A liên kết và nhập lô. Lưu riêng bằng chứng gửi, duyệt và thay đổi tồn. Không ghi nhận seed là tự đăng ký.
 4. B dùng demo-buyer trên điện thoại. Tìm đúng HTX và ba SKU KICH-BAN-DAU, KICH-BAN-CA-PHE, KICH-BAN-MAT-ONG. Thêm mỗi loại một hộp, mở /dat-hang, chọn địa chỉ mẫu và tuyến vận chuyển 6 giờ. Bấm **Xem đơn dự kiến**. Dâu tách riêng 230.000 đ, cà phê và mật ong 320.000 đ. Chọn COD từng đơn. Chụp trước khi xác nhận.
 5. B đặt một lần, ghi mã lần đặt và hai UUID từ /don-hang. Đọc cho A kiểm tra. A chọn Seller đúng shop, vào /don-ban, làm lần lượt từng đơn. Chụp xác nhận, tạo mã vận đơn, bàn giao, lô thực xuất và giao đủ mẫu. Nhập Tiền thực thu đúng từng khoản rồi Đối chiếu COD. Không nhập 550.000 đ cho một đơn.
 6. B tải lại /don-hang. Kiểm tra mã vận đơn, Đã thu COD và số tiền của từng đơn. Chụp trước và sau khi bấm **Đã nhận đủ hàng** từng đơn. Đánh giá đúng cà phê bằng nhận xét có nhãn mô phỏng. Lưu trạng thái đã đánh giá. B mở camera quét QR truy xuất lô từ màn hình của A, đối chiếu mã lô thực xuất, SKU, HTX, nguồn gốc. Không quét mã thanh toán. Kiểm tra trang công khai không lộ đơn, địa chỉ, hồ sơ riêng.
@@ -132,7 +132,7 @@ A tạo tình huống, B kiểm tra ở phiên khác, sau đó đổi vai. Ghi r
 
 | Ca | Cách phối hợp | Dấu hiệu và minh chứng |
 |---|---|---|
-| 01 · Tranh tồn | A và B dùng demo-buyer và demo-buyer-2, cùng chọn 4 trong 5 hộp Dâu tranh tồn. Đếm ngược rồi cùng đặt. | Một đơn 920.000 đ. Phiên kia chỉ còn 1 hộp, tự chọn lại 230.000 đ. Chụp hai phiên và tồn sau đặt. |
+| 01 · Tranh tồn | A và B dùng demo-buyer và demo-buyer-2, cùng chọn 4 trong 5 hộp Dâu tây vườn ven sông (`KICH-BAN-TRANH-TON`). Đếm ngược rồi cùng đặt. | Một đơn 920.000 đ. Phiên kia chỉ còn 1 hộp, tự chọn lại 230.000 đ. Chụp hai phiên và tồn sau đặt. |
 | 02 · Ngoài vùng | Người mua đổi tuyến sang 36 giờ. Người kia kiểm tra giỏ và đơn dự kiến, sau đó thử chỉ còn dâu. | Dâu ở lại giỏ, phần mua được 320.000 đ. Nếu chỉ có dâu phải bị chặn. Lưu ảnh tuyến, tổng và thông báo. |
 | 03 · OCOP | Một bên kiểm tra hồ sơ hết hạn, bên kia thử đặt mới và bàn giao. Dùng demo-support và demo-moderator đối chiếu các mốc được kiểm soát. | Chặn đặt mới và bàn giao, nhắc 12h, CSKH 24h, hủy 48h. Phản hồi dừng nhắc, đơn đang giao tiếp tục, lịch sử còn. Ghi từng mốc thực sự quan sát. |
 | 04 · Hủy | Tạo hai đơn trả chung. Seller xác nhận và tạo vận đơn rồi tạm dừng. Người mua hủy riêng dâu. Người bán bàn giao đơn kia. | Hoàn đúng 230.000 đ một lần. Đơn kia tiếp tục. Không tự hủy được sau bàn giao. Lưu lịch sử hoàn, tiền và tồn. |

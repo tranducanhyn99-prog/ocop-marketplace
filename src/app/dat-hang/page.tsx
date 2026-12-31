@@ -14,6 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <main className="account checkout">
       <h1>Đặt hàng</h1>
+      <p className="trial-note">Thanh toán thử nghiệm. Chỉ dùng dữ liệu mẫu, không chuyển tiền thật.</p>
       <CheckoutCart
         key={ctx?.user.id ?? 'guest'}
         owner={ctx?.user.id ?? 'guest'}

@@ -28,5 +28,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </nav>
     </header>
     {children}
+    <footer className="study-note">Miền Việt · Đồ án môn học. Dữ liệu và chứng nhận giả lập. Ảnh chỉ mang tính minh họa.</footer>
   </body></html>;
 }

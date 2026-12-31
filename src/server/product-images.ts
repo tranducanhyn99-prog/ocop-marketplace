@@ -1,3 +1,4 @@
+import { samplePhotos } from './sample-photos';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { v2 as cloud } from 'cloudinary';
@@ -5,7 +6,7 @@ import sharp from 'sharp';
 import { Invalid } from './account';
 
 const directory = '.mv-private/product-images';
-const sample = /^(hills|dau|coffee)$/;
+const isSample = (key: string) => Object.hasOwn(samplePhotos, key);
 export const uploaded = /^img-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const path = (key:string) => directory + '/' + key + '.webp';
 
@@ -28,14 +29,14 @@ export async function savePhoto(file?:File) {
 }
 
 export async function localBytes(key:string) {
-  if (!uploaded.test(key) && !sample.test(key)) return;
-  return readFile(sample.test(key) ? 'public/market/'+key+'.webp' : path(key)).catch(()=>undefined);
+  if (!uploaded.test(key) && !isSample(key)) return;
+  return readFile(isSample(key) ? 'public/market/'+key+'.webp' : path(key)).catch(()=>undefined);
 }
 
 function config(key:string) {
   const {IMAGE_STORAGE,CLOUDINARY_CLOUD_NAME:name,CLOUDINARY_API_KEY:api_key,
     CLOUDINARY_API_SECRET:api_secret,CLOUDINARY_FOLDER:folder} = process.env;
-  if (IMAGE_STORAGE !== 'cloudinary' || (!uploaded.test(key) && !sample.test(key)) ||
+  if (IMAGE_STORAGE !== 'cloudinary' || (!uploaded.test(key) && !isSample(key)) ||
       !name || !/^[a-zA-Z0-9_-]+$/.test(name) || !api_key || !api_secret ||
       !folder || !/^[\w-]+(?:\/[\w-]+)*$/.test(folder)) return;
   const public_id = folder+'/'+key;

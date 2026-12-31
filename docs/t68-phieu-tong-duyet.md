@@ -83,7 +83,7 @@ Mở cùng URL trong Chrome trên điện thoại, thử QR ngay trên máy này
 
 Đăng nhập tại /tai-khoan, dùng tên dưới đây kèm @example.org và mật khẩu giả lập `MienViet-demo-2026`. Chọn vai tại /khong-gian. Các tài khoản và 12 vai có trong [kịch bản đầy đủ](https://github.com/tranducanhyn99-prog/ocop-marketplace/blob/d1649adb088582f1e945a68e26d63f4b834a696c/docs/t68-tong-duyet.md).
 
-1. **Lượt 1** A dùng demo-chuthe-1 làm quản lý HTX rồi Seller. Giới thiệu thành viên demo-thanhvien-1, sản phẩm, lô và chứng nhận. Phân biệt hồ sơ có sẵn với phần tự đăng ký, duyệt và nhập lô. B dùng demo-buyer trên điện thoại, chọn một hộp mỗi loại Dâu tây, Cà phê, Mật ong của cùng HTX và tuyến 6 giờ.
+1. **Lượt 1** A dùng demo-chuthe-1 làm quản lý HTX rồi Seller. Giới thiệu thành viên demo-thanhvien-1, sản phẩm, lô và chứng nhận. Phân biệt hồ sơ có sẵn với phần tự đăng ký, duyệt và nhập lô. B dùng demo-buyer trên điện thoại, chọn một hộp mỗi loại Dâu tây đỏ đầu mùa, Cà phê hạt rang mộc, Mật ong hoa nhãn của HTX Nông sản Vườn Sông Hồng và tuyến 6 giờ.
 2. B vào /dat-hang, xem đơn dự kiến, chọn COD từng đơn. A vào /don-ban, xác nhận, tạo vận đơn, bàn giao, kiểm tra lô thực xuất rồi xác nhận giao đủ mẫu. B vào /don-hang xác nhận nhận đủ, đánh giá cà phê và quét QR. Đối chiếu theo mã đơn, tránh cộng lẫn đơn cũ.
 3. **Lượt 2** đổi cả người bán và người mua. Chạy lại với VietQR chung rồi phương thức kết hợp. Mỗi lượt lưu ảnh trước khi reset. Khi trả chung chỉ dùng nút gửi kết quả mẫu. Người kiểm tra tài chính dùng demo-finance.
 4. Với mỗi ngoại lệ, một người tạo tình huống, người còn lại kiểm tra kết quả. Với ca cần đồng hồ kiểm soát, chạy [T66](https://github.com/tranducanhyn99-prog/ocop-marketplace/blob/d1649adb088582f1e945a68e26d63f4b834a696c/tests/evidence/TV_A/T66/README.md) trên DB test riêng trong cửa sổ PowerShell khác. Không thay giờ hệ thống. Đánh dấu rõ kết quả tự động và thủ công.
@@ -94,7 +94,7 @@ Mở cùng URL trong Chrome trên điện thoại, thử QR ngay trên máy này
 | COD | Hai đơn 230.000 đ và 320.000 đ, thu từng đơn | |
 | Trả chung | 550.000 đ, phí 16.500 đ và phần người bán 533.500 đ | |
 | Kết hợp | COD dâu 230.000 đ, VietQR 320.000 đ | |
-| Tranh tồn | demo-buyer và demo-buyer-2 cùng mua 4/5 hộp. Một đơn 920.000 đ, người còn lại tự quyết định mua 1 hộp | |
+| Tranh tồn | demo-buyer và demo-buyer-2 cùng mua 4/5 hộp Dâu tây vườn ven sông. Một đơn 920.000 đ, người còn lại tự quyết định mua 1 hộp | |
 | OCOP | Chặn đơn mới và bàn giao, nhắc 12h, CSKH 24h, hủy 48h. Phản hồi thì dừng nhắc. Đơn đang giao tiếp tục, giữ lịch sử | |
 | Ngoài vùng | Đổi tuyến 36h, dâu ở lại giỏ, tổng 320.000 đ. Chặn nếu chỉ còn dâu | |
 | Hủy | Sau xác nhận và tạo vận đơn, trước bàn giao chỉ hoàn dâu 230.000 đ một lần. Đơn còn lại tiếp tục. Chặn tự hủy sau bàn giao | |
