@@ -12,7 +12,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (ctx && ctx.active.role !== 'Customer') redirect('/khong-gian');
   const addresses = ctx ? await listAddresses(database(), ctx.user.id) : [];
   return (
-    <main className="account">
+    <main className="account checkout">
       <h1>Đặt hàng</h1>
       <CheckoutCart
         key={ctx?.user.id ?? 'guest'}

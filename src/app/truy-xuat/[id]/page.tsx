@@ -11,7 +11,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const lot = await scanLot(database(), id, !(await headers()).has('next-router-prefetch'));
   if (!lot) notFound();
-  return <main className="account"><h1>Truy xuất lô {lot.code}</h1>
+  return <main className="account trace"><h1>Truy xuất lô {lot.code}</h1>
     {lot.isolated && <p role="alert">Lô đang bị cách ly. Không sử dụng sản phẩm thuộc lô này cho đến khi có hướng dẫn từ gian hàng.</p>}
     <h2>{lot.name}</h2><p>Quy cách: {lot.sku}</p><p>Nguồn gốc: {lot.origin}</p>
     <p>{lot.shop} · {lot.pack} · {lot.region}</p>

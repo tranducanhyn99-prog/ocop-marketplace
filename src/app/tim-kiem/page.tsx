@@ -1,3 +1,4 @@
+import { catalogOffers, OfferPhoto } from '../catalog-offers';
 import { ratingSummaries, ratingText } from '../../server/ratings';
 import { Typeahead } from './typeahead';
 import { categories } from '../../server/categories';
@@ -35,7 +36,9 @@ export default async function Page({
     categories(database()).then(rows => rows.map(x => x.name)),
     searchCatalog(database(), group, q, page, filters),
   ]);
-  const scores = await ratingSummaries(database(), group === 'product' ? items.map(item => item.id) : []);
+  const db = database();
+  const ids = group === 'product' ? items.map(item => item.id) : [];
+  const [scores, offers] = await Promise.all([ratingSummaries(db, ids), catalogOffers(db, ids)]);
   const href = (target: SearchGroup, index = 1, category?: string) => {
     const query = new URLSearchParams({ q: category ? '' : q, group: target, page: String(index) });
     if (target === 'product')
@@ -45,7 +48,7 @@ export default async function Page({
   };
   return (
     <main className="account discover">
-      <Link href="/">Miền Việt</Link>
+
       <h1>Tìm đặc sản</h1>
       <Link href="/bo-suu-tap">Bộ sưu tập đặc sản</Link>
       <form key={href(group, page)}>
@@ -158,12 +161,14 @@ export default async function Page({
       {!items.length ? (
         <p role="status">Không tìm thấy kết quả.</p>
       ) : (
-        <ul>
+        <ul className="search-results">
           {items.map((item) => (
             <li key={item.id}>
               {group === 'product' ? (
                 <>
+                  <OfferPhoto offer={offers.get(item.id)} />
                   <Link href={`/san-pham/${item.id}${filters.destination?`?province=${encodeURIComponent(filters.destination)}`:""}`}>{item.name}</Link>
+                  <span>{offers.get(item.id)?.shop}</span>
                   <small>{scores.get(item.id) ?? ratingText([])}</small>
                 </>
               ) : (

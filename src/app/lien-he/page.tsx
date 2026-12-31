@@ -6,7 +6,7 @@ import { useState } from 'react';
 export default function ContactPage() {
   const [message, setMessage] = useState('');
   const [preview, setPreview] = useState('');
-  return <main className="page-shell">
+  return <main className="account page-shell">
     <Link href="/">← Về trang chủ</Link>
     <h1>Liên hệ mô phỏng</h1>
     <p>Đây là kênh liên hệ dùng thử. Không có thông tin nào được gửi đi.</p>

@@ -1,0 +1,164 @@
+/* Shared visual language for storefront and role-based workspaces. */
+:root {
+  --forest: #12472f;
+  --leaf: #206441;
+  --muted: #506354;
+  --rule: #d6dfd5;
+  --paper: #faf9f3;
+  --clay: #90431f;
+  --display: Lora, Georgia, serif;
+  accent-color: var(--leaf);
+  caret-color: var(--leaf);
+  scrollbar-color: #78917d var(--paper);
+}
+::selection { color: #103926; background: #d5e9b8; }
+body, body:has(.account) {
+  font: 400 1rem/1.6 'Be Vietnam Pro', system-ui, sans-serif;
+  background: var(--paper);
+  color: #203d2f;
+  margin: 0;
+}
+:where(a, button, summary, input, select, textarea) { touch-action: manipulation; }
+a { text-underline-offset: .21em; text-decoration-thickness: 1px; }
+body :focus-visible { outline: 3px solid #a4511e; outline-offset: 3px; }
+body :is(input,textarea)::placeholder { color: #5e6c61; opacity: 1; }
+body :is(button,input,select,textarea):disabled { opacity: 1; cursor: not-allowed; background: #edf0ea; color: #59685f; }
+body :is(h1,h2,h3) { text-wrap: balance; }
+.market-bar { display: none; }
+body:has(main.account) .market-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px max(4%, (100% - 1200px) / 2); border-bottom: 1px solid var(--rule);
+}
+.market-bar nav, .market-bar a { display: flex; align-items: center; }
+.market-bar a {
+  gap: .55rem; min-height: 44px; color: var(--forest);
+  font-size: .9rem; font-weight: 600; text-decoration: none;
+}
+.market-bar a.market-mark, .home-header .home-brand {
+  font: 600 clamp(1.2rem, 3vw, 1.55rem)/1.3 var(--display);
+  color: var(--forest); white-space: nowrap;
+}
+.market-bar nav { gap: clamp(1rem, 3vw, 2.4rem); }
+.market-bar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.market-bar a:hover, .account a:hover { color: var(--clay); text-decoration: underline; }
+
+main.account {
+  margin: clamp(18px, 3vw, 44px) auto 5rem;
+  width: min(93%, 860px); padding: clamp(18px, 4vw, 46px);
+  border: 1px solid var(--rule); border-radius: 16px;
+  box-shadow: 0 8px 30px #213d2708;
+}
+main.account > a:first-child { padding-top: 0; color: var(--muted); font-size: .9rem; }
+main.account h1 { font-size: clamp(1.78rem, 3.4vw, 2.5rem); margin: .3em 0 .68em; line-height: 1.22; }
+main.account h2 { font-size: clamp(1.28rem, 2.3vw, 1.7rem); margin: 1.4em 0 .55em; }
+main.account h3 { font-size: 1.1rem; }
+.account :where(h1,h2,h3,p,ul,ol,section,div,label,form,article,fieldset,details) { min-width: 0; }
+.account :is(p,li) { max-width: 75ch; }
+.account :is(small,time) { color: var(--muted); font-size: .875rem; }
+.account :is(img,video,meter,progress) { max-width: 100%; }
+.account :is(input,textarea,select,button) { max-width: 100%; min-width: 0; }
+.account :is(input,textarea,select) {
+  background: #fff; border-color: #91a296; border-radius: 8px;
+  padding: 10px 12px; color: #172f21; font-size: 1rem;
+}
+.account :is(input,select,textarea):focus { border-color: var(--leaf); }
+.account input:is([type=checkbox],[type=radio]) {
+  width: 20px; height: 20px; min-height: 20px; margin: 0 .5rem 0 0; vertical-align: middle;
+}
+.account input[type=file] { overflow: hidden; }
+.account input::file-selector-button { font: inherit; border: 0; background: #e7efe4; padding: 6px 10px; color: var(--forest); }
+.account textarea { resize: vertical; min-height: 7rem; }
+.account label > :is(input:not([type=checkbox],[type=radio]),textarea,select) { display: block; margin-top: 5px; }
+.account fieldset { border: 1px solid var(--rule); border-radius: 10px; padding: 1rem; margin: .7rem 0; min-inline-size: 0; }
+.account legend { padding-inline: .4rem; color: var(--forest); font-weight: 600; }
+main.account button {
+  border-color: transparent; padding: 11px 16px; justify-content: center;
+  line-height: 1.45; border-radius: 8px; overflow-wrap: anywhere;
+}
+main.account button + button { border-color: var(--rule); }
+.account [role=alert]:not(:empty) { background: #fff0e9; padding: .8rem 1rem; color: #862d17; border-radius: 8px; }
+main.account article {
+  border: 0; border-top: 1px solid var(--rule); border-radius: 0;
+  padding-block: 1.4rem; margin: 0; gap: .8rem;
+}
+.account article > :is(h2,h3,p) { margin-block: 0; }
+.account details { border-top: 1px solid var(--rule); padding-block: 5px; }
+.account summary:hover { color: var(--clay); }
+.account table { width: 100%; border-collapse: collapse; font-size: .91rem; font-variant-numeric: tabular-nums; }
+.account :is(td,th) { text-align: left; vertical-align: top; padding: .85rem; border-bottom: 1px solid var(--rule); }
+.account th { color: var(--forest); background: #e9f0e6; }
+.account tbody tr:hover { background: #f5f8f2; }
+main.account:is(.reports,.overview,.discover,.collections,.role-hub,.storefront,.harvest) { width: min(94%, 1180px); }
+.reports table { overflow-wrap: normal; }
+.reports :is(td,th) { min-width: 8rem; }
+main.account:is(.identity,.technical,.page-shell) { max-width: 590px; }
+.identity a[href^="/api/google"] { text-align: center; border: 1px solid #a6b8a8; border-radius: 8px; text-decoration: none; }
+.identity a[href^="/api/google"]:hover { background: #f3f6ef; }
+.workspace-links { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); column-gap: 2rem; }
+.workspace-links a { display: flex; justify-content: space-between; align-items: center; gap: .6rem; border-bottom: 1px solid var(--rule); padding-block: 1rem; text-decoration: none; }
+.workspace-links a::after { content: '→' / ''; color: var(--clay); }
+main.account .public-cover { width: 100%; max-height: 320px; object-fit: cover; }
+.account :is(.cost,output), .checkout, .trace { font-variant-numeric: tabular-nums; }
+.offer-photo { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
+.discover .search-results, .collections article ul {
+  display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,218px),1fr));
+  gap: 1.4rem; padding: 0; list-style: none;
+}
+.discover .search-results li, .collections article li {
+  min-width: 0; padding: 1rem 0; border-radius: 0; background: none; border-top: 1px solid var(--rule);
+  font-size: .9rem; color: var(--muted);
+}
+.search-results small { display: block; margin-top: .35rem; }
+.search-results a, .collections article li a { text-decoration: none; font-size: 1.03rem; }
+.account.discover nav a { text-decoration: none; }
+.account.discover nav { gap: 1.25rem; }
+@media (min-width: 860px) {
+  main.reports > form { grid-template-columns: 2fr 1.2fr 1.2fr auto; align-items: end; }
+  main.role-hub > form { grid-template-columns: minmax(0,1fr) auto; align-items: end; }
+  main.account.discover form { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 18px; }
+}
+@media (max-width: 680px) {
+  .market-bar nav span { display: none; }
+  .market-bar nav { gap: 0; }
+  .market-bar nav a { width: 44px; justify-content: center; }
+  .market-bar img { width: 32px; height: auto; }
+  body:has(main.account) .market-bar { padding: 6px 3%; }
+  body:has(main.account) { background: white; }
+  body main.account[class] { width: 100%; margin: 0 auto; padding: 20px 5% 4rem; border: 0; border-radius: 0; box-shadow: none; }
+  .account :is(ul,ol) { padding-inline-start: 1.2rem; }
+  .account.discover ul, .collections article ul { padding: 0; }
+  .account fieldset { padding: .65rem; }
+  .account.discover nav { gap: .8rem; font-size: .88rem; }
+  .account :is(input,textarea,select) { font-size: 1rem; }
+  .account :is(th,td) { padding: .65rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(button,a,input,select,textarea) { transition: background-color .16s ease-out, color .16s ease-out, border-color .16s ease-out; }
+  .home-hero > img { animation: valley-light .85s cubic-bezier(.16,1,.3,1); }
+  @keyframes valley-light { from { filter: brightness(.82); } to { filter: brightness(1); } }
+}
+
+.account .exports { display: flex; flex-wrap: wrap; gap: .8rem; }
+.account .exports a {
+  border-radius: 8px; background: #e8f1e5; padding: .65rem 1rem;
+  font-size: .94rem; text-decoration: none;
+}
+.account .exports a:hover { background: #dae8d6; color: var(--forest); }
+.account.discover form label:has(input[type=checkbox]) {
+  min-height: 44px; display: flex; align-items: center; cursor: pointer;
+}
+.account.discover form input[type=checkbox] { flex: none; }
+@media(max-width:649px) {
+  .account.discover form > label:has(select[name=destination]) { grid-column: 1 / -1; }
+  .account.discover form > label:has(input[type=checkbox]) { grid-column: 1 / -1; }
+}
+.wrap.links > a {
+  flex-shrink: 0; color: var(--forest); font-size: .9rem; font-weight: 600;
+  padding: 12px 8px; text-decoration: none;
+}
+.wrap.links > a:hover { text-decoration: underline; }
+@media(max-width:760px) {
+  .wrap.links { flex-wrap: wrap; justify-content: flex-start; gap: 0 .7rem; }
+  .wrap.links > :is(a,button) { font-size: .84rem; padding: .66rem 0; }
+  .wrap.links > a { flex-shrink: 1; }
+}
