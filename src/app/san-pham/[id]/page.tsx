@@ -1,5 +1,6 @@
 import { grantKey } from '../../../server/access';
 import { selectWorkspace, workspace } from '../../../server/session';
+import { productBack, productHref } from '../../catalog-navigation';
 import {feedback,ratingText} from '../../../server/ratings';
 import {Discussion} from '../../social';
 import Link from 'next/link';
@@ -31,6 +32,7 @@ export default async function Page({
   const { id } = await params,
     query = await searchParams,
     db = database();
+  const back = productBack(query.back);
   const product = await publicProduct(db, id);
   if (!product) notFound();
   const reviews=await feedback(db,id);
@@ -49,14 +51,16 @@ export default async function Page({
   const qty = Number(query.quantity),
     quantity = Number.isSafeInteger(qty) && qty >= 1 && qty <= 1000 ? qty : 1;
   const ctx = await workspace();
-  const selectedSku = sku.id;
+  const selectedOptions = new URLSearchParams({
+    sku: sku.id, province, service, quantity: String(quantity), back: back.href,
+  });
+  const currentProductHref = `/san-pham/${id}?${selectedOptions}`;
   const needsCustomer = ctx && ctx.active.role !== 'Customer';
   async function switchToCustomer() {
     'use server';
     const customer = (await workspace())?.grants.find(g => g.role === 'Customer');
     if (!customer || !await selectWorkspace(grantKey(customer))) redirect('/khong-gian?invalid=1');
-    const params = new URLSearchParams({ sku: selectedSku, province, service, quantity: String(quantity) });
-    redirect('/san-pham/' + id + '?' + params);
+    redirect(currentProductHref);
   }
   const choice = await offer(db, sku, province, service, quantity);
   const photo = sku.photo || content.photo || 'hills';
@@ -68,8 +72,8 @@ export default async function Page({
     <main className="account harvest">
       <VisibleProduct key={id} product={id}/>
       <nav>
-        <Link href="/tim-kiem">← Tìm đặc sản</Link>
-         {needsCustomer ? <Link href="/khong-gian">Không gian làm việc</Link> : <Link href="/dat-hang">Giỏ hàng</Link>}
+        <Link href={back.href}>← {back.label}</Link>
+        {needsCustomer ? <Link href="/khong-gian">Không gian làm việc</Link> : <Link href="/dat-hang">Giỏ hàng</Link>}
       </nav>
       <div className="showcase">
         <section>
@@ -106,7 +110,7 @@ export default async function Page({
               <Link
                 key={x.id}
                 aria-current={x.id === sku.id ? 'true' : undefined}
-                href={'?' + new URLSearchParams({ sku: x.id, province, service })}
+                href={'?' + new URLSearchParams({ sku: x.id, province, service, back: back.href })}
                 scroll={false}
               >
                 {x.package} · {x.grams} g
@@ -120,6 +124,7 @@ export default async function Page({
           <p>Bảo quản · {content.storage}</p>
           <form>
             <input type="hidden" name="sku" value={sku.id} />
+            <input type="hidden" name="back" value={back.href} />
             <label>
               Giao đến
               <select key={province} name="province" defaultValue={province}>
@@ -202,13 +207,13 @@ export default async function Page({
       )}
       <CopyProductLink canonical={canonical} />
       <Link href={'/san-pham/' + id + '/qr'}>Mã QR trang sản phẩm</Link>
-      <Discussion product={id} shop={product.shop}/>
+      <Discussion product={id} shop={product.shop} returnTo={currentProductHref}/>
       <h2>Cùng ngành hàng</h2>
       {related.items
         .filter((x) => x.id !== id)
         .slice(0, 4)
         .map((x) => (
-          <Link key={x.id} href={'/san-pham/' + x.id}>
+          <Link key={x.id} href={productHref(x.id, back.href, province)}>
             {x.name}
           </Link>
         ))}

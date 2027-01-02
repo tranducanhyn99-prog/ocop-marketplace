@@ -1,4 +1,5 @@
 import { catalogOffers, OfferPhoto } from './catalog-offers';
+import { productHref } from './catalog-navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { bestSellers } from '../server/dashboard';
@@ -23,7 +24,7 @@ export default async function Home() {
     const offer = offers.get(item.id);
     return <li key={item.id}>
       <OfferPhoto offer={offer} />
-      <div><Link href={'/san-pham/' + item.id}>{item.name}</Link>
+      <div><Link href={productHref(item.id, '/')}>{item.name}</Link>
         {offer && <small>{offer.shop} · {offer.price.toLocaleString('vi-VN')} đ</small>}
       </div>
     </li>;

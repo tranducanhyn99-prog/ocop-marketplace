@@ -16,6 +16,6 @@ export default async function Page({ params }: { params: Promise<{ id:string }> 
     <h2>Câu chuyện HTX</h2><p>{shop.story || 'Chưa công bố câu chuyện.'}</p>
     <p>Địa phương: {shop.province ?? 'Chưa công bố'}</p><p>Vùng nguyên liệu: {shop.region || 'Chưa công bố'}</p>
     {shop.contact && <p>Liên hệ công khai: {shop.contact}</p>}
-    <PublicShopProducts shopId={shop.id}/>
+    <PublicShopProducts shopId={shop.id} back={`/htx/${shop.id}`}/>
 <h2>Uy tín gian hàng</h2><ul>{(await reputation(database(),shop.id)).map(x=><li key={x}>{x}</li>)}</ul><ShopFollow id={shop.id}/></main>;
 }

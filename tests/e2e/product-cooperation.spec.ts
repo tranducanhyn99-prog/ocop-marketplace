@@ -93,7 +93,7 @@ test('HTX and Producer approve each product and agree before withdrawal', async 
       for (const route of ['htx', 'gian-hang']) {
         await publicPage.goto(`/${route}/${shop.id}`);
         const listing = publicPage.getByRole('article', { name: draft.name });
-        await expect(listing.getByRole('link', { name: draft.name })).toHaveAttribute('href', `/san-pham/${htxProduct.id}`);
+        await expect(listing.getByRole('link', { name: draft.name })).toHaveAttribute('href', `/san-pham/${htxProduct.id}?${new URLSearchParams({ back: `/${route}/${shop.id}` })}`);
         await expect(listing.getByText(/Hộp 250 g.*50\.000 đ/)).toBeVisible();
         await expect(listing.getByText(/OCOP 4 sao · hiệu lực đến/)).toBeVisible();
         await expect(listing.getByText(/OCOP 5 sao/)).toHaveCount(0);

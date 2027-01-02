@@ -17,7 +17,7 @@ test('T68 · trang chủ T63 xếp theo đơn hoàn tất và chỉ hiện bài 
     await page.goto('/');
     const top = page.getByRole('article').filter({ hasText: 'Sản phẩm bán chạy' });
     expect(await top.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href'))))
-      .toEqual(rows.map(row => '/san-pham/' + row.id));
+      .toEqual(rows.map(row => '/san-pham/' + row.id + '?back=%2F'));
   } finally {
     await db.end();
   }
