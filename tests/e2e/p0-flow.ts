@@ -108,7 +108,10 @@ export async function cooperative(db: DB, page: Page, url: string) {
     .setInputFiles({ name: 'demo.txt', mimeType: 'text/plain', buffer: Buffer.from('demo') });
   await page
     .locator('input[name=photo]')
-    .setInputFiles({ name: 'demo.png', mimeType: 'image/png', buffer: await page.screenshot() });
+    .setInputFiles({ name: 'demo.png', mimeType: 'image/png', buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jW9sAAAAASUVORK5CYII=',
+      'base64',
+    ) });
   await page.locator('select[name=direct]').selectOption('yes');
   await page.getByText('Gửi xét duyệt', { exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Chờ duyệt');
