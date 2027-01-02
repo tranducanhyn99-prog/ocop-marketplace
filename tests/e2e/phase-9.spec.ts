@@ -6,7 +6,7 @@ import { issue } from '../../src/server/account';
 import { connectDb } from '../../src/server/db';
 import { applications, checkoutBatches, checkoutOrders, invitations, inventoryLots, orderCases, products, productSkus, refunds, shippedLots, shops, users, settlementPeriods, settlementPayouts, settlementItems } from '../../src/server/schema';
 
-test('finance exports Excel/PDF and denies downloads under unrelated roles',async ({page,context,baseURL},info) => {
+test('finance exports Excel/PDF/CSV and denies downloads under unrelated roles',async ({page,context,baseURL},info) => {
   const url=process.env.TEST_DATABASE_URL;
   if (!url || url!==process.env.DATABASE_URL || !['/mienviet_test','/mienviet_ci'].includes(new URL(url).pathname)) throw new Error('Dedicated test database required.');
   const {db,close}=connectDb(url);
@@ -51,6 +51,22 @@ test('finance exports Excel/PDF and denies downloads under unrelated roles',asyn
     const workbook=await context.request.get(excel);
     expect(workbook.status()).toBe(200);
     expect((await workbook.body()).subarray(0,4)).toEqual(Buffer.from([80,75,3,4]));
+    const csvHref = await page.getByRole('link', {name:'Tải CSV'}).getAttribute('href');
+    const csvResponse = await context.request.get(csvHref!);
+    expect(csvResponse.status()).toBe(200);
+    const csvLines = (await csvResponse.body()).toString('utf8').slice(1).trimEnd().split('\r\n');
+    const spreadsheet = await readSheet(await workbook.body());
+    const expectedCsvLines = spreadsheet.map(row => row.filter(cell => cell !== null).map(cell =>
+      typeof cell === 'number' ? String(cell) : '"' + String(cell).replaceAll('"','""') + '"',
+    ).join(','));
+    expect(csvLines).toEqual(expectedCsvLines);
+    const revenueRow = page.getByRole('row').filter({hasText:order.id});
+    await expect(revenueRow).toContainText('400.000');
+    await expect(revenueRow).toContainText('388.000');
+    const emptyCsv = await context.request.get('/api/bao-cao/revenue?format=csv&from=2000-01-01&to=2000-01-02');
+    expect(emptyCsv.status()).toBe(200);
+    expect((await emptyCsv.body()).toString('utf8').trimEnd().split('\r\n')).toHaveLength(3);
+
     await writeFile(info.outputPath('doanh-thu-mau.xlsx'),await workbook.body());
     await writeFile(info.outputPath('doanh-thu-mau.pdf'),await pdfFile.body());
     await page.screenshot({path:info.outputPath('xuat-bao-cao.png'),fullPage:true});
@@ -96,7 +112,7 @@ test('finance exports Excel/PDF and denies downloads under unrelated roles',asyn
     await expect(rowA).toContainText('300.000');
     await expect(rowB).toContainText('100.000');
     await page.screenshot({path:info.outputPath('thanh-vien-hoan-mot-phan.png'),fullPage:true});
-    expect((await context.request.get('/api/bao-cao/revenue?format=csv')).status()).toBe(400);
+    expect((await context.request.get('/api/bao-cao/revenue?format=invalid')).status()).toBe(400);
     expect((await context.request.get('/api/bao-cao/revenue?format=pdf&from=2026-02-30')).status()).toBe(400);
     await role(await issue(db,warehouse.id,'session'),`WarehouseStaff:shop:${shop.id}`);
     await checkExports(['inventory']);
