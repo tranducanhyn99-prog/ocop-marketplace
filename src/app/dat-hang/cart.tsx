@@ -1,7 +1,7 @@
 'use client';
 import { cartCatalog } from './catalog';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { checkoutPreview } from '../../server/checkout';
 
@@ -108,6 +108,8 @@ export function CheckoutCart({
   const guest = owner === 'guest';
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof cartCatalog>>>([]);
   const [items, setItems] = useState<Item[]>([]);
+  const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
+  const submitting = useRef(false);
   const [address, setAddress] = useState(addresses[0]?.id ?? '');
   const province = addresses.find((a) => a.id === address)?.province ?? '';
   const [service, setService] = useState('standard');
@@ -118,6 +120,17 @@ export function CheckoutCart({
   const [msg, setMsg] = useState('');
   const [pending, setPending] = useState(false);
   const basket = items.map((x) => x.sku).join(',');
+  const selected = buyNow ? items : items.filter(({ sku }) => !excluded.has(sku));
+  const catalogBySku = new Map(catalog.map(row => [row.sku, row]));
+  const stores = new Map<string | undefined, Item[]>();
+  for (const item of items) {
+    const shop = catalogBySku.get(item.sku)?.shop;
+    const group = stores.get(shop) ?? [];
+    group.push(item);
+    stores.set(shop, group);
+  }
+  const subtotal = selected.reduce((total, item) => total + (catalogBySku.get(item.sku)?.price ?? 0) * item.quantity, 0);
+  const pricingIncomplete = selected.some(item => !catalogBySku.has(item.sku));
   useEffect(() => {
     let cancelled = false;
     if (basket)
@@ -138,9 +151,19 @@ export function CheckoutCart({
       try {
         const pendingItem = item ? JSON.parse(item) : null;
         const transfer = !guest && sessionStorage.getItem('mv-guest-checkout') === (buyNow ? 'buy' : 'cart');
-        if (!guest) sessionStorage.removeItem('mv-guest-checkout');
+        const transferredSelection = new Set<string>();
+        const guestExcluded = sessionStorage.getItem('mv-guest-checkout-excluded');
+        if (!guest) {
+          sessionStorage.removeItem('mv-guest-checkout');
+          sessionStorage.removeItem('mv-guest-checkout-excluded');
+        }
         if (transfer && !buyNow && !read(owner).length) {
-          save(owner, read('guest'));
+          const guestItems = read('guest');
+          const excludedSkus: unknown = guestExcluded ? JSON.parse(guestExcluded) : [];
+          if (Array.isArray(excludedSkus)) {
+            for (const { sku } of guestItems) if (excludedSkus.includes(sku)) transferredSelection.add(sku);
+          }
+          save(owner, guestItems);
           localStorage.removeItem(cartKey('guest'));
         }
         if (transfer && buyNow && pendingItem?.owner === 'guest') {
@@ -151,6 +174,7 @@ export function CheckoutCart({
         const valid = pendingItem?.owner === owner && pendingItem.session === marker();
         if (pendingItem && !valid) sessionStorage.removeItem('mv-buy-now');
         setItems(buyNow ? (valid ? [pendingItem] : []) : read(owner));
+        setExcluded(transferredSelection);
       } catch {
         setItems([]);
       }
@@ -160,14 +184,28 @@ export function CheckoutCart({
   useCartSession();
   const router = useRouter();
   const invalidate = () => setPreview(undefined);
+  function markSelection(group: Item[], checked: boolean) {
+    setExcluded(previous => {
+      const next = new Set(previous);
+      for (const { sku } of group) {
+        if (checked) next.delete(sku);
+        else next.add(sku);
+      }
+      return next;
+    });
+    invalidate();
+    setMsg('');
+  }
   const change = (next: Item[]) => {
     setItems(next);
     if (!buyNow) save(owner, next);
-    else if (next.length) sessionStorage.setItem('mv-buy-now', JSON.stringify({ ...next[0], owner }));
+    else if (next.length) sessionStorage.setItem('mv-buy-now', JSON.stringify({ ...next[0], owner, session: marker() }));
     else sessionStorage.removeItem('mv-buy-now');
     invalidate();
   };
   async function submit(confirm: boolean) {
+    if (submitting.current || !selected.length || !address || !province || (confirm && !preview?.groups.length)) return;
+    submitting.current = true;
     setPending(true);
     setMsg('');
     try {
@@ -179,7 +217,7 @@ export function CheckoutCart({
           address,
           province,
           service,
-          lines: items.map(({ sku, quantity }) => ({ sku, quantity })),
+          lines: selected.map(({ sku, quantity }) => ({ sku, quantity })),
           ...(confirm
             ? {
                 accepted: preview?.revision,
@@ -213,19 +251,23 @@ export function CheckoutCart({
         return;
       }
       if (!buyNow) {
-        const ordered = new Set(preview?.groups.flatMap((g) => g.lines.map((l) => l.sku)));
-        save(owner,
-          read(owner).flatMap((x) => {
-            const quantity =
-              x.quantity - (ordered.has(x.sku) ? (items.find((i) => i.sku === x.sku)?.quantity ?? 0) : 0);
-            return quantity > 0 ? [{ ...x, quantity }] : [];
-          }),
-        );
-      } else sessionStorage.removeItem('mv-buy-now');
+        const ordered = new Map(preview?.groups.flatMap(g => g.lines.map(line => [line.sku, line.quantity] as const)));
+        const remaining = read(owner).flatMap(item => {
+          const quantity = item.quantity - (ordered.get(item.sku) ?? 0);
+          return quantity > 0 ? [{ ...item, quantity }] : [];
+        });
+        save(owner, remaining);
+        setItems(remaining);
+      } else {
+        sessionStorage.removeItem('mv-buy-now');
+        setItems([]);
+      }
+      invalidate();
       router.push('/don-hang');
     } catch {
       setMsg('Không kết nối được; thử lại cùng yêu cầu.');
     } finally {
+      submitting.current = false;
       setPending(false);
     }
   }
@@ -237,53 +279,72 @@ export function CheckoutCart({
       {!items.length && <p>Giỏ chưa có sản phẩm đã công bố.</p>}
       <fieldset disabled={pending}>
         <legend>{buyNow ? 'Sản phẩm mua ngay' : 'Giỏ sản phẩm đã công bố'}</legend>
-        {Array.from(new Set(items.map((x) => catalog.find((c) => c.sku === x.sku)?.shop))).map((shop) => (
-          <section key={shop ?? 'unavailable'}>
-            <h2>{catalog.find((c) => c.shop === shop)?.store ?? 'Chưa xác định gian hàng'}</h2>
-            {items
-              .filter((x) => catalog.find((c) => c.sku === x.sku)?.shop === shop)
-              .map((x) => {
-                const row = catalog.find((c) => c.sku === x.sku);
-                return (
-                  <div key={x.sku}>
-                    <p>
-                      {row
-                        ? vnd(row.price) +
-                          ' · Còn ' +
-                          row.available +
-                          ' · Tạm tính ' +
-                          vnd(row.price * x.quantity)
-                        : 'Đang kiểm tra hoặc đã ngừng bán'}
-                    </p>
-                    <label>
-                      {row?.name ?? x.name}
-                      <input
-                        type="number"
-                        min={1}
-                        max={1000}
-                        value={x.quantity}
-                        onChange={(e) =>
-                          change(
-                            items.map((y) =>
-                              y.sku === x.sku
-                                ? {
-                                    ...y,
-                                    quantity: Math.min(1000, Math.max(1, Math.trunc(Number(e.target.value)))),
-                                  }
-                                : y,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                    <button onClick={() => change(items.filter((y) => y.sku !== x.sku))}>Bỏ {x.name}</button>
-                  </div>
-                );
-              })}
-          </section>
-        ))}
+        {[...stores].map(([shop, group]) => {
+          const name = catalogBySku.get(group[0].sku)?.store ?? 'Chưa xác định gian hàng';
+          const chosen = group.filter(item => !excluded.has(item.sku)).length;
+          return <section key={shop ?? 'unavailable'}>
+            <h2>{name}</h2>
+            {!buyNow && <label className="checkout-selection">
+              <input type="checkbox" checked={chosen === group.length}
+                ref={input => { if (input) input.indeterminate = chosen > 0 && chosen < group.length; }}
+                onChange={event => markSelection(group, event.target.checked)} />
+              Chọn cả gian hàng {name}
+            </label>}
+            {group.map((x) => {
+              const row = catalogBySku.get(x.sku);
+              return (
+                <div key={x.sku}>
+                  {!buyNow && <label className="checkout-selection">
+                    <input type="checkbox" checked={!excluded.has(x.sku)}
+                      onChange={event => markSelection([x], event.target.checked)} />
+                    Chọn {row?.name ?? x.name}
+                  </label>}
+                  <p>
+                    {row
+                      ? vnd(row.price) +
+                        ' · Còn ' +
+                        row.available +
+                        ' · Tạm tính ' +
+                        vnd(row.price * x.quantity)
+                      : 'Đang kiểm tra hoặc đã ngừng bán'}
+                  </p>
+                  <label>
+                    {row?.name ?? x.name}
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000}
+                      value={x.quantity}
+                      onChange={(e) =>
+                        change(
+                          items.map((y) =>
+                            y.sku === x.sku
+                              ? {
+                                  ...y,
+                                  quantity: Math.min(1000, Math.max(1, Math.trunc(Number(e.target.value)))),
+                                }
+                              : y,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                  <button onClick={() => change(items.filter((y) => y.sku !== x.sku))}>Bỏ {x.name}</button>
+                </div>
+              );
+            })}
+          </section>;
+        })}
+        {!buyNow && items.length > 0 && <p role="status">
+          {!selected.length ? 'Chọn ít nhất một sản phẩm để đặt hàng.'
+            : pricingIncomplete ? 'Đang kiểm tra giá của sản phẩm đã chọn.'
+            : 'Tạm tính đã chọn ' + vnd(subtotal)}
+        </p>}
         {guest ? (
-          <Link onClick={() => sessionStorage.setItem('mv-guest-checkout', buyNow ? 'buy' : 'cart')} href={'/tai-khoan?next=' + encodeURIComponent('/dat-hang' + (buyNow ? '?mua-ngay=1' : ''))}>
+          <Link onClick={() => {
+            sessionStorage.setItem('mv-guest-checkout', buyNow ? 'buy' : 'cart');
+            if (!buyNow) sessionStorage.setItem('mv-guest-checkout-excluded', JSON.stringify([...excluded]));
+          }} href={'/tai-khoan?next=' + encodeURIComponent('/dat-hang' + (buyNow ? '?mua-ngay=1' : ''))}>
             Đăng nhập để đặt hàng
           </Link>
         ) : (
@@ -323,7 +384,7 @@ export function CheckoutCart({
                 <option value="express">Giao nhanh</option>
               </select>
             </label>
-            <button disabled={!items.length || !address || !province} onClick={() => submit(false)}>
+            <button disabled={!selected.length || !address || !province} onClick={() => submit(false)}>
               Xem đơn dự kiến
             </button>
             {preview && (

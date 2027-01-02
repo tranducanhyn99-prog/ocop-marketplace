@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <h1>Đặt hàng</h1>
       <p className="trial-note">Thanh toán thử nghiệm. Chỉ dùng dữ liệu mẫu, không chuyển tiền thật.</p>
       <CheckoutCart
-        key={ctx?.user.id ?? 'guest'}
+        key={(ctx?.user.id ?? 'guest') + (buyNow ? ':buy-now' : ':cart')}
         owner={ctx?.user.id ?? 'guest'}
         sandbox={process.env.MV_VNPAY_SANDBOX === "1"}
         addresses={addresses

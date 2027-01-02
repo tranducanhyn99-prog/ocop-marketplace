@@ -74,8 +74,8 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
       );
     }
     const items = [];
-    for (const [i, name] of ['Dâu tươi', 'Cà phê', 'Mật ong', 'Trà sen'].entries()) {
-      const shop = stores[i === 3 ? 1 : 0].id;
+    for (const [i, name] of ['Dâu tươi', 'Cà phê', 'Mật ong', 'Trà sen', 'Mè xửng'].entries()) {
+      const shop = stores[i >= 3 ? 1 : 0].id;
       const data = {
         name,
         category: 'Nông sản',
@@ -93,7 +93,7 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
         .insert(products)
         .values({
           shop,
-          producer: i === 3 ? b.id : a.id,
+          producer: i >= 3 ? b.id : a.id,
           draft: data,
           published: data,
           confirmed: true,
@@ -105,7 +105,7 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
         .values({
           shop,
           product: product.id,
-          price: [230000, 120000, 200000, 70000][i],
+          price: [230000, 120000, 200000, 70000, 45000][i],
           code: 'SP' + i,
           grams: 500,
           package: 'Hộp',
@@ -123,6 +123,7 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await page.goto('/dat-hang');
     await expect(page.getByText('HTX A', { exact: true })).toBeVisible();
     await expect(page.getByText('Vườn B', { exact: true })).toBeVisible();
+    await page.getByRole('checkbox', { name: /^Chọn Mè xửng/ }).uncheck();
     await page.getByRole('link', { name: 'Đăng nhập để đặt hàng' }).click();
     await expect(page).toHaveURL(/tai-khoan/);
     const login = async (user: string, role: string) => {
@@ -136,6 +137,21 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await page.goto('/dat-hang');
     await page.getByLabel('Địa chỉ đã lưu').selectOption(addresses[1].id);
     const preview = page.getByRole('button', { name: 'Xem đơn dự kiến' });
+    const shopA = page.getByRole('checkbox', { name: 'Chọn cả gian hàng HTX A' });
+    const shopB = page.getByRole('checkbox', { name: 'Chọn cả gian hàng Vườn B' });
+    const sesame = page.getByRole('checkbox', { name: /^Chọn Mè xửng/ });
+    await expect(shopA).toBeChecked();
+    await expect(shopB).toBeChecked({ indeterminate: true });
+    await expect(sesame).not.toBeChecked();
+    await shopA.uncheck();
+    await shopB.check();
+    await shopB.uncheck();
+    await expect(preview).toBeDisabled();
+    await shopA.check();
+    await shopB.check();
+    await sesame.uncheck();
+    await expect(shopB).toBeChecked({ indeterminate: true });
+    await expect(page.getByText('Tạm tính đã chọn 620.000 đ')).toBeVisible();
     await page.getByLabel('Dịch vụ giao').selectOption('express');
     await preview.click();
     await expect(page.getByText(/Vẫn giữ trong giỏ/)).toHaveCount(4);
@@ -147,6 +163,12 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     await preview.click();
     await expect(page.getByText(/Tổng 320.000/)).toBeVisible();
     await expect(page.getByText(/Tổng 230.000/)).toBeVisible();
+    await expect(page.getByText(/Tổng 70.000/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Đơn dự kiến' })).toBeVisible();
+    await sesame.check();
+    await expect(page.getByRole('heading', { name: 'Đơn dự kiến' })).toHaveCount(0);
+    await sesame.uncheck();
+    await preview.click();
     await expect(page.getByText(/Tổng 70.000/)).toBeVisible();
     await expect(page.getByText(/Giao dự kiến trong 16 giờ/)).toHaveCount(1);
     await expect(page.getByText(/Giao dự kiến trong 52 giờ/)).toHaveCount(2);
@@ -165,6 +187,13 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
           ),
         );
     expect(await rows()).toHaveLength(0);
+    await db.update(inventoryLots).set({ quantity: 0 }).where(eq(inventoryLots.sku, items[1].id));
+    await confirm.click();
+    await expect(page.getByText(/Cà phê.*Vẫn giữ trong giỏ/)).toBeVisible();
+    expect(await rows()).toHaveLength(0);
+    await db.update(inventoryLots).set({ quantity: 5 }).where(eq(inventoryLots.sku, items[1].id));
+    await preview.click();
+    await expect(page.getByText(/Tổng 320.000/)).toBeVisible();
     await page.locator('article').filter({ hasText: 'Trà sen' }).getByRole('combobox').selectOption('vietqr');
     await page.screenshot({ path: info.outputPath('two-stores.png'), fullPage: true });
     await confirm.click();
@@ -180,6 +209,12 @@ test('A · two stores, guest cart, buy now, destination, stale price, COD and se
     expect(orders.find((o) => o.status === 'held_online')?.total).toBe(71000);
     await expect(page.getByText(/COD cần thu/)).toHaveCount(2);
     await page.screenshot({ path: info.outputPath('cod.png'), fullPage: true });
+    await page.goto('/dat-hang');
+    await expect(page.getByRole('spinbutton', { name: /^Mè xửng/ })).toHaveValue('1');
+    await expect(page.getByRole('spinbutton')).toHaveCount(1);
+    await login(b.id, 'Customer:self:' + b.id);
+    await page.goto('/dat-hang');
+    await expect(page.getByText('Giỏ chưa có sản phẩm đã công bố.')).toBeVisible();
     const id = orders.find((o) => o.total === 320000)!.id;
     await login(a.id, 'Seller:shop:' + stores[0].id);
     await page.goto('/don-ban');

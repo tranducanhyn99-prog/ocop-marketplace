@@ -55,7 +55,7 @@ test('tìm theo địa chỉ hỗ trợ và không hỗ trợ; OCOP hết hạn 
   const [owner] = await db.insert(users).values({ email: `${randomUUID()}@example.org`, verified: true, producer: true }).returning();
   const [application] = await db.insert(applications).values({ owner: owner.id, state: 'approved', profile: { name: 'Gian hàng thử T36', province: '46' }, files: {} }).returning();
   const [shop] = await db.insert(shops).values({ owner: owner.id, registration: randomUUID(), application: application.id }).returning();
-  const title = `Đặc sản T36 ${randomUUID()}`;
+  const title = `01 Đặc sản T36 ${randomUUID().slice(0, 8)}`;
   const draft = { name: title, category: 'Nông sản', tags: '', origin: 'Đắk Lắk', storage: 'Khô', ingredients: 'Hạt', process: 'Sấy', season: 'Đang vào mùa', photo: '' } as const;
   const [product] = await db.insert(products).values({ shop: shop.id, producer: owner.id, draft, published: draft, confirmed: true }).returning();
   const [sku] = await db.insert(productSkus).values({ product: product.id, shop: shop.id, code: randomUUID(), price: 50000, package: 'Gói', grams: 250 }).returning();
@@ -67,7 +67,7 @@ test('tìm theo địa chỉ hỗ trợ và không hỗ trợ; OCOP hết hạn 
     const shelf = page.getByRole('region', { name: 'Khám phá danh mục đã công bố' });
     const ocop = shelf.locator('article').filter({ has: page.getByRole('heading', { name: 'OCOP 3 sao còn hiệu lực' }) });
     await expect(ocop.getByRole('link', { name: title })).toHaveAttribute('href', `/san-pham/${product.id}`);
-    await page.screenshot({ path: info.outputPath('ocop-con-han.png'), fullPage: true });
+    await ocop.screenshot({ path: info.outputPath('ocop-con-han.png') });
     await db.update(productCertificates).set({ expiresAt: new Date(Date.now() - 86400000) }).where(eq(productCertificates.id, certificate.id));
     await page.reload();
     await expect(shelf.getByRole('link', { name: title })).toHaveCount(0);

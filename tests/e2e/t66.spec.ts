@@ -137,7 +137,7 @@ test('T66-02 · tuyến 36 giờ giữ dâu trong giỏ', async ({ page, scenari
   await expect(page.getByRole('heading', { name: 'Đơn của tôi' })).toBeVisible();
   await page.goto('/dat-hang');
   await expect(page.getByRole('spinbutton')).toHaveCount(1);
-  await expect(page.getByLabel(/Dâu/)).toHaveValue('1');
+  await expect(page.getByRole('spinbutton', { name: /Dâu/ })).toHaveValue('1');
   await page.getByLabel('Địa chỉ đã lưu').selectOption(far.id);
   await page.getByText('Xem đơn dự kiến').click();
   await expect(page.getByText(/Vẫn giữ trong giỏ/)).toBeVisible();

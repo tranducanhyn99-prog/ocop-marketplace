@@ -169,3 +169,6 @@ body:has(main.account) .study-note {
   font-size: .875rem; color: var(--muted); background: #edf2e9;
 }
 .account .trial-note { padding: .8rem 1rem; border-radius: 8px; background: #fff3d6; color: #6a370c; }
+
+.checkout .checkout-selection { display: flex; align-items: center; gap: .5rem; }
+.checkout .checkout-selection input { flex: none; margin: 0; }

@@ -185,7 +185,7 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
       await buyer.getByRole('button', { name: 'Cập nhật phí và số lượng' }).click();
       await buyer.getByRole('button', { name: 'Thêm vào giỏ đã công bố' }).click();
       await buyer.getByRole('link', { name: /Đã thêm · Xem giỏ/ }).click();
-      await expect(buyer.getByLabel(new RegExp(title))).toHaveValue('2');
+      await expect(buyer.getByRole('spinbutton', { name: new RegExp(title) })).toHaveValue('2');
       expect(JSON.parse(await buyer.evaluate(() => localStorage.getItem('mv-catalog-cart:guest') || '[]'))[0].sku).toBe(skus.find((item) => item.code === code.toUpperCase())!.id);
       await buyer.screenshot({ path: info.outputPath('t36-gio-hang.png'), fullPage: true });
     } finally { await guest.close(); }
