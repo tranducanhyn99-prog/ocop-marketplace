@@ -6,6 +6,16 @@ import type { Report } from './reports';
 export async function xlsx(report:Report) {
   return writeExcelFile([[report.title],[report.caption],report.headers,...report.rows]).toBuffer();
 }
+export function csv(report: Report) {
+  const rows = [[report.title], [report.caption], report.headers, ...report.rows];
+  const lines = rows.map(row => row.map(value => {
+    if (typeof value === 'number') return String(value);
+    const text = /^(?:[\t\r\n]|\s*[=+\-@＝＋－＠])/u.test(value) ? "'" + value : value;
+    return '"' + text.replaceAll('"', '""') + '"';
+  }).join(','));
+  return Buffer.from('\ufeff' + lines.join('\r\n') + '\r\n', 'utf8');
+}
+
 export async function pdf(report:Report) {
   const font = join(process.cwd(),'node_modules/dejavu-fonts-ttf/ttf/DejaVuSans.ttf');
   const doc = new PDFDocument({layout:'landscape',size:'A4',margin:28,font});
