@@ -11,11 +11,14 @@ test('email login creates sessions and logout everywhere revokes another browser
   try {
     await verify(db,await register(db,email,password));
     const first=await a.newPage(), second=await b.newPage();
-    for (const page of [first,second]) {
-      await page.goto(`${baseURL}/tai-khoan`);
+    for (const [page, next] of [[first, '/'], [second, '/yeu-thich']] as const) {
+      const path = next === '/' ? '/tai-khoan' : '/tai-khoan?' + new URLSearchParams({ next });
+      await page.goto(`${baseURL}${path}`);
       await page.getByLabel('Email',{exact:true}).first().fill(email);
       await page.getByLabel('Mật khẩu',{exact:true}).first().fill(password);
       await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+      await expect(page).toHaveURL(`${baseURL}${next}`);
+      await page.goto(`${baseURL}/tai-khoan`);
       await expect(page.getByText(email)).toBeVisible();
     }
     const cookie=(await a.cookies()).find(c=>c.name==='mv-session');

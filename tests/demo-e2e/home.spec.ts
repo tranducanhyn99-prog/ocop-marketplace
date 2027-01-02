@@ -36,7 +36,7 @@ test('T68 · trang chủ T63 xếp theo đơn hoàn tất và chỉ hiện bài 
   await page.getByLabel('Email', { exact: true }).first().fill('demo-admin@example.org');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('MienViet-demo-2026');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page.getByText('demo-admin@example.org')).toBeVisible();
+  await expect(page).toHaveURL('/');
   await page.goto('/khong-gian');
   const grant = await page.locator('select[name=grant] option[value^="Admin:"]').first().getAttribute('value');
   await page.selectOption('select[name=grant]', grant!);

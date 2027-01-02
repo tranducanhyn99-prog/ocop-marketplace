@@ -23,7 +23,7 @@ test('giỏ dữ liệu demo tách hàng tươi và hàng thường', async ({pa
   await page.getByLabel('Email', {exact:true}).first().fill('demo-buyer@example.org');
   await page.getByLabel('Mật khẩu', {exact:true}).fill('MienViet-demo-2026');
   await page.getByRole('button', {name:'Đăng nhập', exact:true}).click();
-  await expect(page.getByText('demo-buyer@example.org')).toBeVisible();
+  await expect(page).toHaveURL('/');
   for (const id of ids) {
     await page.goto(`/san-pham/${id}`);
     await page.getByRole('button',{name:'Thêm vào giỏ đã công bố'}).click();
@@ -74,7 +74,7 @@ test('giỏ dữ liệu demo tách hàng tươi và hàng thường', async ({pa
     await seller.getByLabel('Email',{exact:true}).first().fill('demo-chuthe-1@example.org');
     await seller.getByLabel('Mật khẩu',{exact:true}).fill('MienViet-demo-2026');
     await seller.getByRole('button',{name:'Đăng nhập',exact:true}).click();
-    await expect(seller.getByText('demo-chuthe-1@example.org')).toBeVisible();
+    await expect(seller).toHaveURL('/');
     await seller.goto('/khong-gian');
     await seller.getByLabel('Vai trò và phạm vi').selectOption(`Seller:shop:${shop}`);
     await seller.getByRole('button',{name:'Chuyển vai trò'}).click();

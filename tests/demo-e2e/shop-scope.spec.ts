@@ -13,7 +13,7 @@ test('chủ gian hàng chỉ xem quyền của gian hàng mình', async ({ page 
   await page.getByLabel('Email', { exact: true }).first().fill(shops[0].email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill('MienViet-demo-2026');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page.getByText(shops[0].email)).toBeVisible();
+  await expect(page).toHaveURL('/');
   await page.goto('/khong-gian');
   await page.getByLabel('Vai trò và phạm vi').selectOption(`Seller:shop:${shops[0].id}`);
   await page.getByRole('button', { name: 'Chuyển vai trò' }).click();

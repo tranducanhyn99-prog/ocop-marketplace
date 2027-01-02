@@ -23,7 +23,7 @@ for (const [account, role, kinds] of groups) {
     await page.getByLabel('Email', { exact: true }).first().fill(email);
     await page.getByLabel('Mật khẩu', { exact: true }).fill('MienViet-demo-2026');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-    await expect(page.getByText(email)).toBeVisible();
+    await expect(page).toHaveURL('/');
     await page.goto('/khong-gian');
     const grant = await page.locator(`select[name=grant] option[value^="${role}:"]`).first().getAttribute('value');
     await page.selectOption('select[name=grant]', grant!);

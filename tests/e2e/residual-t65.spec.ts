@@ -74,7 +74,7 @@ test('Google callback creates a usable session over HTTP', async ({ browser, bas
     expect(state).toBeTruthy();
     const callback = await context.request.get(`${baseURL}/api/google?code=t65-test-code&state=${state}`, { maxRedirects: 0 });
     expect(callback.status()).toBe(307);
-    expect(callback.headers().location).toContain('/tai-khoan');
+    expect(callback.headers().location).toBe('/');
     const cookie = (await context.cookies()).find(c => c.name === 'mv-session');
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
     const page = await context.newPage();
@@ -84,5 +84,11 @@ test('Google callback creates a usable session over HTTP', async ({ browser, bas
     expect(user).toMatchObject({ email: 't65-google@example.org', verified: true });
     const replay = await context.request.get(`${baseURL}/api/google?code=t65-test-code&state=${state}`, { maxRedirects: 0 });
     expect(replay.headers().location).toContain('msg=');
+    const next = '/dat-hang?mua-ngay=1';
+    const query = new URLSearchParams({ start: '1', next });
+    const resume = await context.request.get(`${baseURL}/api/google?${query}`, { maxRedirects: 0 });
+    const resumeState = new URL(resume.headers().location).searchParams.get('state');
+    const resumed = await context.request.get(`${baseURL}/api/google?code=t65-test-code&state=${resumeState}&next=/yeu-thich`, { maxRedirects: 0 });
+    expect(resumed.headers().location).toBe(next);
   } finally { await context.close(); await close(); }
 });

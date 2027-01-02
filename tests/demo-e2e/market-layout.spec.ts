@@ -15,7 +15,7 @@ test('các chức năng nằm dưới bộ chọn vai trò và dùng hết chi�
   await page.getByLabel('Email', {exact:true}).first().fill('demo-chuthe-1@example.org');
   await page.getByLabel('Mật khẩu', {exact:true}).fill('MienViet-demo-2026');
   await page.getByRole('button', {name:'Đăng nhập', exact:true}).click();
-  await expect(page.getByText('demo-chuthe-1@example.org')).toBeVisible();
+  await expect(page).toHaveURL('/');
   await page.goto('/khong-gian');
   const menu = page.getByRole('navigation', {name:'Chức năng theo vai trò'});
   await expect(menu).toBeVisible();

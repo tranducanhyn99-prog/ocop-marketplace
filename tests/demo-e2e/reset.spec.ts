@@ -16,6 +16,8 @@ test('dữ liệu mô phỏng xuất hiện trong tìm kiếm và tài khoản �
   await page.getByLabel('Email', {exact: true}).first().fill('demo-buyer@example.org');
   await page.getByLabel('Mật khẩu', {exact: true}).fill('MienViet-demo-2026');
   await page.getByRole('button', {name:'Đăng nhập', exact:true}).click();
+  await expect(page).toHaveURL('/');
+  await page.goto('/tai-khoan');
   await expect(page.getByText('demo-buyer@example.org')).toBeVisible();
   await page.screenshot({path: info.outputPath('tai-khoan-demo.png'), fullPage: true});
 });
