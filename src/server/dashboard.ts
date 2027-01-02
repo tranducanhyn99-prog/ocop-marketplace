@@ -59,7 +59,8 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
     metrics['Người bán']['Gian đang hoạt động']=approved.filter(s=>s.active).length;
     for(const s of approved) if(s.profile.kind==='HTX') region(s.profile.province).coops++;
   }
-  const rankings=new Map<string,{name:string;quantity:number}>();
+  const rankings=new Map<string,{id:string;name:string;quantity:number}>();
+  const orderStates:Record<string,number>={};
   if(finance) {
     const rows=(await orderFinance(db,shop,p.end)).filter(r=>within(r.order.deliveredAt)&&!['expired','cancelled'].includes(r.order.status));
     const settled=await db.select({order:settlementItems.order}).from(settlementItems)
@@ -70,6 +71,7 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
         gte(refunds.completedAt,p.start),lt(refunds.completedAt,p.end),shop?eq(checkoutOrders.shop,shop):undefined));
     metrics['Tài chính']={
       GMV:rows.reduce((sum,r)=>sum+r.order.snapshot.goods,0),
+      'Tiền hàng thực bán':rows.reduce((sum,r)=>sum+r.sold,0),
       'Hoa hồng':rows.reduce((sum,r)=>sum+r.commission,0),
       'Đã hoàn':returns.reduce((sum,r)=>sum+r.goods+r.shipping,0),
       'Chờ đối soát':rows.reduce((sum,r)=>sum+(paid.has(r.order.id)||r.blocked?0:r.net),0)
@@ -79,7 +81,7 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
       place.revenue+=row.sold;
       for(const line of row.order.snapshot.lines) {
         place.units+=line.quantity;
-        const entry=rankings.get(line.product)??{name:line.name,quantity:0};
+        const entry=rankings.get(line.product)??{id:line.product,name:line.name,quantity:0};
         entry.quantity+=line.quantity;
         rankings.set(line.product,entry);
       }
@@ -91,6 +93,7 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
       .innerJoin(checkoutBatches,eq(checkoutBatches.id,checkoutOrders.batch))
       .where(and(lt(checkoutBatches.createdAt,p.end),shop?eq(checkoutOrders.shop,shop):undefined));
     const placed=orders.filter(o=>within(o.created));
+    for (const {status} of placed) orderStates[status]=(orderStates[status]??0)+1;
     const delivered=placed.filter(o=>within(o.delivered)).length;
     metrics['Đơn hàng']={'Tổng đơn':orders.length,'Đơn mới':placed.length,'Hoàn thành':orders.filter(o=>within(o.completed)).length,
       'Đơn mới đã hủy':placed.filter(o=>o.status==='cancelled').length,};
@@ -134,8 +137,12 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
     const items=await db.select({id:products.id,shop:products.shop,submitted:products.submittedAt,published:products.published})
       .from(products).where(and(lt(products.submittedAt,p.end),shop?eq(products.shop,shop):undefined));
     const ids=items.map(i=>i.id);
-    const certs=await db.select().from(productCertificates).where(and(inArray(productCertificates.product,ids),
-      eq(productCertificates.revoked,false),eq(productCertificates.superseded,false),lt(productCertificates.startsAt,p.end),gte(productCertificates.expiresAt,p.end)));
+    const certRows = await db.select({cert:productCertificates}).from(productCertificates)
+      .innerJoin(products,eq(productCertificates.product,products.id))
+      .where(and(shop ? eq(products.shop,shop) : undefined,
+        eq(productCertificates.revoked,false),eq(productCertificates.superseded,false),
+        lt(productCertificates.startsAt,p.end),gte(productCertificates.expiresAt,p.end)));
+    const certs = certRows.map(({cert}) => cert);
     const pending=await db.select({id:certificateRequests.id}).from(certificateRequests).where(and(inArray(certificateRequests.product,ids),
       eq(certificateRequests.state,'pending'),lt(certificateRequests.submitted,p.end)));
     const countStars=(stars:number)=>new Set(certs.filter(c=>c.stars===stars).map(c=>c.product)).size;
@@ -158,14 +165,14 @@ export async function summary(db:DB,grant:Grant,p:ReportPeriod) {
       metrics['Truy xuất']={'Lô lưu hành':live.length,'Quét QR':scans,'Cách ly':lots.filter(l=>l.lot.isolated).length,'Lô thu hồi':recalled.length};
     }
   }
-  return {metrics,regions,top:[...rankings.values()].sort((a,b)=>b.quantity-a.quantity).slice(0,5)};
+  return {metrics,regions,orderStates,top:[...rankings.values()].sort((a,b)=>b.quantity-a.quantity).slice(0,5)};
 }
 
 export async function dashboard(db:DB,grant:Grant,p:ReportPeriod) {
   if (!dashboardAllowed(grant)) return;
   const previous=previousPeriod(p);
   const [a,b]=await Promise.all([summary(db,grant,p),summary(db,grant,previous)]);
-  return {current:a.metrics,previous:b.metrics,regions:a.regions,top:a.top,previousPeriod:previous};
+  return {current:a.metrics,previous:b.metrics,regions:a.regions,top:a.top,previousTop:b.top,orderStates:a.orderStates,previousOrderStates:b.orderStates,previousPeriod:previous};
 }
 
 export async function bestSellers(db:DB,shop?:string) {
