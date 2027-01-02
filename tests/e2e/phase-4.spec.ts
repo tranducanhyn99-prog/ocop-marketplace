@@ -88,7 +88,7 @@ test('seller previews a private product draft and duplicate SKU rolls back', asy
     expect((await context.request.get(photoUrl)).headers()['content-type']).toBe('image/webp');
     expect((await context.request.get(privateUrl)).status()).toBe(404);
     const product = page.getByRole('article', { name: title });
-    await expect(product.getByRole('link', { name: title })).toHaveAttribute('href', `/san-pham/${rows[0].id}`);
+    await expect(product.getByRole('link', { name: title })).toHaveAttribute('href', `/san-pham/${rows[0].id}?${new URLSearchParams({ back: publicShop })}`);
     await expect(product.getByRole('listitem').filter({ hasText: code.toUpperCase() })).toHaveCount(2);
     await expect(product.getByText(/Gói lớn.*500 g.*150\.000 đ/)).toBeVisible();
     await expect(product.getByText(/OCOP 3 sao · hiệu lực đến/)).toBeVisible();

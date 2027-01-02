@@ -23,7 +23,7 @@ for (const [email, grants] of roles) {
     await page.getByLabel('Email', {exact:true}).first().fill(email);
     await page.getByLabel('Mật khẩu', {exact:true}).fill('MienViet-demo-2026');
     await page.getByRole('button', {name:'Đăng nhập', exact:true}).click();
-    await expect(page.getByText(email)).toBeVisible();
+    await expect(page).toHaveURL('/');
     await page.goto('/khong-gian');
     for (const role of grants) {
       const option = await page.locator('select[name=grant] option').evaluateAll((options, name) => options.find(o => o.getAttribute('value')?.startsWith(`${name}:`))?.getAttribute('value'), role);
@@ -42,7 +42,7 @@ test('khách và người mua không xem được báo cáo tài chính', async 
   await page.getByLabel('Email', {exact:true}).first().fill('demo-buyer@example.org');
   await page.getByLabel('Mật khẩu', {exact:true}).fill('MienViet-demo-2026');
   await page.getByRole('button', {name:'Đăng nhập', exact:true}).click();
-  await expect(page.getByText('demo-buyer@example.org')).toBeVisible();
+  await expect(page).toHaveURL('/');
   await page.goto('/bao-cao?kind=revenue');
   await expect(page).toHaveURL(/\/khong-gian/);
   expect((await page.request.get('/api/bao-cao/revenue?format=xlsx')).status()).not.toBe(200);

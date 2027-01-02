@@ -83,7 +83,7 @@ export async function current(db: DB, t: string) {
   return u;
 }
 export const logout = (db: DB, t: string) => db.delete(keys).where(valid(t, 'session'));
-export function safeNext(path: string) {
+export function safeNext(path: unknown) {
   return typeof path === 'string' &&
     /^\/(?![\/\\])/.test(path) &&
     !Array.from(path).some((c) => c.charCodeAt(0) < 32)

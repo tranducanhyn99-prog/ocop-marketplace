@@ -1,4 +1,5 @@
 import { catalogOffers, OfferPhoto } from '../catalog-offers';
+import { productHref } from '../catalog-navigation';
 import { ratingSummaries, ratingText } from '../../server/ratings';
 import { Typeahead } from './typeahead';
 import { categories } from '../../server/categories';
@@ -27,11 +28,11 @@ export default async function Page({
   const group = searchGroups.includes(params.group as SearchGroup) ? (params.group as SearchGroup) : 'product';
   const index = Number(params.page ?? 1);
   const page = Number.isInteger(index) && index > 0 && index <= 1000 ? index : 1;
-  const filters = parseSearchFilters(
-    new URLSearchParams(
-      Object.entries(params).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : [])),
-    ),
+  const query = new URLSearchParams(
+    Object.entries(params).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : [])),
   );
+  const filters = parseSearchFilters(query);
+  const currentResults = query.size ? '/tim-kiem?' + query : '/tim-kiem';
   const [sampleCategories, { items, hasNext, suggestions, relatedCategories }] = await Promise.all([
     categories(database()).then(rows => rows.map(x => x.name)),
     searchCatalog(database(), group, q, page, filters),
@@ -167,7 +168,7 @@ export default async function Page({
               {group === 'product' ? (
                 <>
                   <OfferPhoto offer={offers.get(item.id)} />
-                  <Link href={`/san-pham/${item.id}${filters.destination?`?province=${encodeURIComponent(filters.destination)}`:""}`}>{item.name}</Link>
+                  <Link href={productHref(item.id, currentResults, filters.destination)}>{item.name}</Link>
                   <span>{offers.get(item.id)?.shop}</span>
                   <small>{scores.get(item.id) ?? ratingText([])}</small>
                 </>
@@ -184,7 +185,7 @@ export default async function Page({
           <ul>
             {suggestions.map((item) => (
               <li key={item.id}>
-                <Link href={`/san-pham/${item.id}${filters.destination?`?province=${encodeURIComponent(filters.destination)}`:""}`}>{item.name}</Link>
+                <Link href={productHref(item.id, currentResults, filters.destination)}>{item.name}</Link>
               </li>
             ))}
           </ul>

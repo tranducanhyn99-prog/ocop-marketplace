@@ -20,7 +20,7 @@ test('seed: tranh tồn và tuyến hàng tươi', async ({ browser, baseURL }, 
       await page.getByLabel('Email',{exact:true}).first().fill(emails[i]);
       await page.getByLabel('Mật khẩu',{exact:true}).fill('MienViet-demo-2026');
       await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
-      await expect(page.getByText(emails[i])).toBeVisible();
+      await expect(page).toHaveURL('/');
     }
     const post = (i:number,data:object) => contexts[i].request.post('/api/checkout',{data});
     const inputs = emails.map(email => ({address:address(email,'46'),province:'46',service:'standard',lines:[{sku:sku['KICH-BAN-TRANH-TON'],quantity:4}]}));

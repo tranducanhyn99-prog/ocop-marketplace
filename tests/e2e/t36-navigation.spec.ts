@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { connectDb } from '../../src/server/db';
-import { applications, checkoutOrders, deliveryRoutes, editorialContent, inventoryLots, productCertificates, products, productSkus, shops, users } from '../../src/server/schema';
+import { applications, checkoutOrders, deliveryRoutes, editorialContent, inventoryLots, productCertificates, products, productSkus, productViews, shops, users } from '../../src/server/schema';
 
 function testDb() {
   const url = process.env.TEST_DATABASE_URL;
@@ -10,7 +10,7 @@ function testDb() {
   return connectDb(url);
 }
 
-test('điều hướng trang chủ và trạng thái không có dữ liệu công bố', async ({ page }, info) => {
+test('điều hướng trang chủ và trạng thái không có dữ liệu công bố', async ({ page, isMobile }, info) => {
   const { db, close } = testDb();
   const [catalog, articles, orders] = await Promise.all([db.select().from(products).limit(1), db.select().from(editorialContent).limit(1), db.select().from(checkoutOrders).limit(1)]);
   await close();
@@ -30,7 +30,8 @@ test('điều hướng trang chủ và trạng thái không có dữ liệu côn
     await page.goto('/');
   }
   await expect(page.getByRole('link', { name: 'Địa chỉ', exact: true })).toHaveAttribute('href', '/dia-chi');
-  await expect(page.getByRole('navigation', { name: 'Tài khoản và giỏ hàng' }).getByRole('link', { name: 'Giỏ hàng', exact: true })).toHaveAttribute('href', '/dat-hang');
+  const cartNav = isMobile ? 'Điều hướng điện thoại' : 'Tài khoản và giỏ hàng';
+  await expect(page.getByRole('navigation', { name: cartNav }).getByRole('link', { name: 'Giỏ hàng', exact: true })).toHaveAttribute('href', '/dat-hang');
   await expect(shelf.getByRole('link', { name: 'Khám phá HTX' })).toHaveAttribute('href', '/tim-kiem?group=cooperative');
   const bottom = page.locator('.home-bottom');
   for (const name of ['Trang chủ', 'Khám phá', 'Giỏ hàng', 'Thông báo', 'Tài khoản']) await expect(bottom.getByRole('link', { name, exact: true, includeHidden: true })).toHaveCount(1);
@@ -55,7 +56,7 @@ test('tìm theo địa chỉ hỗ trợ và không hỗ trợ; OCOP hết hạn 
   const [owner] = await db.insert(users).values({ email: `${randomUUID()}@example.org`, verified: true, producer: true }).returning();
   const [application] = await db.insert(applications).values({ owner: owner.id, state: 'approved', profile: { name: 'Gian hàng thử T36', province: '46' }, files: {} }).returning();
   const [shop] = await db.insert(shops).values({ owner: owner.id, registration: randomUUID(), application: application.id }).returning();
-  const title = `Đặc sản T36 ${randomUUID()}`;
+  const title = `01 Đặc sản T36 ${randomUUID().slice(0, 8)}`;
   const draft = { name: title, category: 'Nông sản', tags: '', origin: 'Đắk Lắk', storage: 'Khô', ingredients: 'Hạt', process: 'Sấy', season: 'Đang vào mùa', photo: '' } as const;
   const [product] = await db.insert(products).values({ shop: shop.id, producer: owner.id, draft, published: draft, confirmed: true }).returning();
   const [sku] = await db.insert(productSkus).values({ product: product.id, shop: shop.id, code: randomUUID(), price: 50000, package: 'Gói', grams: 250 }).returning();
@@ -66,8 +67,29 @@ test('tìm theo địa chỉ hỗ trợ và không hỗ trợ; OCOP hết hạn 
     await page.goto('/');
     const shelf = page.getByRole('region', { name: 'Khám phá danh mục đã công bố' });
     const ocop = shelf.locator('article').filter({ has: page.getByRole('heading', { name: 'OCOP 3 sao còn hiệu lực' }) });
-    await expect(ocop.getByRole('link', { name: title })).toHaveAttribute('href', `/san-pham/${product.id}`);
-    await page.screenshot({ path: info.outputPath('ocop-con-han.png'), fullPage: true });
+    await ocop.getByRole('link', { name: title }).press('Enter');
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.getByRole('link', { name: '← Trang chủ' }).click();
+    await expect(page).toHaveURL('/');
+    await page.goto('/bo-suu-tap');
+    const hue = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Quà từ Huế' }) });
+    await hue.getByRole('link', { name: title }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.reload();
+    await page.getByRole('link', { name: '← Bộ sưu tập' }).click();
+    await expect(page).toHaveURL('/bo-suu-tap#qua-tu-hue');
+    const filtered = '/tim-kiem?' + new URLSearchParams({ q: title, destination: '46' });
+    await page.goto(filtered);
+    await page.getByRole('link', { name: title }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.getByRole('button', { name: 'Cập nhật phí và số lượng' }).click();
+    await expect(page).toHaveURL(url => url.searchParams.get('sku') === sku.id);
+    await page.getByRole('link', { name: '← Kết quả tìm kiếm' }).click();
+    await expect(page).toHaveURL(filtered);
+    await page.goto(`/san-pham/${product.id}?back=${encodeURIComponent('https://example.org')}`);
+    await expect(page.getByRole('link', { name: '← Bộ sưu tập' })).toHaveAttribute('href', '/bo-suu-tap');
+    await page.goto('/');
+    await ocop.screenshot({ path: info.outputPath('ocop-con-han.png') });
     await db.update(productCertificates).set({ expiresAt: new Date(Date.now() - 86400000) }).where(eq(productCertificates.id, certificate.id));
     await page.reload();
     await expect(shelf.getByRole('link', { name: title })).toHaveCount(0);
@@ -88,6 +110,7 @@ test('tìm theo địa chỉ hỗ trợ và không hỗ trợ; OCOP hết hạn 
     await db.delete(inventoryLots).where(eq(inventoryLots.sku, sku.id));
     await db.delete(deliveryRoutes).where(eq(deliveryRoutes.shop, shop.id));
     await db.delete(productSkus).where(eq(productSkus.id, sku.id));
+    await db.delete(productViews).where(eq(productViews.product, product.id));
     await db.delete(products).where(eq(products.id, product.id));
     await db.delete(shops).where(eq(shops.id, shop.id));
     await db.delete(applications).where(eq(applications.id, application.id));

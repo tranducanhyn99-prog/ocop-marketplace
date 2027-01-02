@@ -17,7 +17,7 @@ test('T68 · trang chủ T63 xếp theo đơn hoàn tất và chỉ hiện bài 
     await page.goto('/');
     const top = page.getByRole('article').filter({ hasText: 'Sản phẩm bán chạy' });
     expect(await top.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href'))))
-      .toEqual(rows.map(row => '/san-pham/' + row.id));
+      .toEqual(rows.map(row => '/san-pham/' + row.id + '?back=%2F'));
   } finally {
     await db.end();
   }
@@ -36,7 +36,7 @@ test('T68 · trang chủ T63 xếp theo đơn hoàn tất và chỉ hiện bài 
   await page.getByLabel('Email', { exact: true }).first().fill('demo-admin@example.org');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('MienViet-demo-2026');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page.getByText('demo-admin@example.org')).toBeVisible();
+  await expect(page).toHaveURL('/');
   await page.goto('/khong-gian');
   const grant = await page.locator('select[name=grant] option[value^="Admin:"]').first().getAttribute('value');
   await page.selectOption('select[name=grant]', grant!);

@@ -48,7 +48,7 @@ function Message({ id, reply = false }: { id: string; reply?: boolean }) {
     </form>
   );
 }
-export async function Discussion({ product, shop }: { product: string; shop: string }) {
+export async function Discussion({ product, shop, returnTo }: { product: string; shop: string; returnTo: string }) {
   const ctx = await workspace(),
     db = database(),
     rows = await questions(db, product);
@@ -69,7 +69,7 @@ export async function Discussion({ product, shop }: { product: string; shop: str
           <Message id={product} />
         </>
       ) : !ctx ? (
-        <Link href="/tai-khoan">Đăng nhập để lưu hoặc hỏi</Link>
+        <Link href={'/tai-khoan?' + new URLSearchParams({ next: returnTo })}>Đăng nhập để lưu hoặc hỏi</Link>
       ) : null}
       {rows.length > 0 && (
         <p>

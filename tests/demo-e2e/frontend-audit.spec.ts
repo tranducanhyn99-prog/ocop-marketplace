@@ -12,14 +12,14 @@ async function login(page:Page, name:string) {
   await page.getByLabel('Email',{exact:true}).first().fill('demo-'+name+'@example.org');
   await page.getByLabel('Mật khẩu',{exact:true}).fill('MienViet-demo-2026');
   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
-  await expect(page.getByText('demo-'+name+'@example.org')).toBeVisible();
+  await expect(page).toHaveURL('/');
 }
-async function coffee(page:Page) {
+async function coffee(page:Page, back?: string) {
   const db=new Client({connectionString:process.env.DATABASE_URL});
   await db.connect();
   try {
     const {rows}=await db.query("select product from catalog_sku where code='KICH-BAN-CA-PHE'");
-    await page.goto('/san-pham/'+rows[0].product);
+    await page.goto('/san-pham/'+rows[0].product+(back ? '?' + new URLSearchParams({ back }) : ''));
   } finally { await db.end(); }
 }
 
@@ -72,12 +72,14 @@ test('seller can switch to Customer and return to the same product',async({page}
   await select.selectOption(seller!);
   await page.getByRole('button',{name:'Chuyển vai trò'}).click();
   await expect(page.getByText(/Vai trò hiện tại: Seller/)).toBeVisible();
-  await coffee(page);
+  const back = '/tim-kiem?q=ca+phe';
+  await coffee(page, back);
   const path=new URL(page.url()).pathname;
   await expect(page.getByRole('button',{name:'Mua ngay'})).toHaveCount(0);
   await page.getByRole('button',{name:'Chuyển sang người mua'}).click();
   await expect(page.getByRole('button',{name:'Mua ngay'})).toBeVisible();
   expect(new URL(page.url()).pathname).toBe(path);
+  await expect(page.getByRole('link', { name: '← Kết quả tìm kiếm' })).toHaveAttribute('href', back);
   await page.getByRole('button',{name:'Mua ngay'}).click();
   await expect(page.getByText('Sản phẩm mua ngay')).toBeVisible();
   await expect(page.getByRole('spinbutton')).toHaveValue('1');

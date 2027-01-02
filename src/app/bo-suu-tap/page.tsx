@@ -1,4 +1,5 @@
 import { catalogOffers, OfferPhoto } from '../catalog-offers';
+import { productHref } from '../catalog-navigation';
 import Link from 'next/link';
 import { database } from '../../server/account';
 import { searchCatalog } from '../../server/catalog-search';
@@ -8,15 +9,15 @@ import '../tai-khoan/style.css';
 export const dynamic = 'force-dynamic';
 
 const collections = [
-  { name: 'Đặc sản đang vào mùa', summary: 'Khám phá những sản vật được nhà sản xuất công bố đang vào mùa.', season: 'Đang vào mùa' },
-  { name: 'Quà từ Huế', summary: 'Sản phẩm từ các gian hàng đã duyệt tại Huế.', province: '46' },
-  { name: 'Đồ uống địa phương', summary: 'Từ cà phê rang đến các thức uống địa phương.', category: 'Đồ uống' },
-  { name: 'OCOP 3 sao', summary: 'Chỉ sản phẩm có chứng nhận được xác minh và còn hiệu lực.', stars: 3 },
+  { id: 'dang-vao-mua', name: 'Đặc sản đang vào mùa', summary: 'Khám phá những sản vật được nhà sản xuất công bố đang vào mùa.', season: 'Đang vào mùa' },
+  { id: 'qua-tu-hue', name: 'Quà từ Huế', summary: 'Sản phẩm từ các gian hàng đã duyệt tại Huế.', province: '46' },
+  { id: 'do-uong', name: 'Đồ uống địa phương', summary: 'Từ cà phê rang đến các thức uống địa phương.', category: 'Đồ uống' },
+  { id: 'ocop-3-sao', name: 'OCOP 3 sao', summary: 'Chỉ sản phẩm có chứng nhận được xác minh và còn hiệu lực.', stars: 3 },
 ];
 
 export default async function Page() {
   const db = database();
-  const [entries,shelves] = await Promise.all([contentList(db),Promise.all(collections.map(async ({ name, summary, ...filters }) => ({ name, summary, filters,
+  const [entries,shelves] = await Promise.all([contentList(db),Promise.all(collections.map(async ({ id, name, summary, ...filters }) => ({ id, name, summary, filters,
     items: (await searchCatalog(db, 'product', '', 1, filters)).items.slice(0, 4) })))]);
   const ids = shelves.flatMap(shelf => shelf.items.map(item => item.id));
   const details = await catalogOffers(db, ids);
@@ -27,12 +28,12 @@ export default async function Page() {
     {articles.length > 0 && <section><h2>Bài viết, câu chuyện HTX và bộ sưu tập</h2>
       <ul>{articles.map(({id,content}) => <li key={id}>{contentLabels[content.kind]} · <Link href={`/bo-suu-tap/${id}`}>{content.title}</Link></li>)}</ul>
     </section>}
-    {shelves.map(({ name, summary, filters, items }) => <article key={name}><h2>{name}</h2><p>{summary}</p>
+    {shelves.map(({ id, name, summary, filters, items }) => <article key={id} id={id}><h2>{name}</h2><p>{summary}</p>
       {!items.length ? <p>Chưa có sản phẩm công bố trong bộ sưu tập này.</p> : <ul>{items.map(item => {
         const offer = details.get(item.id);
         return <li key={item.id}>
           <OfferPhoto offer={offer}/>
-          <Link href={`/san-pham/${item.id}`}>{item.name}</Link>
+          <Link href={productHref(item.id, `/bo-suu-tap#${id}`)}>{item.name}</Link>
           {offer && <div>{offer.shop} · {offer.pack} {offer.grams} g · {offer.price.toLocaleString('vi-VN')} đ</div>}
         </li>;
       })}</ul>}

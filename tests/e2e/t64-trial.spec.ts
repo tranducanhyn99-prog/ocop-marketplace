@@ -22,7 +22,7 @@ for (const mode of ['cod', 'common', 'mixed'])
         await page.getByLabel('Tìm đặc sản').fill(product.published!.name);
         await page.getByRole('button', { name: 'Tìm kiếm' }).click();
         await page
-          .locator('a[href="/san-pham/' + product.id + '"]')
+          .locator('a[href^="/san-pham/' + product.id + '"]')
           .first()
           .click();
         if (product.id === catalog[0].product.id)

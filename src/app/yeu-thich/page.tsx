@@ -1,3 +1,4 @@
+import { productHref } from '../catalog-navigation';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { database } from '../../server/account';
@@ -7,7 +8,7 @@ import { saved } from '../../server/social';
 import { Toggle } from '../social';
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const ctx = await workspace();
-  if (!ctx) redirect('/tai-khoan');
+  if (!ctx) redirect('/tai-khoan?next=/yeu-thich');
   const list = ctx.active.role === 'Customer' ? await saved(database(), ctx.user.id) : null;
   return (
     <main className="account">
@@ -19,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           <h2>Sản phẩm yêu thích · {list.products.length}</h2>
           {list.products.map((p) => (
             <div key={p.id}>
-              <Link href={'/san-pham/' + p.id}>{p.name}</Link>
+              <Link href={productHref(p.id, '/yeu-thich')}>{p.name}</Link>
               <Toggle shop={false} id={p.id} on />
             </div>
           ))}

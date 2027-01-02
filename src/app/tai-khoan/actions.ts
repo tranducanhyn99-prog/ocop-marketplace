@@ -1,5 +1,5 @@
 'use server';
-import { redirect } from 'next/navigation';
+import { redirect, RedirectType } from 'next/navigation';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { database, Invalid, login, logout, register, safeNext, verify } from '../../server/account';
@@ -31,7 +31,7 @@ export async function submit(f: FormData) {
         break;
       case 'login':
         await session(await login(db, e, p));
-        redirect(next);
+        redirect(next, RedirectType.replace);
       case 'forgot': {
         const t = await requestReset(db, e);
         if (t) await mail(e, 'reset', t);

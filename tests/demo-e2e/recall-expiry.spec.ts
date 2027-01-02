@@ -29,7 +29,7 @@ test('seed OCOP hết hạn và thu hồi đúng lô', async ({ browser, baseURL
     await page.getByLabel('Email',{exact:true}).first().fill('demo-buyer-2@example.org');
     await page.getByLabel('Mật khẩu',{exact:true}).fill('MienViet-demo-2026');
     await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
-    await expect(page.getByText('demo-buyer-2@example.org')).toBeVisible();
+    await expect(page).toHaveURL('/');
     await page.goto('/don-hang');
     await expect(page.getByText('Chứng nhận hết hạn; đơn đang vận chuyển',{exact:false})).toBeVisible();
     page = await sellerContext.newPage();
@@ -37,7 +37,7 @@ test('seed OCOP hết hạn và thu hồi đúng lô', async ({ browser, baseURL
     await page.getByLabel('Email',{exact:true}).first().fill('demo-chuthe-1@example.org');
     await page.getByLabel('Mật khẩu',{exact:true}).fill('MienViet-demo-2026');
     await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
-    await expect(page.getByText('demo-chuthe-1@example.org')).toBeVisible();
+    await expect(page).toHaveURL('/');
     await page.goto('/khong-gian');
     await page.getByLabel('Vai trò và phạm vi').selectOption(`Seller:shop:${lots[0].shop}`);
     await page.getByRole('button',{name:'Chuyển vai trò'}).click();
