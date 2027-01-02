@@ -54,9 +54,11 @@ test('buy now expires even when signing back in as the same customer',async({pag
   await login(page,'buyer');
   await coffee(page);
   await page.getByRole('button',{name:'Mua ngay'}).click();
+  await expect(page.getByText('Sản phẩm mua ngay')).toBeVisible();
   await expect(page.getByRole('spinbutton')).toHaveValue('1');
   await expect(page.getByRole('checkbox', { name: /^Chọn/ })).toHaveCount(0);
   await page.getByRole('spinbutton').fill('2');
+  await expect(page.getByRole('spinbutton')).toHaveValue('2');
   await page.reload();
   await expect(page.getByRole('spinbutton')).toHaveValue('2');
   await page.goto('/tai-khoan');
