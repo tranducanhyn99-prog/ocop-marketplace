@@ -12,10 +12,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (ctx && ctx.active.role !== 'Customer') redirect('/khong-gian');
   const addresses = ctx ? await listAddresses(database(), ctx.user.id) : [];
   return (
-    <main className="account">
+    <main className="account checkout">
       <h1>Đặt hàng</h1>
+      <p className="trial-note">Thanh toán thử nghiệm. Chỉ dùng dữ liệu mẫu, không chuyển tiền thật.</p>
       <CheckoutCart
-        guest={!ctx}
+        key={ctx?.user.id ?? 'guest'}
+        owner={ctx?.user.id ?? 'guest'}
         sandbox={process.env.MV_VNPAY_SANDBOX === "1"}
         addresses={addresses
           .filter((a) => a.province && provinces[a.province])

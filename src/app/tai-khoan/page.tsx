@@ -12,8 +12,8 @@ export default async function Account({
     u = await viewer(),
     next = safeNext(q.next || '/tai-khoan');
   return (
-    <main className="account">
-      <Link href="/">← Miền Việt</Link>
+    <main className="account identity">
+
       <h1>{u ? 'Tài khoản' : 'Chào bạn'}</h1>
       {q.msg && <p role="status">{q.msg}</p>}
       {q.reset && (

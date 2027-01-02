@@ -11,7 +11,7 @@ import '../../tai-khoan/style.css';
 export default async function Page({ params }: { params: Promise<{ id:string }> }) {
   const shop = await publicShop(database(), (await params).id);
   if (shop?.kind !== 'HTX') notFound();
-  return <main className="account"><Link href={`/gian-hang/${shop.id}`}>Gian hàng</Link><h1>{shop.name}</h1>
+  return <main className="account storefront"><Link href={`/gian-hang/${shop.id}`}>Gian hàng</Link><h1>{shop.name}</h1>
     {shop.cover && <CatalogPhoto className="public-cover" shop id={shop.id} photo={shop.cover} alt="Ảnh HTX đã duyệt" width={480} height={270} />}
     <h2>Câu chuyện HTX</h2><p>{shop.story || 'Chưa công bố câu chuyện.'}</p>
     <p>Địa phương: {shop.province ?? 'Chưa công bố'}</p><p>Vùng nguyên liệu: {shop.region || 'Chưa công bố'}</p>

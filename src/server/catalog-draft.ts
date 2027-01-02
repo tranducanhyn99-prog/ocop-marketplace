@@ -1,3 +1,4 @@
+import { photoChoices } from './sample-photos';
 import { savePhoto } from './product-images';
 import {checkPublishing,restricted} from './publishing-policy';
 import {requireCategory} from './categories';
@@ -11,7 +12,7 @@ import { sanctions,productCertificates,cooperativeRecords, events, productSkus, 
 
 export const seasons = ['Đang vào mùa', 'Trái mùa', 'Sắp thu hoạch'] as const;
 const line = z.string().trim().min(1).max(500);
-const photo = z.enum(['', 'hills', 'dau', 'coffee']);
+const photo = z.enum(photoChoices);
 export const content = z.object({ name: line, category: line, tags: z.string().max(250), origin: line,
   storage: line, ingredients: line, process: line, season: z.enum(seasons), photo,
   manufacturer: line.optional(),

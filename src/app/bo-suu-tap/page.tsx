@@ -1,3 +1,4 @@
+import { catalogOffers, OfferPhoto } from '../catalog-offers';
 import Link from 'next/link';
 import { database } from '../../server/account';
 import { searchCatalog } from '../../server/catalog-search';
@@ -17,15 +18,24 @@ export default async function Page() {
   const db = database();
   const [entries,shelves] = await Promise.all([contentList(db),Promise.all(collections.map(async ({ name, summary, ...filters }) => ({ name, summary, filters,
     items: (await searchCatalog(db, 'product', '', 1, filters)).items.slice(0, 4) })))]);
+  const ids = shelves.flatMap(shelf => shelf.items.map(item => item.id));
+  const details = await catalogOffers(db, ids);
   const articles = entries.filter(({content}) => content.kind !== 'policy' && content.kind !== 'faq');
   const policies = entries.filter(({content}) => content.kind === 'policy');
   const questions = entries.filter(({content}) => content.kind === 'faq');
-  return <main className="account"><Link href="/">Miền Việt</Link><h1>Bộ sưu tập đặc sản</h1>
+  return <main className="account collections"><h1>Bộ sưu tập đặc sản</h1>
     {articles.length > 0 && <section><h2>Bài viết, câu chuyện HTX và bộ sưu tập</h2>
       <ul>{articles.map(({id,content}) => <li key={id}>{contentLabels[content.kind]} · <Link href={`/bo-suu-tap/${id}`}>{content.title}</Link></li>)}</ul>
     </section>}
     {shelves.map(({ name, summary, filters, items }) => <article key={name}><h2>{name}</h2><p>{summary}</p>
-      {!items.length ? <p>Chưa có sản phẩm công bố trong bộ sưu tập này.</p> : <ul>{items.map((item) => <li key={item.id}><Link href={`/san-pham/${item.id}`}>{item.name}</Link></li>)}</ul>}
+      {!items.length ? <p>Chưa có sản phẩm công bố trong bộ sưu tập này.</p> : <ul>{items.map(item => {
+        const offer = details.get(item.id);
+        return <li key={item.id}>
+          <OfferPhoto offer={offer}/>
+          <Link href={`/san-pham/${item.id}`}>{item.name}</Link>
+          {offer && <div>{offer.shop} · {offer.pack} {offer.grams} g · {offer.price.toLocaleString('vi-VN')} đ</div>}
+        </li>;
+      })}</ul>}
       <Link href={'/tim-kiem?' + new URLSearchParams(Object.entries(filters).map(([key, value]) => [key, String(value)]))}>Xem toàn bộ kết quả</Link>
     </article>)}
     <h2>Chính sách mua hàng</h2>

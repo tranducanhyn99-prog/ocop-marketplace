@@ -19,7 +19,7 @@ async function prepareReports() {
       await closeSettlement(tx, new Date('2026-01-26T00:00:00Z'));
       await enforce(tx, { user: admin, active: { role: 'Admin', scope: { kind: 'platform' } } }, {
         product: sample.product, lot: sample.lot.id, severity: 'serious', measure: 'safety',
-        reason: '[MÔ PHỎNG] Cách ly lô A để tổng duyệt', evidence: '[MÔ PHỎNG] Biên bản T68',
+        reason: 'Cách ly lô A để tổng duyệt (giả lập)', evidence: 'Biên bản T68 (giả lập)',
       });
     });
   } finally {

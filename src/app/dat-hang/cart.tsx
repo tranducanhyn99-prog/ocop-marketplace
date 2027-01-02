@@ -6,33 +6,58 @@ import { useRouter } from 'next/navigation';
 import type { checkoutPreview } from '../../server/checkout';
 
 type Item = { sku: string; name: string; quantity: number };
-const store = 'mv-catalog-cart';
-const read = (): Item[] => {
+const cartKey = (owner: string) => 'mv-catalog-cart:' + owner;
+const read = (owner: string): Item[] => {
   try {
-    return JSON.parse(localStorage.getItem(store) ?? '[]');
+    return JSON.parse(localStorage.getItem(cartKey(owner)) ?? '[]');
   } catch {
     return [];
   }
 };
-const save = (items: Item[]) => localStorage.setItem(store, JSON.stringify(items));
+const save = (owner: string, items: Item[]) => localStorage.setItem(cartKey(owner), JSON.stringify(items));
+
+// A public, random session marker lets other tabs discard stale checkout screens.
+// The actual authentication cookie stays HttpOnly.
+const marker = () => document.cookie.split('; ').find(c => c.startsWith('mv-cart-session='));
+function useCartSession() {
+  useEffect(() => {
+    const initial = marker();
+    function refresh() {
+      if (marker() !== initial) location.reload();
+    }
+    const changes = window.cookieStore;
+    changes?.addEventListener('change', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      changes?.removeEventListener('change', refresh);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, []);
+}
+
 const vnd = (amount: number) => `${amount.toLocaleString('vi-VN')} đ`;
 
 export function AddToCart({
+  owner,
   sku,
   name,
   quantity = 1,
   limit = 1000,
 }: {
+  owner: string;
   sku: string;
   name: string;
   quantity?: number;
   limit?: number;
 }) {
+  useCartSession();
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState('');
   function add(buyNow: boolean) {
-    const list = read();
+    const list = read(owner);
     const existing = list.find((x) => x.sku === sku);
     if (quantity + (buyNow ? 0 : (existing?.quantity ?? 0)) > Math.min(limit, 1000)) {
       setNotice('Số lượng vượt tồn có thể mua.');
@@ -44,13 +69,13 @@ export function AddToCart({
       return;
     }
     if (!buyNow)
-      save(
+      save(owner,
         existing
           ? list.map((x) => (x.sku === sku ? { ...x, quantity: x.quantity + quantity } : x))
           : [...list, { sku, name, quantity }],
       );
     if (buyNow) {
-      sessionStorage.setItem('mv-buy-now', JSON.stringify({ sku, name, quantity }));
+      sessionStorage.setItem('mv-buy-now', JSON.stringify({ owner, sku, name, quantity, session: marker() }));
       router.push('/dat-hang?mua-ngay=1');
     } else setSaved(true);
   }
@@ -72,14 +97,15 @@ type Preview = Awaited<ReturnType<typeof checkoutPreview>>;
 export function CheckoutCart({
   addresses,
   buyNow,
-  guest,
+  owner,
   sandbox,
 }: {
-  guest: boolean;
+  owner: string;
   sandbox: boolean;
   addresses: { id: string; address: string; province: string }[];
   buyNow: boolean;
 }) {
+  const guest = owner === 'guest';
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof cartCatalog>>>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [address, setAddress] = useState(addresses[0]?.id ?? '');
@@ -110,19 +136,34 @@ export function CheckoutCart({
     const frame = requestAnimationFrame(() => {
       const item = sessionStorage.getItem('mv-buy-now');
       try {
-        setItems(buyNow ? (item ? [JSON.parse(item)] : []) : read());
+        const pendingItem = item ? JSON.parse(item) : null;
+        const transfer = !guest && sessionStorage.getItem('mv-guest-checkout') === (buyNow ? 'buy' : 'cart');
+        if (!guest) sessionStorage.removeItem('mv-guest-checkout');
+        if (transfer && !buyNow && !read(owner).length) {
+          save(owner, read('guest'));
+          localStorage.removeItem(cartKey('guest'));
+        }
+        if (transfer && buyNow && pendingItem?.owner === 'guest') {
+          pendingItem.owner = owner;
+          pendingItem.session = marker();
+          sessionStorage.setItem('mv-buy-now', JSON.stringify(pendingItem));
+        }
+        const valid = pendingItem?.owner === owner && pendingItem.session === marker();
+        if (pendingItem && !valid) sessionStorage.removeItem('mv-buy-now');
+        setItems(buyNow ? (valid ? [pendingItem] : []) : read(owner));
       } catch {
         setItems([]);
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [buyNow]);
+  }, [buyNow, owner, guest]);
+  useCartSession();
   const router = useRouter();
   const invalidate = () => setPreview(undefined);
   const change = (next: Item[]) => {
     setItems(next);
-    if (!buyNow) save(next);
-    else if (next.length) sessionStorage.setItem('mv-buy-now', JSON.stringify(next[0]));
+    if (!buyNow) save(owner, next);
+    else if (next.length) sessionStorage.setItem('mv-buy-now', JSON.stringify({ ...next[0], owner }));
     else sessionStorage.removeItem('mv-buy-now');
     invalidate();
   };
@@ -173,8 +214,8 @@ export function CheckoutCart({
       }
       if (!buyNow) {
         const ordered = new Set(preview?.groups.flatMap((g) => g.lines.map((l) => l.sku)));
-        save(
-          read().flatMap((x) => {
+        save(owner,
+          read(owner).flatMap((x) => {
             const quantity =
               x.quantity - (ordered.has(x.sku) ? (items.find((i) => i.sku === x.sku)?.quantity ?? 0) : 0);
             return quantity > 0 ? [{ ...x, quantity }] : [];
@@ -242,7 +283,7 @@ export function CheckoutCart({
           </section>
         ))}
         {guest ? (
-          <Link href={'/tai-khoan?next=' + encodeURIComponent('/dat-hang' + (buyNow ? '?mua-ngay=1' : ''))}>
+          <Link onClick={() => sessionStorage.setItem('mv-guest-checkout', buyNow ? 'buy' : 'cart')} href={'/tai-khoan?next=' + encodeURIComponent('/dat-hang' + (buyNow ? '?mua-ngay=1' : ''))}>
             Đăng nhập để đặt hàng
           </Link>
         ) : (
@@ -356,12 +397,13 @@ export function CheckoutCart({
     </>
   );
 }
-export function Repurchase({ lines }: { lines: Item[] }) {
+export function Repurchase({ owner, lines }: { owner: string; lines: Item[] }) {
+  useCartSession();
   const router = useRouter();
   const [error, setError] = useState('');
   async function add() {
     const current = await cartCatalog(lines.map((l) => l.sku));
-    const list = read();
+    const list = read(owner);
     for (const line of lines) {
       const row = current.find((r) => r.sku === line.sku);
       const item = list.find((x) => x.sku === line.sku);
@@ -373,7 +415,7 @@ export function Repurchase({ lines }: { lines: Item[] }) {
       if (item) item.quantity = quantity;
       else list.push({ ...line, name: row.name });
     }
-    save(list);
+    save(owner, list);
     router.push('/dat-hang');
   }
   return (

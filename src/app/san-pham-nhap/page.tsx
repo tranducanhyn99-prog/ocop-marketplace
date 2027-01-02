@@ -1,3 +1,4 @@
+import { samplePhotos as photos } from '../../server/sample-photos';
 import {price,revise} from '../../server/revisions';
 import {categories} from '../../server/categories';
 import { CatalogPhoto } from '../catalog-photo';
@@ -41,7 +42,7 @@ function upload(variant=false) {
     <input type="file" name={variant ? 'variantFile' : 'productFile'} accept="image/jpeg,image/png,image/webp"/>
   </label>;
 }
-const photos = { hills: 'Vùng nguyên liệu', dau: 'Dâu tây', coffee: 'Cà phê' };
+
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const context = await workspace();

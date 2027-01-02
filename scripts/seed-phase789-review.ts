@@ -24,7 +24,7 @@ async function main() {
       if (result.rows[0]?.name !== 'mienviet_demo') throw new Error('Sai cơ sở dữ liệu demo.');
       const accounts = await tx.insert(users).values(demo.map(r=>({email:`review-${r.role}-${run}@example.org`,password:encoded,platform:r.platform,verified:true,producer:r.role.startsWith('producer')}))).returning();
       const [buyer,seller,finance,warehouse,,a,b] = accounts;
-      const [app] = await tx.insert(applications).values({owner:seller.id,state:'approved',profile:{name:`[MÔ PHỎNG] HTX rà soát ${run}`,kind:'HTX'},files:{}}).returning();
+      const [app] = await tx.insert(applications).values({owner:seller.id,state:'approved',profile:{name:'HTX Vườn Xanh Hương Giang',kind:'HTX'},files:{}}).returning();
       const [shop] = await tx.insert(shops).values({owner:seller.id,application:app.id,registration:`REVIEW-${run}`,activatedAt:new Date()}).returning();
       await tx.insert(invitations).values([{shop:shop.id,member:finance.id,status:'active',role:'FinanceStaff'},{shop:shop.id,member:warehouse.id,status:'active',role:'WarehouseStaff'}]);
       await tx.insert(cooperativeRecords).values([a,b].map(p=>({producer:p.id,cooperative:shop.id,status:'active',kind:'membership',sender:'cooperative'})));
@@ -32,8 +32,8 @@ async function main() {
       await tx.insert(phoneChecks).values({owner:buyer.id,phone:'0900000000',verifiedAt:new Date()});
       await tx.insert(deliveryRoutes).values([{shop:shop.id,province:'46',service:'standard',hours:6,baseFee:0,feePerKg:0},{shop:shop.id,province:'01',service:'standard',hours:8,baseFee:20000,feePerKg:0}]);
       const listings = [];
-      for (const [i,name] of ['Dâu thử nghiệm','Cà phê thử nghiệm','Mật ong đã giao để đối chiếu'].entries()) {
-        const content = {name:`[MÔ PHỎNG] ${name} ${run}`,category:i===0?'Nông sản' as const:'Thực phẩm chế biến' as const,tags:'demo',origin:'Huế',storage:'Khô',ingredients:'Mẫu',process:'Mẫu',season:'Đang vào mùa' as const,photo:'' as const};
+      for (const [i,name] of ['Dâu tây chín vườn','Cà phê rang mộc','Mật ong hoa vườn'].entries()) {
+        const content = {name,category:i===0?'Nông sản' as const:'Thực phẩm chế biến' as const,tags:'demo',origin:'Huế',storage:'Khô',ingredients:'Mẫu',process:'Mẫu',season:'Đang vào mùa' as const,photo:['dau-vuon','coffee','mat-ong'][i]};
         const [product] = await tx.insert(products).values({shop:shop.id,producer:seller.id,draft:content,published:content}).returning();
         const [sku] = await tx.insert(productSkus).values({shop:shop.id,product:product.id,code:`DEMO-${i}-${run}`,grams:500,package:'Hộp',price:[230000,320000,50000][i]}).returning();
         listings.push({product,sku,content});
