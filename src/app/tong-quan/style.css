@@ -11,3 +11,7 @@
 .overview .scroll { overflow: auto; }
 .overview table { width: 100%; text-align: left; }
 .overview td, .overview th { padding: 10px; border-bottom: 1px solid #dee6dc; }
+
+.period-chart th:first-child { overflow-wrap: anywhere; }
+.period-chart td { font-variant-numeric: tabular-nums; }
+.period-chart meter { display: block; width: 100%; min-width: 4rem; max-width: 15rem; }
