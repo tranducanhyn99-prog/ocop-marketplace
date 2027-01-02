@@ -29,6 +29,9 @@ for (const [account, role, kinds] of groups) {
     await page.selectOption('select[name=grant]', grant!);
     await page.getByRole('button', { name: 'Chuyển vai trò' }).click();
     await expect(page.locator('strong').filter({ hasText: role })).toBeVisible();
+    if (role === 'WarehouseStaff') {
+      expect((await page.request.get('/api/bao-cao/revenue?format=csv')).status()).toBe(404);
+    }
     for (const kind of kinds) {
       await test.step(kind, async () => {
         const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
@@ -42,12 +45,18 @@ for (const [account, role, kinds] of groups) {
         if (kind === 'trace') await expect(page.locator('tbody')).toContainText('LO-THU-HOI-A');
         if (kind === 'settlement') await expect(page.locator('tbody')).toContainText('2026-01-26');
         if (kind === 'audit') await expect(page.locator('tbody')).toContainText('Cách ly lô A');
-        for (const [label, format, signature] of [['Excel', 'xlsx', 'PK'], ['PDF', 'pdf', '%PDF-']]) {
+        for (const [label, format, signature] of [['Excel', 'xlsx', 'PK'], ['PDF', 'pdf', '%PDF-'], ['CSV', 'csv', '\ufeff']]) {
           const href = await page.getByRole('link', { name: 'Tải ' + label }).getAttribute('href');
           expect(href).toBe(`/api/bao-cao/${kind}?${period}&format=${format}`);
           const response = await page.request.get(href!);
           expect(response.status()).toBe(200);
-          expect((await response.body()).subarray(0, signature.length).toString()).toBe(signature);
+          const body = await response.body();
+          expect(body.subarray(0, Buffer.byteLength(signature)).toString()).toBe(signature);
+          if (format === 'csv') {
+            expect(response.headers()['content-type']).toBe('text/csv; charset=utf-8');
+            expect(body.toString()).toContain('"' + title + '"');
+            expect(body.toString().split('\r\n').length).toBeGreaterThanOrEqual(rows + 4);
+          }
         }
         console.log(info.project.name, kind, rows);
         await page.screenshot({ path: info.outputPath(kind + '.png') });
